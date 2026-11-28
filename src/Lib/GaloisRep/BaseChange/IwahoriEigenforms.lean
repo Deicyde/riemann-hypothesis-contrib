@@ -241,7 +241,8 @@ private lemma aeval_eq_conj_diagonal_eval {c c' : Fin N → F} {k γ : GL (Fin N
   have h_aeval_diag : aeval (diagonalAlgHom F c) z = diagonal fun i : Fin N ↦ z.eval (c i) := by
     rw [aeval_algHom_apply, diagonalAlgHom_apply, aeval_pi_apply]
     simp
-  rw [← h_aeval_diag, ← Matrix.aeval_mul_eq_mul_aeval h_semi.symm z, mul_assoc, Units.mul_inv, mul_one]
+  rw [← h_aeval_diag, ← Matrix.aeval_mul_eq_mul_aeval h_semi.symm z, mul_assoc, Units.mul_inv,
+    mul_one]
 
 omit [CompactSpace 𝒪[F']] in
 /-- Descent for clause (a) of `New.proIwahori_doubleCoset_match`. Let `σ` preserve `v` and let the

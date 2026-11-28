@@ -82,7 +82,8 @@ def spanStabilizer (J X : Matrix n n E) : Subgroup (U J) where
     have h_inv : aeval (γ : Matrix n n E) q * (γ : Matrix n n E) = 1 := by
       simpa [aeval_self_charpoly] using congrArg (aeval (γ : Matrix n n E)) hpq
     exact ⟨aeval r q,
-      by rw [← Matrix.aeval_mul_eq_mul_aeval hr, Subgroup.coe_inv, Units.inv_eq_of_mul_eq_one_left h_inv]⟩
+      by rw [← Matrix.aeval_mul_eq_mul_aeval hr, Subgroup.coe_inv,
+        Units.inv_eq_of_mul_eq_one_left h_inv]⟩
 
 variable {J X Y : Matrix n n E}
 

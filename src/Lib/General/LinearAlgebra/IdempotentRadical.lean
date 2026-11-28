@@ -112,7 +112,8 @@ lemma aeval_sub_aeval_mem_upperBlocks {g x : Matrix n n k} (hg : ε * (g * ε) =
     (hx : x - g ∈ upperBlocks ε) (p : k[X]) : aeval x p - aeval g p ∈ upperBlocks ε := by
   -- `x` and `g` induce the same map on the image of `ε`, and the same map on the quotient by it.
   obtain ⟨hx_range, hx_ker⟩ := mem_upperBlocks_iff.mp hx
-  -- By `Matrix.aeval_mul_eq_mul_aeval`, `c a = a b` gives `p(c) a = a p(b)`; here `a` is `ε` or `1 - ε`.
+  -- By `Matrix.aeval_mul_eq_mul_aeval`, `c a = a b` gives `p(c) a = a p(b)`; here `a` is `ε` or
+  -- `1 - ε`.
   have hx_image : ε * (g * ε) = x * ε := by
     linear_combination (norm := noncomm_ring) hg - hx_ker
   have hg_quot : (1 - ε) * g = (1 - ε) * g * (1 - ε) := by
@@ -120,9 +121,11 @@ lemma aeval_sub_aeval_mem_upperBlocks {g x : Matrix n n k} (hg : ε * (g * ε) =
   have hx_quot : (1 - ε) * x = (1 - ε) * g * (1 - ε) := by
     linear_combination (norm := noncomm_ring) hg_quot - hx_range
   have h_image : aeval x p * ε = aeval g p * ε :=
-    (Matrix.aeval_mul_eq_mul_aeval hx_image.symm p).trans (Matrix.aeval_mul_eq_mul_aeval hg.symm p).symm
+    (Matrix.aeval_mul_eq_mul_aeval hx_image.symm p).trans
+      (Matrix.aeval_mul_eq_mul_aeval hg.symm p).symm
   have h_quot : (1 - ε) * aeval x p = (1 - ε) * aeval g p :=
-    (Matrix.aeval_mul_eq_mul_aeval hx_quot.symm p).symm.trans (Matrix.aeval_mul_eq_mul_aeval hg_quot.symm p)
+    (Matrix.aeval_mul_eq_mul_aeval hx_quot.symm p).symm.trans
+      (Matrix.aeval_mul_eq_mul_aeval hg_quot.symm p)
   refine mem_upperBlocks_iff.mpr ⟨?_, by rw [sub_mul, h_image, sub_self]⟩
   linear_combination (norm := noncomm_ring) -h_quot
 

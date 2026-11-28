@@ -472,8 +472,8 @@ lemma IsRootQuotient.twistedNorm_eq_mul
           have h_conj_eq : aeval γ.val.val ((twistedNorm (.map σ) q z).map σ) =
               c.val.val * σ.mapMatrix (aeval γ.val.val (twistedNorm (.map σ) q z)) *
                 c.val⁻¹.val := by
-            rw [RingHom.mapMatrix_apply, ← Matrix.aeval_map, ← Matrix.aeval_mul_eq_mul_aeval h_semiconj.eq.symm,
-              mul_assoc, Units.mul_inv, mul_one]
+            rw [RingHom.mapMatrix_apply, ← Matrix.aeval_map,
+              ← Matrix.aeval_mul_eq_mul_aeval h_semiconj.eq.symm, mul_assoc, Units.mul_inv, mul_one]
           rw [h_conj_eq]
           exact h_unit.mul c.val⁻¹.isUnit
         exact h_unit'.mul h_isUnit

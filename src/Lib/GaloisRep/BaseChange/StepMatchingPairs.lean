@@ -105,8 +105,8 @@ lemma IsStep.isNormRoot_of_one_side {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsStep 
             (z.map (evalAt (u.comap f))).map (locMap f rfl) :=
           (z.map_map (adeleMap f) (evalAt u)).trans
             (z.map_map (evalAt (u.comap f)) (locMap f rfl)).symm
-        simp [h_conj, hz, hu, ev_idem, twistedNorm_map_eq_prod, adeleMap_gal_pow, ← Matrix.aeval_map,
-          Polynomial.map_prod, cutGL, Matrix.map_add, map_smul']
+        simp [h_conj, hz, hu, ev_idem, twistedNorm_map_eq_prod, adeleMap_gal_pow,
+          ← Matrix.aeval_map, Polynomial.map_prod, cutGL, Matrix.map_add, map_smul']
     have h_coprime :
         IsCoprime g.val.val.charpoly (∏ i ∈ .range p, z.map (adeleMap σ ^ i)) := by
       rw [← twistedNorm_map_eq_prod, ← isUnit_aeval_iff_isCoprime, h_norm]

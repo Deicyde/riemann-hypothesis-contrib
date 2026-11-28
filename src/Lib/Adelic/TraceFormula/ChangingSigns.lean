@@ -331,8 +331,8 @@ lemma gram_aeval_eq_map_mul_aeval {ν : ℚ} {β : Matrix n n E}
       Matrix.map_mul, conjTranspose_map j fun a : E ↦ by simp [j]]
   calc (aeval Y g)ᴴ * β.map j * aeval Y g
       = β.map j * (aeval Y ((g.map (starRingEnd (𝔸f E))).comp (c.map j)) * aeval Y g) := by
-        rw [← star_eq_conjTranspose, star_aeval, star_eq_conjTranspose, Matrix.aeval_mul_eq_mul_aeval h_adj.symm,
-          aeval_comp, mul_assoc]
+        rw [← star_eq_conjTranspose, star_aeval, star_eq_conjTranspose,
+          Matrix.aeval_mul_eq_mul_aeval h_adj.symm, aeval_comp, mul_assoc]
     _ = (β * aeval y.val δ).map j := by rw [aeval_conj_comp_mul_aeval_eq hg, Matrix.map_mul]
 
 /-- For signs `η` of total product one and a polynomial `P` over `E` there is a polynomial `υ` over

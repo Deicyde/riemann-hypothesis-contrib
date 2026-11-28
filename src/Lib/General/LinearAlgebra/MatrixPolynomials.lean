@@ -146,7 +146,8 @@ lemma twistedNorm_map_eq_prod {σ : R →+* R} (p : ℕ) (z : R[X]) :
 lemma commute_conjTranspose_aeval [StarRing R] (x : Matrix n n R) [IsStarNormal x] {w z : R[X]} :
     Commute (aeval x w)ᴴ (aeval x z) := by
   -- `star x` commutes with `x`, hence with `w(x)`; so `w(x)ᴴ` commutes with `x`, hence with `z(x)`.
-  have h_star : Commute (star x) (aeval x w) := (Matrix.aeval_mul_eq_mul_aeval (star_comm_self' x).symm w).symm
+  have h_star : Commute (star x) (aeval x w) :=
+    (Matrix.aeval_mul_eq_mul_aeval (star_comm_self' x).symm w).symm
   have h_conj : Commute (aeval x w)ᴴ x := h_star.symm.star_left
   exact (Matrix.aeval_mul_eq_mul_aeval h_conj.eq.symm z).symm
 
