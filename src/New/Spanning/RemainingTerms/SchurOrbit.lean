@@ -303,11 +303,6 @@ lemma frameX₀Part_eichlerShift_inv_mul {p p₀ : S.G E} (hp : S.frameProducts 
             id := by
   obtain ⟨t, rfl⟩ : ∃ t : 𝔰.UnipotentParams, u = unipotentOf t :=
     mem_besselU0_iff_unipotentOf.1 hu
-  have h_rows (Z : 𝔰.FrameMatrix) :
-      (inclMatrix ℂ (initialIsotropicIndex j))ᴴ * isotropicRows Z = (isotropicRows Z).submatrix
-        (initialIsotropicIndex j) id := by
-    ext l b
-    simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
   set Z : 𝔰.FrameMatrix := realFrameGram (S.ratToInf γ v) with hZ
   have h_moved : frameX₀Part ((unipotentOf t * S.eichlerShift j x v)⁻¹ * S.ratToInf p v) =
       frameX₀Part (S.ratToInf p v) + t.1ᴴ * isotropicRows Z +
@@ -316,7 +311,7 @@ lemma frameX₀Part_eichlerShift_inv_mul {p p₀ : S.G E} (hp : S.frameProducts 
     rw [_root_.mul_inv_rev, mul_assoc, eichlerShift, frameX₀Part_unipotentOf_inv_mul,
       realFrameGram_inv_mul_ratToInf hu hp, frameX₀Part_unipotentOf_inv_mul,
       realFrameGram_ratToInf_congr hp, conjTranspose_mul (inclMatrix ℂ _),
-      Matrix.mul_assoc _ _ᴴ, h_rows]
+      Matrix.mul_assoc _ _ᴴ, conjTranspose_inclMatrix_mul]
   have h_base : frameX₀Part ((unipotentOf t)⁻¹ * S.ratToInf p₀ v) =
       frameX₀Part (S.ratToInf p₀ v) + t.1ᴴ * isotropicRows Z := by
     rw [frameX₀Part_unipotentOf_inv_mul, realFrameGram_ratToInf_congr hp₀]
@@ -942,8 +937,8 @@ lemma div_tailScale_pow_mul_identitySecondMoment_le_cellRankSecondMoment (hj : j
     lia
 
 omit [HasPrimitiveRoot5040 E] [S.IsAdmissible] in
-/-- The field `le_level` of `S` gives `S.b ^ 19 ≤ S.level`, so the factor `S.b ^ 13 / S.M²` is at
-most `1 / (S.b ^ 4 S.level)`. -/
+/-- The field `le_level` of `S` gives `S.b ^ 19 ≤ S.level`, so the factor `S.b ^ 13 / S.level²` is
+at most `1 / (S.b ^ 4 S.level)`. -/
 lemma b_pow_div_level_sq_le : S.b ^ 13 / (S.level : ℝ) ^ 2 ≤ (S.b ^ 4 * S.level)⁻¹ := by
   have hb_pos : 0 < S.b := b_pos
   have h_pow : S.b ^ 17 ≤ (S.level : ℝ) :=
