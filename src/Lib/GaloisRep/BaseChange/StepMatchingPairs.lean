@@ -49,10 +49,10 @@ section
 open Matrix
 
 private lemma map_evalAt_cutGL_val {E' n : Type _} [Field E'] [CMType E'] [Fintype n]
-    [DecidableEq n] (S : Set (FinPlace E')) (M : GL n (𝔸f E')) (u : FinPlace E')
+    [DecidableEq n] (S : Set (FinPlace E')) (X : Matrix n n (𝔸f E')) (u : FinPlace E')
     [Decidable (u ∈ S)] :
-    (idem S • M.val + (1 - idem S) • (1 : Matrix n n (𝔸f E'))).map (evalAt u) =
-      if u ∈ S then M.val.map (evalAt u) else 1 := by
+    (idem S • X + (1 - idem S) • (1 : Matrix n n (𝔸f E'))).map (evalAt u) =
+      if u ∈ S then X.map (evalAt u) else 1 := by
   ext i j
   by_cases hu : u ∈ S <;> by_cases hij : i = j <;> simp [Matrix.one_apply, hu, hij]
 
@@ -71,10 +71,10 @@ private lemma map_evalAt_one_add_idem_sub {E' n : Type _} [Field E'] [CMType E']
   by_cases hu : u ∈ S <;> by_cases hij : i = j <;> simp [Matrix.one_apply, hu, hij]
 
 private lemma map_evalAt_cutGL_conjTranspose {E' n : Type _} [Field E'] [CMType E'] [Fintype n]
-    [DecidableEq n] (S : Set (FinPlace E')) (M : GL n (𝔸f E')) (u : FinPlace E')
+    [DecidableEq n] (S : Set (FinPlace E')) (X : Matrix n n (𝔸f E')) (u : FinPlace E')
     [Decidable (star u ∈ S)] :
-    (star (idem S) • M.valᴴ + (1 - star (idem S)) • (1 : Matrix n n (𝔸f E'))).map (evalAt u) =
-      if star u ∈ S then M.valᴴ.map (evalAt u) else 1 := by
+    (star (idem S) • X + (1 - star (idem S)) • (1 : Matrix n n (𝔸f E'))).map (evalAt u) =
+      if star u ∈ S then X.map (evalAt u) else 1 := by
   ext i j
   by_cases hu : star u ∈ S <;> by_cases hij : i = j <;>
     simp [Matrix.one_apply, star_idem, hu, hij]
