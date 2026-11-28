@@ -309,12 +309,16 @@ variable {ι : Type _} [Fintype ι] [DecidableEq ι]
   {x : ∀ i : ι, ℂ[G i]} {V : Type*} [AddCommGroup V] [Module ℂ V]
   (σ : Representation ℂ H V) {e : ℂ[H]} {ρ : Representation ℂ (∀ i : ι, G i) V}
 
+/-- A class function takes the same value on the products `a * b` and `b * a`. -/
+lemma apply_mul_comm_of_mem_classFunction {f : H → ℂ} (hf : f ∈ ClassFunction ℂ H) (a b : H) :
+    f (a * b) = f (b * a) := by
+  simpa [mul_assoc] using ClassFunction.mem_iff.1 hf (b * a) a
+
 lemma commute_of_coeff_mem_classFunction (he : ⇑e.coeff ∈ ClassFunction ℂ H) (x : ℂ[H]) :
     Commute x e := by
-  have h_swap (t g : H) : e.coeff (g * t⁻¹) = e.coeff (t⁻¹ * g) := by
-    simpa [mul_assoc] using ClassFunction.mem_iff.1 he (t⁻¹ * g) t
   ext g
-  simp only [coeff_mul_apply_left x e, coeff_mul_apply_right e x, h_swap, mul_comm]
+  simp only [coeff_mul_apply_left x e, coeff_mul_apply_right e x,
+    apply_mul_comm_of_mem_classFunction he g, mul_comm]
 
 /-- `e` is a central idempotent of the complex group algebra `ℂ[H]` of a group `H`: it is
 idempotent and its coefficients form a class function. -/
@@ -480,8 +484,7 @@ lemma IsIrreducibleChar.mul_classInner_translate (hχ : IsIrreducibleChar χ) {�
         = LinearMap.trace ℂ _ (asAlgebraHom V.ρ (z.val * single y 1)) := by
           rw [asAlgebraHom_eq_sum, map_sum]
           refine Fintype.sum_equiv (Equiv.inv G) _ _ fun x ↦ ?_
-          have h_swap : φ (y * x) = φ (x * y) := by
-            simpa [mul_assoc] using ClassFunction.mem_iff.1 hφ (x * y) y
+          have h_swap : φ (y * x) = φ (x * y) := apply_mul_comm_of_mem_classFunction hφ y x
           rw [V.conj_char]
           simp [z, h_swap, FDRep.character, mul_comm]
       _ = TauCeti.Representation.centralCharacter V.ρ z * V.character y := by
