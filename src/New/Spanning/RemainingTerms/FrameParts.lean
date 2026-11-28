@@ -100,14 +100,6 @@ lemma exists_mul_eq_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintyp
   · rwa [finAdeleMatrix_add, finAdeleMatrix_mul]
   · rw [Matrix.mul_add, ← Matrix.mul_assoc, h_ker, Matrix.zero_mul, zero_add, h_special]
 
-/-- A matrix whose columns lie in the column lattice of `ξ` is `ξ` times an integral matrix. -/
-lemma exists_isIntMatrix_mul_eq_of_col_mem {σ τ ι : Type} [Fintype ι] {M : Matrix σ τ (𝔸f E)}
-    {ξ : Matrix σ ι (𝔸f E)} (h_col : ∀ j : τ, M.col j ∈ colLattice (Ô E) ξ) :
-    ∃ W : Matrix ι τ (𝔸f E), IsIntMatrix (Ô E) W ∧ ξ * W = M := by
-  obtain ⟨w, hw⟩ : ∃ w : τ → ι → 𝔸f E, ∀ j : τ, w j ∈ intVectors (Ô E) ι ∧ ξ *ᵥ w j = M.col j :=
-    Classical.skolem.1 h_col
-  exact ⟨(of w)ᵀ, fun i j ↦ (hw j).left i, Matrix.ext fun i j ↦ congrFun (hw j).right i⟩
-
 /-- Scaling a matrix by an idele scales the lattice spanned by its columns. -/
 lemma colLattice_smul {σ ι : Type} [Fintype ι] (a : (𝔸f E)ˣ) (M : Matrix σ ι (𝔸f E)) :
     colLattice (Ô E) (a • M) = a • colLattice (Ô E) M := by
@@ -238,6 +230,12 @@ frame vectors. -/
 def framePartX₀ (γ : S.G E) : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) E := (frameMiddle γ.val.val).toRows₁
 
 omit [HasPrimitiveRoot5040 E] in
+/-- The product of an isotropic frame vector with the image of a frame vector is the coordinate of
+the image at the dual isotropic vector. -/
+lemma frameProducts_castSucc_apply (γ : S.G E) (i : Fin 𝔰.ϱ) (a : Fin (𝔰.ϱ + 1)) :
+    S.frameProducts γ i.castSucc a = γ.val.val (.inr (.inr i)) (𝔰.besselFrame a) := by
+  simp [frameGram, Matrix.mul_apply]
+
 omit [HasPrimitiveRoot5040 E] in
 /-- The product of `z` with the image of a frame vector is `-N` times the coordinate of the image
 along `z`. -/
@@ -254,7 +252,7 @@ lemma apply_inr_besselFrame_eq {γ γ' : S.G E} (hZ : S.frameProducts γ' = S.fr
   rcases i with (i | i) | i
   · exact congrFun₂ h_part i a
   · simpa [frameProducts_top_apply, S.N_prime.ne_zero] using congrFun₂ hZ 𝔰.top a
-  · simpa [frameGram, Matrix.mul_apply] using congrFun₂ hZ i.castSucc a
+  · simpa [frameProducts_castSucc_apply] using congrFun₂ hZ i.castSucc a
 
 /-- Let `E` contain a primitive 5040th root of unity, let `S` be a filling of shape `𝔰` with the
 congruence level `M = S.M`, and let the `ϱ` columns of `η` be rational vectors of `Λ ∩ X₀`. Then
@@ -322,10 +320,9 @@ lemma frameMiddle_translateByClassReps_mul_classCoordX₀ (c c' : S.Classes) (γ
       (finAdeleMatrix (framePartX₀ γ))ᴴ := by
   -- The basis of `X₀` is orthonormal and orthogonal to `z`.
   have h_gram : ((S.classCoordX₀ c).fromCols (fromRows 0 (1 : Matrix Unit Unit (𝔸f E))))ᴴ *
-      S.latticeMiddle (𝔸f E) * S.classCoordX₀ c = (S.ratMiddle (𝔸f E)).toCols₁ :=
-    Matrix.ext fun i k ↦ by
-      simpa [classCoord_eq_fromBlocks, splitGram, fromBlocks_conjTranspose, fromBlocks_multiply]
-        using congrFun₂ (classCoord_conj_splitGram c) (.inr (.inl i)) (𝔰.indexX₀ k)
+      S.latticeMiddle (𝔸f E) * S.classCoordX₀ c = (S.ratMiddle (𝔸f E)).toCols₁ := by
+    simpa only [mul_fromCols, toCols₁_fromCols] using
+      congrArg Matrix.toCols₁ (gram_classCoordMiddle c)
   rw [frameMiddle_translateByClassReps, conjTranspose_mul,
     Matrix.mul_assoc _ _ (S.latticeMiddle (𝔸f E)), Matrix.mul_assoc, h_gram]
   exact Matrix.ext fun b k ↦ by simp [framePartX₀, middleGram, Matrix.mul_apply, Matrix.one_apply]
@@ -378,7 +375,7 @@ lemma exists_isLift {c c' : S.Classes} {γ : S.G E} {r : ℕ} {y : Matrix 𝔰.�
   obtain ⟨W, hW_int, hW⟩ : ∃ W : Matrix (Fin 𝔰.ϱ) (Fin r) (𝔸f E), IsIntMatrix (Ô E) W ∧
       finAdeleMatrix lift * W =
         (finAdeleMatrix (framePartX₀ γ))ᴴ * (finAdeleMatrix y * a.val) := by
-    refine exists_isIntMatrix_mul_eq_of_col_mem fun k ↦ ?_
+    refine exists_isIntMatrix_mul_eq (colLattice_le fun k ↦ ?_)
     have h_lift : finAdeleMatrix lift =
         S.ideleM • (isotropicRows (finAdeleMatrix (S.frameProducts γ)))ᴴ := by
       ext b i
@@ -430,7 +427,7 @@ lemma exists_conjTranspose_mul_eq_of_row_mem {c : S.Classes} {r : ℕ} {y : Matr
   have h_unit : IsUnit (yᴴ * y).det := (det_gram_ne_zero hy).isUnit
   obtain ⟨T, hT_int, hT⟩ : ∃ T : Matrix (Fin r) (Fin 𝔰.ϱ) (𝔸f E),
       IsIntMatrix (Ô E) T ∧ (mᴴ * m)ᵀ * T = (finAdeleMatrix w * a.val)ᵀ :=
-    exists_isIntMatrix_mul_eq_of_col_mem h_rows
+    exists_isIntMatrix_mul_eq (colLattice_le h_rows)
   let t : Matrix (Fin r) (Fin 𝔰.ϱ) (𝔸f E) := Tᵀᴴ
   have h_products : finAdeleMatrix w = (m * t)ᴴ * finAdeleMatrix y := by
     refine a.val.mul_left_inj_of_invertible.1 ?_
