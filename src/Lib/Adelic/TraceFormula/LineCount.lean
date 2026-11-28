@@ -84,9 +84,9 @@ the line of `e_i`, exactly when `h e_i` lies on the line of `g e_i`. -/
 lemma inv_mul_mem_parabolic_ne :
     g⁻¹ * h ∈ parabolic (· ≠ i) ↔
       ∃ c : F, (h : Matrix n n F).col i = c • (g : Matrix n n F).col i := by
-  have h_col (j : n) : (g⁻¹ * h) j i = ((g⁻¹ : GL n F) *ᵥ (h : Matrix n n F).col i) j := by
-    simp [Matrix.mul_apply, mulVec, dotProduct]
-  simp only [mem_parabolic_ne, h_col, ← exists_eq_smul_single_iff]
+  rw [mem_parabolic_ne, ← exists_eq_smul_single_iff]
+  change (∃ c : F, ((g⁻¹ * h : GL n F) : Matrix n n F).col i = c • Pi.single i 1) ↔ _
+  rw [Units.val_mul, col_mul_eq_mulVec_col]
   refine exists_congr fun c ↦ ?_
   rw [← mulVec_single_one (g : Matrix n n F), ← mulVec_smul]
   exact ⟨fun h_eq ↦ by simp [← h_eq, mulVec_mulVec],
@@ -111,10 +111,6 @@ lemma diag_ne_zero_of_row (hg : ∀ j ≠ i, g i j = 0) : g i i ≠ 0 :=
 /-- Replacing the `j`-th column of the identity matrix by `z` gives determinant `z j`. -/
 lemma det_updateCol_one (j : n) (z : n → F) : (updateCol 1 j z).det = z j := by
   rw [← cramer_apply, cramer_one, one_apply_eq_self]
-
-/-- Replacing the `j`-th row of the identity matrix by `z` gives determinant `z j`. -/
-lemma det_updateRow_one (j : n) (z : n → F) : (updateRow 1 j z).det = z j := by
-  rw [← det_transpose, ← updateCol_transpose, transpose_one, det_updateCol_one]
 
 /-- Every non-zero vector is the `i`-th column of an invertible matrix. -/
 lemma exists_col_eq (i : n) {z : n → F} (hz : z ≠ 0) :
