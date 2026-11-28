@@ -257,8 +257,7 @@ lemma apply_one_eq_of_heckePolyEval_eq (r_pos : 0 < Fintype.card r) (n_pos : 0 <
       qPochhammer (α * X) w.q t * heckePolyEval r w z (β * X)) 0 := by rw [funext h_eq]
   simp (disch := fun_prop) only [heckePolyEval, TauCeti.qPochhammer_def, smul_eq_mul, deriv_fun_mul,
     deriv_fun_finsetProd, deriv_fun_sum, deriv_fun_pow] at deriv_eq
-  simp [← mul_sum, zero_pow_eq, n_pos, r_pos, sum_range_succ'] at deriv_eq
-  linear_combination deriv_eq
+  simpa [← mul_sum, zero_pow_eq, n_pos, r_pos, sum_range_succ', mul_comm, mul_left_comm] using deriv_eq
 
 /-- Let `O` be a descent pair over the CM field `D.E` of the data `D`: two spaces of dimensions
 `r < n`, a character `μ = O.u1Char` of `U(1)` of weight `O.weight`, and chosen places
