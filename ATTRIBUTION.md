@@ -5,7 +5,8 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | file | declaration | Mathlib declaration | Mathlib file |
 |---|---|---|---|
 | `src/Lib/Adelic/Adeles/Basic.lean` | `DenseRange.eq` | `DenseRange.equalizer` | `Mathlib/Topology/DenseEmbedding.lean` |
-| `src/Lib/Adelic/Adeles/IdeleModulus.lean` | `New.adeleNorm_algebraMap` | `Subalgebra.LinearDisjoint.norm_algebraMap`, `Subalgebra.LinearDisjoint.leftMulMatrix_basisOfBasisRight_algebraMap` | `Mathlib/RingTheory/LinearDisjoint.lean` |
+| `src/Lib/Adelic/Adeles/IdeleModulus.lean` | `New.adeleBasis_repr_algebraMap` | `Subalgebra.LinearDisjoint.algebraMap_basisOfBasisRight_repr_apply` (statement) | `Mathlib/RingTheory/LinearDisjoint.lean` |
+| `src/Lib/Adelic/Adeles/IdeleModulus.lean` | `New.adeleNorm_algebraMap` | `Subalgebra.LinearDisjoint.norm_algebraMap` (statement) | `Mathlib/RingTheory/LinearDisjoint.lean` |
 | `src/Lib/Adelic/Adeles/StrongApproximation.lean` | `New.one_le_prod_norm_Φ` | `NumberField.InfinitePlace.one_le_of_lt_one` | `Mathlib/NumberTheory/NumberField/InfinitePlace/Basic.lean` |
 | `src/Lib/Adelic/Hecke/Basic.lean` | `New.levelSpace` | `Representation.invariants` | `Mathlib/RepresentationTheory/Invariants.lean` |
 | `src/Lib/Adelic/QuotientMeasure/MovingTheQuotient.lean` | `New.integrable_mul_comp_inv_mul` | `MeasureTheory.measurePreserving_prod_mul` | `Mathlib/MeasureTheory/Group/Prod.lean` |
@@ -54,7 +55,7 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/General/Algebra/SharpMinors.lean` | `New.Selmer.exists_span_row_eq_rowLattice` | `Submodule.finiteQuotient_iff` | `Mathlib/LinearAlgebra/FreeModule/Finite/Quotient.lean` |
 | `src/Lib/General/Algebra/ValuativeIntegrality.lean` | `RingHom.isIntegralElem_iff_forall_valuationSubring` | `Subring.eq_iInf_of_isIntegrallyClosedIn`, `iInf_valuationSubring_superset` | `Mathlib/RingTheory/Valuation/LocalSubring.lean` |
 | `src/Lib/General/Analysis/FourierTransforms.lean` | `New.IsDualFamily.fourier_inversion` | `UnitAddTorus.hasSum_mFourier_series_of_summable` | `Mathlib/Analysis/Fourier/AddCircleMulti.lean` |
-| `src/Lib/General/Analysis/HolomorphicIntegrals.lean` | `New.eventually_differentiableAt_integral` | `hasFDerivAt_integral_of_dominated_loc_of_lip` | `Mathlib/Analysis/Calculus/ParametricIntegral.lean` |
+| `src/Lib/General/Analysis/HolomorphicIntegrals.lean` | `New.analyticAt_integral` | `hasFDerivAt_integral_of_dominated_loc_of_lip` | `Mathlib/Analysis/Calculus/ParametricIntegral.lean` |
 | `src/Lib/General/Analysis/MeanValueAndTaylor.lean` | `New.exists_contDiff_eventuallyEq` | `SmoothBumpFunction.contMDiff_smul`, `SmoothPartitionOfUnity.contMDiff_smul` | `Mathlib/Geometry/Manifold/BumpFunction.lean`, `Mathlib/Geometry/Manifold/PartitionOfUnity.lean` |
 | `src/Lib/General/Analysis/PackingAndSobolev.lean` | `New.encard_le_of_separated` | `Besicovitch.card_le_of_separated` | `Mathlib/MeasureTheory/Covering/BesicovitchVectorSpace.lean` |
 | `src/Lib/General/Combinatorics.lean` | `rootCoeffEval_map` | `WittVector.IsPoly.map` | `Mathlib/RingTheory/WittVector/IsPoly.lean` |
@@ -104,7 +105,6 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/Weil/Unramified/HeckeGL.lean` | `New.eventually_localCongruence_subset` | `Valued.tendsto_zero_pow_of_v_lt_one` | `Mathlib/Topology/Algebra/Valued/WithZeroMulInt.lean` |
 | `src/New/Congruences/FirstOrder/OnePrime.lean` | `New.Patching.commutingProd` | `Subgroup.noncommPiCoprod` | `Mathlib/GroupTheory/NoncommPiCoprod.lean` |
 | `src/New/Congruences/FirstOrder/OnePrime.lean` | `New.Patching.transfer_eq_prod_cosetComponent` | `MonoidHom.transfer_def`, `Subgroup.leftTransversals.diff` | `Mathlib/GroupTheory/Transfer.lean` |
-| `src/New/Congruences/FirstOrder/RibetMethod.lean` | `New.blockFlattenAlgEquiv` | `Matrix.compAlgEquiv` | `Mathlib/Data/Matrix/Composition.lean` |
 | `src/New/Congruences/Lifting/CupOrthogonalityBounds.lean` | `New.Lift.length_quotient_mul_length_residueField` | `Ideal.sum_ramification_inertia_eq_finrank_fiber` | `Mathlib/RingTheory/RamificationInertia/Basic.lean` |
 | `src/New/Congruences/Selmer/AuxiliaryPrimes.lean` | `pointChar` | `AddChar.zmodChar` | `Mathlib/NumberTheory/LegendreSymbol/AddCharacter.lean` |
 | `src/New/Congruences/Selmer/Mirror.lean` | `New.Selmer.SelmerDatum.exists_linearMap_apply_eq_dualSelmer_conj` | `Module.FinitePresentation.exists_lift_of_isLocalizedModule` | `Mathlib/Algebra/Module/FinitePresentation.lean` |

@@ -1,12 +1,14 @@
 module
 
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Open
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Places.HaarCharacter
 import TauCeti.NumberTheory.NumberField.Global.Places.PowerClasses
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
+import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.Topology.Algebra.Algebra.Norm
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -242,6 +244,8 @@ instance [IsCMField E] : IsStarStable (Ô E) := ⟨star_mem_Ô⟩
 `x` and component `1` at the infinite places. -/
 noncomputable def finIdeleAbs : (𝔸f E)ˣ →* ℝ := ideleAbs.comp finIdeleIncl
 
+/-- Evaluates `finIdeleAbs x` as the finprod over finite places `w` of
+`‖x.val w‖`. -/
 lemma finIdeleAbs_apply (x : (𝔸f E)ˣ) : finIdeleAbs x = ∏ᶠ w : FinPlace E, ‖x.val w‖ := by
   simp [finIdeleAbs, ideleAbs_apply]
 
@@ -254,6 +258,7 @@ lemma finIdeleAbs_principalIdele (x : Eˣ) :
   rw [← prod_eq_inv_abs_norm x.ne_zero, ← finprod_norm_algebraMap_apply, finIdeleAbs_apply]
   rfl
 
+/-- Evaluates `finIdeleAbs (locIdele w x)` as `‖x.val‖` for `x : (LocField w)ˣ`. -/
 @[simp]
 lemma finIdeleAbs_locIdele (x : (LocField w)ˣ) : finIdeleAbs (locIdele w x) = ‖x.val‖ := by
   simp +contextual [finIdeleAbs_apply, finprod_eq_single _ w]
@@ -434,21 +439,24 @@ lemma continuous_adeleNorm : Continuous (adeleNorm K L) := by
       (ModuleTopology.eq_coinduced_of_surjective h.surjective).symm⟩
   exact TauCeti.continuous_algebraNorm (𝔸f K) (𝔸f L)
 
+variable {K L} in
+/-- The adelic coordinates of a diagonal element are its field coordinates viewed as adeles. -/
+lemma adeleBasis_repr_algebraMap {ι : Type*} [Fintype ι] (b : Basis ι K L) (x : L) (i : ι) :
+    (adeleBasis b).repr (x : 𝔸f L) i = (b.repr x i : 𝔸f K) := by
+  simp [adeleBasis, ← adeleCombination_repr b]
+
+open IsDedekindDomain TauCeti.GlobalNumberFields in
+open scoped FiniteAdeleExtension in
 /-- The norm of an element `x` of `L`, regarded as a finite adele, is the field norm of `x`. -/
 @[simp]
 lemma adeleNorm_algebraMap (x : L) : adeleNorm K L x = Algebra.norm K x := by
-  -- A basis of `L / K` is also a basis of the adeles (`adeleBasis`), and multiplication by `x` has
-  -- the same matrix in both, as elements of `L` have the same coordinates in both.
-  let b : Basis (Fin (finrank K L)) K L := finBasis K L
-  have h_repr (z : L) (i : Fin (finrank K L)) :
-      (adeleBasis b).repr (z : 𝔸f L) i = (b.repr z i : 𝔸f K) := by
-    simp [adeleBasis, ← adeleCombination_repr b]
-  have h_mat : leftMulMatrix (adeleBasis b) (x : 𝔸f L) =
-      (leftMulMatrix b x).map (algebraMap K (𝔸f K)) := by
-    ext i j : 1
-    simp [leftMulMatrix_eq_repr_mul, ← h_repr, adeleBasis]
-  rw [norm_eq_matrix_det (adeleBasis b), h_mat, norm_eq_matrix_det b, RingHom.map_det]
-  rfl
+  have h_extension : finAdeleIncl K L = finiteAdeleExtension (𝓞 K) K (𝓞 L) L :=
+    eq_finiteAdeleExtension_of_continuous (𝓞 K) K (𝓞 L) L (continuous_adeleMap _) (by simp)
+  unfold adeleNorm adeleAlgebra
+  rw [h_extension, ← algebraMap_finiteAdeleExtensionAlgebra, toAlgebra_algebraMap]
+  -- Under scalar extension the diagonal image of `x` is `1 ⊗ x`.
+  simpa only [finiteAdeleBaseChangeAlgEquiv_symm_algebraMap, TauCeti.Algebra.norm_baseChange_tmul]
+    using (norm_eq_of_algEquiv (finiteAdeleBaseChangeAlgEquiv K L).symm (x : 𝔸f L)).symm
 
 /-- The algebra norm on finite adeles agrees with the product of local norms. -/
 private lemma adeleNorm_eq_finiteAdeleNorm (x : 𝔸f L) :
@@ -521,6 +529,7 @@ lemma IsPlaceOver.finite_and_localNorm_eq_norm {K : Type} [Field K] [NumberField
   · rintro ⟨v, hv⟩ hne
     rw [locIdele_apply_of_ne (fun h ↦ hne (Subtype.ext h)), map_one]
 
+/-- Shows that `adeleNorm K L y` lies in `Ô K` whenever `y ∈ Ô L`. -/
 lemma adeleNorm_mem_Ô {y : 𝔸f L} (hy : y ∈ Ô L) : adeleNorm K L y ∈ Ô K := by
   -- `𝓞 L` is dense in `Ô L`, the set `Ô K` is closed, and norms of integers are integers
   refine Set.MapsTo.closure_left ?_ (by fun_prop) isCompact_Ô.isClosed
@@ -536,13 +545,12 @@ lemma adeleNorm_locIdele (w : FinPlace L) (y : (LocField w)ˣ) :
   by_cases hv : v = w.below K
   · subst hv
     simp [localNorm, ideleAt]
-  · -- Let `e` be the image in `𝔸f L` of the idempotent at `v`. It vanishes at `w`, and
-    -- `locIdele w y` is `1` away from `w`, so `e * locIdele w y = e`.
-    let e : 𝔸f L := finAdeleIncl K L (idem {v})
-    have e_mul : e * (locIdele w y).val = e := by
-      simp_all [e, DFunLike.ext_iff, ← and_forall_ne w, adeleMap_apply, eq_comm]
-    -- Take norms and look at `v`, where the norm of `e`, a power of the idempotent, is `1`.
-    simpa [e, adeleNorm_finAdeleIncl, hv] using congrArg (adeleNorm K L · v) e_mul
+  · -- Away from the place below `w`, every local factor of the norm is one.
+    rw [Units.coe_map, adeleNorm_eq_finiteAdeleNorm,
+      TauCeti.GlobalNumberFields.finiteAdeleNorm_apply, locIdele_apply_of_ne hv]
+    refine finprod_eq_one_of_forall_eq_one fun u ↦ ?_
+    have hne : u.val ≠ w := fun h ↦ hv (h ▸ IsDedekindDomain.HeightOneSpectrum.ext u.property.over)
+    rw [locIdele_apply_of_ne hne, map_one]
 
 variable (K L) in
 /-- The norm group in the finite ideles of a number field is open. -/

@@ -33,7 +33,7 @@ embedding.
 * `New.classNumber_le`: a number field of degree `n` and discriminant `d` has class number at most
   `(2 ^ n * |d|) ^ (n + 1)`.
 
-This follows from Tau Ceti's effective class number bound `NumberField.classNumber_le_bound`.
+This follows from Tau Ceti's effective class number bound `classNumber_le_nat_of_abs_discr_le`.
 
 * `New.conj_mem_quadInt`: for a prime `d ≡ 7` mod `8`, the ring `New.quadInt d`, the image of the
   ring of integers of ℚ(√−d) in ℂ, is stable under complex conjugation.
@@ -178,8 +178,7 @@ infinite place `v`, then `x = 0`. -/
 lemma New.eq_zero_of_forall_norm_lt_one {E : Type*} [Field E] [NumberField E] [PlaceEmbedding E]
     {x : E} (hx_int : IsIntegral ℤ x) (h_small : ∀ v : InfinitePlace E, ‖Φ v x‖ < 1) : x = 0 := by
   have h_embedding (σ : E →+* ℂ) : ‖σ x‖ < 1 := by
-    rw [← InfinitePlace.apply σ x, ← PlaceEmbedding.mk_Φ (.mk σ), InfinitePlace.apply]
-    exact h_small (.mk σ)
+    simpa only [PlaceEmbedding.norm_mk_eq σ x] using h_small (.mk σ)
   have h_house : house x < 1 := by simpa [house, pi_norm_lt_iff] using h_embedding
   exact by_contra fun hx ↦ (one_le_house_of_isIntegral hx_int hx).not_gt h_house
 
@@ -197,13 +196,9 @@ lemma New.classNumber_le (F : Type*) [Field F] [NumberField F] :
     classNumber F ≤ (2 ^ finrank ℚ F * (discr F).natAbs) ^ (finrank ℚ F + 1) := by
   set n : ℕ := finrank ℚ F
   set d : ℕ := (discr F).natAbs
-  have h_bound : classNumber F ≤ d * 4 ^ n := by
-    have h := NumberField.classNumber_le_bound F
-    rw [show |(discr F : ℝ)| = (d : ℝ) by simp [d]] at h
-    exact_mod_cast h
   have hn : 1 ≤ n := Module.finrank_pos
   calc classNumber F
-      ≤ d * 4 ^ n := h_bound
+      ≤ d * 4 ^ n := classNumber_le_nat_of_abs_discr_le F (Int.abs_eq_natAbs _).le
     _ = d * (2 ^ n) ^ 2 := by rw [← pow_mul, mul_comm n 2, pow_mul]; norm_num
     _ ≤ d ^ (n + 1) * (2 ^ n) ^ (n + 1) := by
         gcongr

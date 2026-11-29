@@ -249,9 +249,9 @@ lemma New.eq_map_C_of_ne_bot_of_le_map_C {A σ : Type*} [CommRing A] [IsDomain A
   obtain ⟨n, u, hu, w, rfl⟩ := w.exists_fin_rename
   let J' : Ideal (MvPolynomial (Fin n) A) := J.comap (rename u)
   have h_le : J' ≤ p.map C := by
-    refine fun a ha ↦ mem_map_C_iff.2 fun m ↦ ?_
+    refine fun a ha ↦ (mem_map_C_iff (I := p) (f := a)).2 fun m ↦ ?_
     rw [← coeff_rename_mapDomain u hu]
-    exact mem_map_C_iff.1 (hJ_le (mem_comap.1 ha)) _
+    exact (mem_map_C_iff (I := p) (f := rename u a)).1 (hJ_le (mem_comap.1 ha)) _
   have h_ne_bot : J' ≠ ⊥ := J'.ne_bot_iff.2 ⟨w, mem_comap.2 hw_mem, ne_zero_of_map hw_ne⟩
   have h_eq : J' = p.map C := J'.eq_of_le_of_height_le h_le
     ((height_map_C_le_one hp).trans (by simpa [Order.one_le_iff_ne_zero] using h_ne_bot))
@@ -400,6 +400,14 @@ lemma New.exists_nnreal_valuation_le_comap_maximalIdeal {A : Type*} (K : Type*) 
   exact ⟨v, hv ▸ ⟨g.comp C, fun a ↦ (hg (C a)).trans (aeval_C _ a),
     fun a ha ↦ (under_maximalIdeal V q).ge (hPq (mem_map_of_mem f (mem_map_of_mem C ha)))⟩⟩
 
+/-- If the image of the closed point of `Spec K` under `t` specializes to `s`, then `t` factors
+through the spectrum of the stalk at `s` via the corresponding map on stalks. -/
+lemma New.comp_fromSpecStalk_of_specializes {S : Scheme} {K : CommRingCat} [IsLocalRing K]
+    (t : Spec K ⟶ S) {s : S} (h : t (closedPoint K) ⤳ s) :
+    Spec.map (S.presheaf.stalkSpecializes h ≫ stalkClosedPointTo t) ≫ S.fromSpecStalk s = t := by
+  rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk]
+  exact Spec_stalkClosedPointTo_fromSpecStalk t
+
 /-- Let `S` be a locally noetherian scheme with finitely many complex points `η i` whose images are
 dense. For every point `s` of `S` there are an index `i`, a valuation `v` of `ℂ` with values in
 `ℝ≥0` and a morphism `a` from the spectrum of its valuation ring `V` to `S` that restricts to `η i`
@@ -426,7 +434,8 @@ lemma New.exists_valuative_arc_of_isDenseFamily {S : Scheme} {ι : Type} [IsLoca
   have hφ : ofHom φ ≫ ofHom v.valuationSubring.subtype = θ :=
     CommRingCat.hom_ext (RingHom.ext fun a ↦ hψ (algebraMap O A a))
   refine ⟨i, v, Spec.map (ofHom φ) ≫ S.fromSpecStalk s, ?_, ?_⟩
-  · simp [← map_comp_assoc, hφ, θ, Spec_stalkClosedPointTo_fromSpecStalk _]
+  · rw [← map_comp_assoc, hφ]
+    exact New.comp_fromSpecStalk_of_specializes (η i) h_spec
   · -- `φ` is local, so the closed point goes to the closed point.
     have h_local : maximalIdeal O ≤ (maximalIdeal v.valuationSubring).comap φ :=
       fun y hy ↦ hp_le (h_max_le hy)

@@ -244,12 +244,12 @@ lemma finite_range_nsmul_torsion {α : Type*} {p : torsionPoints L → α} (hn :
 
 /-- A full-rank lattice `L` in `V` is cocompact: some compact set meets every coset of `L`. -/
 lemma isCocompact_of_isFullRankLattice : L.toAddSubgroup.IsCocompact := by
-  -- The fractional parts for a basis `b` of `L` lie in the ball of radius `∑ i, ‖b i‖`.
   let b := (finBasis ℤ L).ofZLatticeBasis ℝ
-  refine ⟨_, isCompact_closedBall 0 (∑ i, ‖b i‖), fun x ↦ ⟨-floor b x, ?_, ?_⟩⟩
-  · exact ((finBasis ℤ L).ofZLatticeBasis_span ℝ).le (-floor b x).property
-  · -- the fractional part `x - floor b x` has norm at most `∑ i, ‖b i‖`
-    simpa [neg_add_eq_sub, ZSpan.fract_apply] using norm_fract_le b x
+  refine ⟨b.parallelepiped, b.parallelepiped.isCompact, fun x ↦ ?_⟩
+  -- Every coset meets the fundamental domain, which lies in the compact parallelepiped.
+  obtain ⟨z, hz, -⟩ := exist_unique_vadd_mem_fundamentalDomain b x
+  exact ⟨z, ((finBasis ℤ L).ofZLatticeBasis_span ℝ).le z.property,
+    fundamentalDomain_subset_parallelepiped b hz⟩
 
 /-- A set is dense if it contains lattices of arbitrarily small mesh. The mesh is given by a
 continuous linear map `d` arbitrarily close to zero, with a left inverse `c` identifying the
@@ -282,11 +282,8 @@ lemma eq_zero_of_small_mesh (hf : Continuous f)
 /-- The vectors in `V` that are torsion modulo the full-rank lattice `L` are dense. -/
 lemma dense_torsionPoints : Dense (torsionPoints L : Set V) := by
   -- The torsion points contain the lattices `n⁻¹ L`, of mesh tending to zero.
-  have h_mesh : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • (1 : V →L[ℂ] V)) atTop (nhds 0) := by
-    have h_cont : Continuous (fun r : ℝ ↦ r • (1 : V →L[ℂ] V)) := by
-      simp only [continuous_clm_apply, smul_apply]
-      fun_prop
-    exact (h_cont.tendsto' 0 0 (zero_smul ℝ _)).comp tendsto_inv_atTop_nhds_zero_nat
+  have h_mesh : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • (1 : V →L[ℂ] V)) atTop (nhds 0) :=
+    tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _
   -- For `d = n⁻¹ • 1`, the map `c = n • 1` is a left inverse.
   refine dense_of_small_mesh (L := L) <|
     h_mesh.frequently ((eventually_ne_atTop 0).frequently.mono fun n hn ↦ ?_)
@@ -361,13 +358,54 @@ lemma _root_.New.IsAppellHumbert.pow_four_mul_mem_span_thetaShift (hB : IsAppell
   -- theta functions of its type, in particular `g ^ (4 * n)`
   exact hB'.thetaSpace_le_of_thetaShift_mem hg₂ hg₂0 _ (image_subset_iff.mp subset_span) (pow hg _)
 
+omit [IsFullRankLattice L] in
+/-- For a `ℤ`-submodule `H` of `torsionPoints L` on which `B.sizeAt v g` is bounded above, if
+`((4 * n) • B, χ)` is an Appell–Humbert datum and `g ^ (4 * n)` equals
+`∑ i : t, c i • ((4 * n) • B).thetaShift i ((g ∘ ((2 : ℂ) • ·)) ^ n)` with `t` contained in `H`,
+then `(⨆ z : H, B.sizeAt v g z) ^ (4 * n) ≤ (⨆ z : H, B.sizeAt v g z) ^ n * iSup (v ∘ c)`. -/
+private lemma iSup_sizeAt_pow_four_mul_le
+    {H : Submodule ℤ (torsionPoints L)} {t : Finset V} {c : t → ℂ}
+    (hB : IsAppellHumbert ((4 * n) • B) χ)
+    (h_bdd : BddAbove (range fun z : H ↦ B.sizeAt v g z))
+    (ht : (t : Set V) ⊆ H.map (torsionPoints L).subtype)
+    (hc : ∑ i : t, c i • ((4 * n) • B).thetaShift i ((g ∘ ((2 : ℂ) • ·)) ^ n) = g ^ (4 * n)) :
+    (⨆ z : H, B.sizeAt v g z) ^ (4 * n) ≤ (⨆ z : H, B.sizeAt v g z) ^ n * iSup (v ∘ c) := by
+  set g₂ : V → ℂ := (g ∘ ((2 : ℂ) • ·)) ^ n
+  set M : ℝ≥0 := ⨆ z : H, B.sizeAt v g z
+  -- By the ultrametric inequality, it suffices to bound each term of the combination.
+  have h_size_pow_le (z : H) : ((4 * n) • B).sizeAt v (g ^ (4 * n)) z ≤ M ^ n * iSup (v ∘ c) := by
+    rw [← hc]
+    refine sizeAt_sum_le fun i _ ↦ ?_
+    obtain ⟨a, ha, hai⟩ := ht i.property
+    rw [← map_smul, ← hai]
+    calc _ = ((4 * n) • B).sizeAt v (c i • g₂) (z + a) := hB.sizeAt_thetaShift a z
+      _ = B.sizeAt v g (2 • (z + a)) ^ n * v (c i) :=
+        sizeAt_smul_pow_comp_two (c i) (z + a : torsionPoints L)
+      _ ≤ M ^ n * iSup (v ∘ c) := by
+        gcongr
+        exacts [le_ciSup h_bdd ⟨2 • (z + a), nsmul_mem (add_mem z.property ha) 2⟩,
+          Finite.le_ciSup (v ∘ c) i]
+  rw [iSup_pow]
+  exact ciSup_le' fun z ↦ (sizeAt_pow.ge (z : torsionPoints L)).trans (h_size_pow_le z)
+
+/-- For nonnegative real numbers `M` and `C` and natural numbers `n < k`, if `M ^ k ≤ M ^ n * C`,
+then `M ≤ 1 ⊔ C`. -/
+private lemma le_one_sup_of_pow_le_pow_mul {M : ℝ≥0} {k : ℕ} (hk : n < k)
+    (h : M ^ k ≤ M ^ n * C) : M ≤ 1 ⊔ C := by
+  obtain hM | hM := le_or_gt M 1
+  · exact le_sup_of_le_left hM
+  · refine le_sup_of_le_right (le_of_mul_le_mul_left ?_ (pow_pos hM.pos n))
+    calc M ^ n * M = M ^ (n + 1) := (pow_succ M n).symm
+      _ ≤ M ^ k := pow_le_pow_right₀ hM.le hk
+      _ ≤ M ^ n * C := h
+
 /-- Let `L` be a full lattice in a finite-dimensional complex space `V`, and let `v` be an
 ℝ≥0-valued valuation on ℂ. A size φ of degree `B` is the function `sizeAt` of `f` on the torsion
 points of `V/L`, where `f` is a theta function of type (`B`, χ) for some χ with `IsAmpleType B χ`.
 Every such φ is bounded above. -/
 lemma bddAbove_of_mem_sizes (hφ : φ ∈ B.sizes v) : BddAbove (range φ) := by
   -- Let `φ` be the size of `g`, with multiplier of order dividing `n`. Then `g ^ (4 * n)` is a
-  -- combination of translates of `g₂ = g (2 ·) ^ n`, with coefficients `c i`. Write `|c i|` for
+  -- combination of translates of `g (2 ·) ^ n`, with coefficients `c i`. Write `|c i|` for
   -- `v (c i)`.
   -- The maximum `M` of `φ` on a group `H`, finite modulo `L`, holding the translations and a given
   -- point then has `M ^ (4 * n) ≤ M ^ n * max |c i|`, so `M ≤ max 1 (max |c i|)`.
@@ -379,46 +417,24 @@ lemma bddAbove_of_mem_sizes (hφ : φ ∈ B.sizes v) : BddAbove (range φ) := by
   obtain ⟨t, ht, c, hc⟩ :=
     (mem_span_image_iff_exists_fun ℂ).mp
       (h_ample.isAppellHumbert.pow_four_mul_mem_span_thetaShift h_ample.isPosRiemann hn hχn hg)
-  set g₂ : V → ℂ := (g ∘ ((2 : ℂ) • ·)) ^ n
   refine ⟨1 ⊔ iSup (v ∘ c), forall_mem_range.mpr fun ⟨x, m, hm, hx⟩ ↦ ?_⟩
-  -- `H`: the points killed by `N * m` modulo `L`; `φ` is periodic, so takes finitely many values
+  -- Let `H` be the points killed by `N * m` modulo `L`; `φ` is periodic, so it takes finitely many
+  -- values on `H`.
   let H : Submodule ℤ (torsionPoints L) := L.comap ((N * m) • (torsionPoints L).subtype)
   have h_fin : (range fun z : H ↦ B.sizeAt v g z).Finite :=
     finite_range_nsmul_torsion (mul_ne_zero hN hm) (factorsThrough_mkQ_of_mem_sizes ⟨h_ample, hg⟩)
-  set M : ℝ≥0 := ⨆ z : H, B.sizeAt v g z
-  have h_le (z : torsionPoints L) (hz : z ∈ H) : B.sizeAt v g z ≤ M :=
-    le_ciSup h_fin.bddAbove ⟨z, hz⟩
-  -- the translations `a i` lie in the dual lattice, so they are torsion points, and they lie in `H`
-  let a (i : t) : torsionPoints L := ⟨i, N, hN, hNL _ (ht i.property)⟩
-  have ha (i : t) : a i ∈ H := by
-    change (N * m) • (i : V) ∈ L
+  -- The translations `i ∈ t` lie in the dual lattice, so they are torsion points and lie in `H`.
+  have ht_H : (t : Set V) ⊆ H.map (torsionPoints L).subtype := fun i hi ↦ by
+    refine ⟨⟨i, N, hN, hNL i (ht hi)⟩, ?_, rfl⟩
+    change (N * m) • i ∈ L
     rw [mul_nsmul]
-    exact nsmul_mem (hNL _ (ht i.property)) m
-  -- ultrametric inequality: it suffices to bound each term of the combination
-  have h_size_pow_le (z : H) : ((4 * n) • B).sizeAt v (g ^ (4 * n)) z ≤ M ^ n * iSup (v ∘ c) := by
-    rw [← hc]
-    refine sizeAt_sum_le fun i _ ↦ ?_
-    rw [← map_smul]
-    calc _ = ((4 * n) • B).sizeAt v (c i • g₂) (z + a i) := hB.sizeAt_thetaShift (a i) z
-      _ = B.sizeAt v g (2 • (z + a i)) ^ n * v (c i) :=
-        sizeAt_smul_pow_comp_two (c i) (z + a i : torsionPoints L)
-      _ ≤ M ^ n * iSup (v ∘ c) := by
-        gcongr
-        exacts [h_le _ (nsmul_mem (add_mem z.property (ha i)) 2), Finite.le_ciSup (v ∘ c) i]
-  have h_pow : M ^ (4 * n) ≤ M ^ n * iSup (v ∘ c) := by
-    rw [iSup_pow]
-    exact ciSup_le' fun z ↦ (sizeAt_pow.ge (z : torsionPoints L)).trans (h_size_pow_le z)
+    exact nsmul_mem (hNL i (ht hi)) m
   have hx_H : (⟨x, m, hm, hx⟩ : torsionPoints L) ∈ H := by
     change (N * m) • x ∈ L
     rw [mul_comm N m, mul_nsmul]
     exact nsmul_mem hx N
-  refine (h_le _ hx_H).trans ?_
-  obtain hM | hM := le_or_gt M 1
-  · exact le_sup_of_le_left hM
-  · refine le_sup_of_le_right (le_of_mul_le_mul_left ?_ (pow_pos hM.pos n))
-    calc M ^ n * M = M ^ (n + 1) := (pow_succ M n).symm
-      _ ≤ M ^ (4 * n) := pow_le_pow_right₀ hM.le (by lia)
-      _ ≤ M ^ n * iSup (v ∘ c) := h_pow
+  exact (le_ciSup h_fin.bddAbove ⟨⟨x, m, hm, hx⟩, hx_H⟩).trans <|
+    le_one_sup_of_pow_le_pow_mul (by lia) (iSup_sizeAt_pow_four_mul_le hB h_fin.bddAbove ht_H hc)
 
 lemma le_iSup_of_mem_sizes (hφ : φ ∈ B.sizes v) (x : ↥(torsionPoints L)) : φ x ≤ iSup φ :=
   le_ciSup (bddAbove_of_mem_sizes hφ) x
@@ -586,11 +602,8 @@ m ≠ 0 and the Riemann form of m • B − A is positive. -/
 lemma IsAmpleType.eventually_isPosRiemann_smul_sub (h_ample : IsAmpleType B χ) (A : LatticeForm L) :
     ∀ᶠ m : ℕ in atTop, m ≠ 0 ∧ IsPosRiemann (m • B + -A) := by
   -- For large `m` the form `B - m⁻¹ A` is positive; multiply it by `m`.
-  have h_tend : Tendsto (fun m : ℕ ↦ (m : ℝ)⁻¹ • A) atTop (nhds 0) := by
-    have h_cont : Continuous (fun r : ℝ ↦ r • A) := by
-      simp only [continuous_clm_apply, smul_apply]
-      fun_prop
-    exact (h_cont.tendsto' 0 0 (zero_smul ℝ A)).comp tendsto_inv_atTop_nhds_zero_nat
+  have h_tend : Tendsto (fun m : ℕ ↦ (m : ℝ)⁻¹ • A) atTop (nhds 0) :=
+    tendsto_inv_atTop_nhds_zero_nat.zero_smul_const A
   have h_pos : ∀ᶠ m : ℕ in atTop, IsPosRiemann (B + -((m : ℝ)⁻¹ • A)) :=
     h_tend.eventually h_ample.isPosRiemann.eventually_add_neg
   filter_upwards [h_pos, eventually_ne_atTop 0] with m hm hm0
