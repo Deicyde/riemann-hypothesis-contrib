@@ -359,11 +359,6 @@ places and at infinity (`exists_quadraticIdeleChar_eq_neg_one`). -/
 noncomputable def quadraticIdeleChar (x : (𝔸 E)ˣ) : ℂ :=
   if IsRealTimesNorm E x then 1 else -1
 
-private lemma val_fst_apply_ne_zero (x : (𝔸 E)ˣ) (w : InfinitePlace E) : (x : 𝔸 E).1 w ≠ 0 := by
-  have h_mul : (x : 𝔸 E).1 w * ((x⁻¹ : (𝔸 E)ˣ) : 𝔸 E).1 w = 1 :=
-    congrFun (congrArg Prod.fst x.mul_inv) w
-  exact left_ne_zero_of_mul_eq_one h_mul
-
 /-- Let `w = w̄` be a finite place of `E`, above the place `v` of the maximal real subfield `F`. The
 quadratic character `η` of `E/F` is not trivial on `F_v^×`: it is `-1` at some finite idele `t` that
 is fixed by conjugation and has the component `1` at all finite places other than `w`. Here
@@ -773,18 +768,7 @@ symbol of the finite idele `x` is the class of `g ∈ Gal(Ω/E)`, then that of t
 is the class of `conjGal g = c g c`, where `c` is the chosen complex conjugation of `Ω`. -/
 lemma artinMap_star {x : (𝔸f E)ˣ} (h : artinMap Gal(Ω/E) x = g) :
     artinMap Gal(Ω/E) (star x) = conjGal g := by
-  -- Norm compatibility (`artinMap_map_adeleNorm`) for `E` as an extension of itself through complex
-  -- conjugation.
-  let h_starAlgebra : Algebra E E := (starRingEnd E).toAlgebra
-  have h_art : artinMap Gal(Ω/E) (star (star x)) = g := by rwa [star_star]
-  -- `star (star x)` is the image of `star x` and the degree is one, so its norm is `star x`
-  have h_incl : ((star (star x) : (𝔸f E)ˣ) : 𝔸f E) = finAdeleIncl E E ((star x : (𝔸f E)ˣ) : 𝔸f E) :=
-    rfl
-  have h_norm : (star (star x)).map (adeleNorm E E) = star x := by
-    rw [Units.ext_iff, Units.coe_map, h_incl, adeleNorm_finAdeleIncl,
-      Module.finrank_of_bijective_algebraMap starMulAut.bijective, pow_one]
-  rw [← h_norm]
-  exact artinMap_map_adeleNorm h_art _ cmConj_algebraMap (cmConj_conjGal_smul g)
+  exact artinMap_map_equiv (starRingAut : E ≃+* E) h _ cmConj_algebraMap (cmConj_conjGal_smul g)
 
 /-- The conjugate place: the preimage of the valuation subring A of Ω under the chosen complex
 conjugation. -/
@@ -868,17 +852,11 @@ lemma IsFromU1.eq_one_of_mem_decompGroup (h : IsFromU1 S I χ) (hv : v ∈ S)
     (hA : IsPlaceOver A v) (hg : g ∈ decompGroup Gal(Ω/E) A) :
     χ g = 1 := by
   obtain ⟨η, -, hη_one, hχ⟩ := h.exists_ideleChar
-  -- The local Artin map has dense range and `χ` is locally constant, so `χ g = χ s` for some `s`
-  -- in the decomposition group whose class is the local symbol of some `x`.
-  obtain ⟨x, s, hs, hx⟩ : ∃ (x : (LocField v)ˣ) (s : decompGroup Gal(Ω/E) A),
-      χ g = χ s ∧ ↑s = localArtin Gal(Ω/E) A v x := by
-    obtain ⟨x, s, hs, hx⟩ := hA.denseRange_localArtin.exists_mem_open
-      (QuotientGroup.isOpenMap_coe _ (h.isLocallyConstant {χ g}).preimage_val)
-      ⟨_, ⟨g, hg⟩, rfl, rfl⟩
-    exact ⟨x, s, (by simpa using hs : χ s = χ g).symm, hx⟩
+  -- Match the character value at `g` by a local Artin symbol.
+  obtain ⟨x, s, hx, hs⟩ := hA.exists_localArtin_eq_of_isLocallyConstant h.isLocallyConstant hg
   have h_art : artinMap Gal(Ω/E) (locIdele v x) = (s : Gal(Ω/E)) := by
-    simp [hA.artinAt_eq_of_localArtin_eq hx.symm]
-  rw [hs, hχ _ _ h_art, star_locIdele]
+    simp [hA.artinAt_eq_of_localArtin_eq hx]
+  rw [← hs, hχ _ _ h_art, star_locIdele]
   -- `η` kills the idele `x / x̄`: its components off `v` and `star v`, which both lie in
   -- `S.conjClosure`, are `1`
   have hv_mem : v ∈ S.conjClosure := Or.inl hv
