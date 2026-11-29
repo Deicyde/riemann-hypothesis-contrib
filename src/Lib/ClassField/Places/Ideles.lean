@@ -1,5 +1,7 @@
 module
 
+import Mathlib.Algebra.Order.Archimedean.Real.Hom
+import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteOpenSubgroup
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
@@ -133,6 +135,16 @@ lemma locIdele_apply_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : (locIdele v x
 lemma ideleAt_locIdele_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : ideleAt w (locIdele v x) = 1 :=
   ext (locIdele_apply_of_ne h_ne x)
 
+/-- The library construction of a local idele has the same components as `locIdele`. -/
+private lemma unitsOfAdicCompletion_eq_locIdele (v : FinPlace K) (x : (LocField v)ˣ) :
+    unitsOfAdicCompletion K v x = locIdele v x := by
+  apply Units.ext
+  ext w
+  by_cases hw : w = v
+  · subst w
+    simp
+  · simp [hw]
+
 /-- The product of ideles supported at individual places has the prescribed component on the
 finite set of places, and component one outside it. -/
 lemma ideleAt_prod_locIdele [DecidableEq (FinPlace K)] (T : Finset (FinPlace K))
@@ -224,17 +236,8 @@ trivial on the local units at all but finitely many finite places. -/
 lemma eventually_unramified {C : Type*} [CommGroup C] (ψ : (𝔸f K)ˣ →* C) (h_open : ψ.ker.IsOpen) :
     ∀ᶠ v : FinPlace K in Filter.cofinite,
       ∀ x : (LocField v)ˣ, Valued.v x.val = 1 → ψ (locIdele v x) = 1 := by
-  -- The open kernel contains the local units at almost every place. First identify
-  -- Tau Ceti's single-place embedding with `locIdele`.
-  have h_loc (v : FinPlace K) (x : (LocField v)ˣ) :
-      unitsOfAdicCompletion K v x = locIdele v x := by
-    apply Units.ext
-    ext w
-    by_cases hw : w = v
-    · subst w
-      simp
-    · simp [hw]
-  simpa only [h_loc, MonoidHom.mem_ker] using
+  -- The open kernel contains the local units at almost every place.
+  simpa only [unitsOfAdicCompletion_eq_locIdele, MonoidHom.mem_ker] using
     eventually_unitsOfAdicCompletion_mem_of_isOpen (H := ψ.ker) h_open
 
 /-! ### Totally positive elements -/
@@ -291,14 +294,10 @@ lemma exists_idele_divisor_hom :
   · -- (b) the divisor is trivial iff `a` is a unit at every finite place
     simp [IsDedekindDomain.FiniteAdeleRing.ker_toFractionalIdeal,
       IsDedekindDomain.FiniteAdeleRing.mem_integralUnits_iff, mem_idelesUnitOff]
-  · -- (c) the uniformiser at `w` has order `1` at `w` and `0` elsewhere
-    rw [IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal_apply, finprod_eq_single _ w]
-    · simp only [IsDedekindDomain.FiniteAdeleRing.adicOrd_def, locIdele_apply_self, v_uniformizer,
-        WithZero.log_exp, neg_neg, zpow_one]
-      exact Units.ext (IsDedekindDomain.HeightOneSpectrum.coe_unitOfPrime w K)
-    · intro u hu
-      rw [IsDedekindDomain.FiniteAdeleRing.adicOrd_eq_zero_iff.2
-        (by simp [locIdele_apply_of_ne hu]), zpow_zero]
+  · -- (c) The fractional ideal of the idele concentrated at a uniformiser is the prime ideal.
+    rw [← unitsOfAdicCompletion_eq_locIdele,
+      toFractionalIdeal_unitsOfAdicCompletion_of_valued_eq_exp_neg_one w (v_uniformizer w)]
+    exact Units.ext (HeightOneSpectrum.coe_unitOfPrime w K)
 
 /-- The ideal class attached to a finite idele. -/
 @[no_expose]
@@ -380,19 +379,14 @@ lemma exists_superset_sup_idelesUnitOff_eq_top (hR : R.Finite) :
 positive elements of `Kˣ` has finite index. -/
 lemma finiteIndex_idele_subgroup_of_isOpen (H : Subgroup (𝔸f K)ˣ) (h_open : H.IsOpen)
     (h_pos : ∀ x : Kˣ, IsTotallyPositive x.val → principalIdele x ∈ H) : H.FiniteIndex := by
-  -- Climb `H ≤ H ⊔ P ≤ H ⊔ P ⊔ idelesUnitOff ∅ ≤ ⊤`: each step has finite (nonzero) index.
-  set P : Subgroup (𝔸f K)ˣ := principalIdele.range
-  let sgn : Kˣ →* ((K →+* ℝ) → SignType)ˣ :=
-    Units.map (.pi fun φ : K →+* ℝ ↦ signHom.toMonoidHom.comp φ.toMonoidHom)
-  have h_ker_le : sgn.ker ≤ H.comap principalIdele := fun x hx ↦
-    h_pos x fun φ ↦ sign_eq_one_iff.mp (congrFun (congrArg Units.val hx) φ)
-  rw [finiteIndex_iff, ← relIndex_mul_index (le_sup_left (b := P)),
-    ← relIndex_mul_index (le_sup_left (a := H ⊔ P) (b := idelesUnitOff ∅))]
-  refine mul_ne_zero ?_ (mul_ne_zero ?_
-    (finiteIndex_of_le
-      (ker_finIdeleClassGroup.trans_le (sup_le_sup_right le_sup_right _))).index_ne_zero)
-  · simpa [P, ← index_comap] using (sgn.ker.finiteIndex_of_le h_ker_le).index_ne_zero
-  · simpa using isCompact_idelesUnitOff_empty.relIndex_ne_zero (isOpen_mono le_sup_left h_open)
+  refine NumberField.finiteIndex_of_isOpen_of_totallyPositiveUnits_le h_open fun x hx ↦ ?_
+  apply h_pos x
+  intro φ
+  -- The image under the real embedding is positive at the standard real place of `ℝ`.
+  have hw : (InfinitePlace.mk Complex.ofRealHom).IsReal :=
+    InfinitePlace.isReal_mk_iff.mpr (by ext t; simp)
+  have h_positive := (NumberField.mem_totallyPositiveUnits.mp hx).map φ
+  simpa only [Real.ringHom_apply] using NumberField.isTotallyPositive_iff.mp h_positive _ hw
 
 /-- The finite ideles form a nonarchimedean group: they have the compact open subgroup
 `idelesUnitOff ∅`. -/

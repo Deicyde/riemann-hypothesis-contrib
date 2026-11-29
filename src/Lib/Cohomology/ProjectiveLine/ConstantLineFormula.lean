@@ -309,8 +309,7 @@ lemma pointMap_ofSelf_bijective :
 end
 
 /-! ### The projective line formula over a valuation ring -/
--- Without the seal, unification unfolds these functors, Ext groups, and their group structure.
-seal locConstCoeff projLine CategoryTheory.Abelian.Ext addCommGroupH in
+
 /-- If every non-zero element of A is a unit in every test g(d) (so every g(d) lies over the generic
 point of A) and `New.Variety.etaOneClass` vanishes at the residue field of A at its generic point
 (`residueTest (TestOver.ofSelf A) ⊥`, with A seen as a test over itself), then y · η = 0 over the

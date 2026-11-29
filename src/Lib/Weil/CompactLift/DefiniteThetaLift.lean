@@ -7,6 +7,7 @@ public import Lib.Weil.Lift
 import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
 import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
+import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.DiscreteSeries.Theta.FockJointHarmonics
 import Lib.GLn.SchurModule.WeylKernel
 
@@ -112,14 +113,15 @@ lemma New.IsHCParam.paramsCorrespond_iff (hl : IsHCParam κ ec l) (hκ : IsLiftW
       (hl.image_comp_eq w fun y : ℤ ↦ y - 2 * eb w + card n').trans
         (image_congr fun p hp ↦ (h_low w p (mem_range.1 hp)).1)
     have h_block : doubledBlock (card n' - card n) = (Ico (card n) (card n')).image (entry w) := by
-      ext y
-      simp only [doubledBlock, mem_image, mem_range, mem_Ico]
-      refine ⟨fun ⟨b, hb, hy⟩ ↦ ⟨card n + b, ⟨Nat.le_add_right .., by omega⟩, ?_⟩,
-        fun ⟨p, hp, hy⟩ ↦ ⟨p - card n, by omega, ?_⟩⟩
-      · rw [h_high w (card n + b) (Nat.le_add_right ..)]
-        omega
-      · rw [h_high w p hp.1] at hy
-        omega
+      -- Number the tail indices starting at zero.
+      have h_indices : (Ico (card n) (card n')).image (· - card n) =
+          range (card n' - card n) := by
+        rw [Nat.image_sub_const_Ico le_rfl, Nat.sub_self, ← range_eq_Ico]
+      rw [doubledBlock, ← h_indices, image_image]
+      refine image_congr fun p hp ↦ ?_
+      have hp_low := (mem_Ico.1 hp).1
+      rw [Function.comp_apply, h_high w p hp_low]
+      omega
     rw [h_small, h_block, ← image_union, range_eq_Ico, range_eq_Ico,
       Ico_union_Ico_eq_Ico (Nat.zero_le _) h_lt.le]
   constructor
@@ -370,11 +372,8 @@ lemma isThetaLift_thetaKernel [Nonempty n] [Nonempty n'] [DecidableEq n'] [Decid
     obtain ⟨α, hα⟩ := h_edge.exists_lift_eq_realConv
       (realPairWeil ea eb (x, 1) (Fock.polyVector _ P))
       ⟨_, by
-        have h_mem {m : Type} [Fintype m] [DecidableEq m] (M : Matrix m m ℂ) :
-            M ∈ blockDiagAlg (1 : m → ℤˣ) := by
-          simp [blockDiagAlg, Subalgebra.mem_centralizer_iff]
-        rw [realPairWeil_polyVector (hx := fun _ ↦ h_mem _) (hy := fun _ ↦ h_mem _),
-          ← LinearMap.map_smul]⟩
+        rw [realPairWeil_polyVector (hx := fun _ ↦ mem_blockDiagAlg_one)
+          (hy := fun _ ↦ mem_blockDiagAlg_one), ← LinearMap.map_smul]⟩
     let T (u : GInf E (1 : n' → ℤˣ)) : (WeylIndex n' κ → ℂ) →L[ℂ] ℂ :=
       .mk ((α u * (β / stdLevelIndex K)) •
         gramForm (highestVector κ l') ∘ₗ conjWeylRep κ ea (s := 1) u⁻¹)
