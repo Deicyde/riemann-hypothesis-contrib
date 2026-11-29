@@ -1,13 +1,13 @@
 module
 
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Continuity
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.NumberTheory.LocalField.PowerSubgroup.Open
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import Lib.Adelic.Adeles.IdeleModulus
 public import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
 public import Lib.ClassField.Places.DecompositionCompletion
@@ -232,15 +232,11 @@ contains all `n`-th powers is open. -/
 lemma isOpen_of_forall_pow_mem {n : ℕ} (hn : n ≠ 0) {T : Subgroup (LocField w)ˣ}
     (h_pow : ∀ y : (LocField w)ˣ, y ^ n ∈ T) :
     T.IsOpen := by
-  -- The map `y ↦ y ^ n` has derivative `n ≠ 0` at `1`, so its range is a neighbourhood of `1`.
-  let : NontriviallyNormedField (LocField w) := toNontriviallyNormedField (LocField w) _
-  have range_mem : Set.range (fun y : LocField w ↦ y ^ n) ∈ nhds (1 ^ n) :=
-    ((hasStrictDerivAt_pow n 1).map_nhds_eq (by simpa using hn)).ge range_mem_map
-  -- An `n`-th root `y` of a unit `x` is itself a unit.
-  refine T.isOpen_of_mem_nhds <| mem_of_superset (continuous_val.tendsto (1 ^ n) range_mem) ?_
-  rintro x ⟨y, hy⟩
-  have root : x.ofPow y hn hy ^ n = x := ext hy
-  simpa [root] using h_pow (x.ofPow y hn hy)
+  -- The open subgroup of `n`-th powers is contained in `T`.
+  refine Subgroup.isOpen_mono ?_
+    (TauCeti.isOpen_range_powMonoidHom (K := LocField w) (Nat.cast_ne_zero.mpr hn))
+  rintro _ ⟨y, rfl⟩
+  exact h_pow y
 
 /-- Every homomorphism from `K_w^×` to the topological abelianisation of a profinite group `Γ`
 (compact, totally disconnected) is continuous. -/
@@ -356,45 +352,6 @@ lemma isLocalArtin_localArtin {p : ℕ} [Fact p.Prime] [Algebra (LocField w) (Pa
     exact abelianization_ext fun χ ↦ h_inj ((spec χ _).trans (hf_fix χ _).symm)
   rw [← agree] at hf
   exact ⟨hf, spec⟩
-
-open scoped AdicCompletionExtension in
-omit h [Algebra K Ω] in
-/-- Let `k` be a number field below `K` and `u` the place of `k` below `w`. The completion `K_w` is
-finite over `k_u`, along `New.locMap`, the map of completions induced by `k → K`, and the local norm
-`New.localNorm k w` is the norm of this extension. -/
-lemma finite_and_localNorm_eq_norm (k : Type) [Field k] [NumberField k] [Algebra k K]
-    (w : FinPlace K) :
-    letI : Algebra (LocField (w.below k)) (LocField w) := (locMap (algebraMap k K) rfl).toAlgebra
-    Module.Finite (LocField (w.below k)) (LocField w) ∧
-    ∀ y : (LocField w)ˣ, localNorm k w y = y.map (Algebra.norm (LocField (w.below k))) := by
-  let u := w.below k
-  let P (a : Algebra (LocField u) (LocField w)) : Prop :=
-    letI := a
-    Module.Finite (LocField u) (LocField w) ∧
-      ∀ y : (LocField w)ˣ, localNorm k w y = y.map (Algebra.norm (LocField u))
-  have h_alg : (locMap (algebraMap k K) (rfl : w.comap (algebraMap k K) = u)).toAlgebra =
-      IsDedekindDomain.HeightOneSpectrum.adicCompletionExtensionAlgebra k K u w := by
-    refine Algebra.algebra_ext _ _ fun x ↦ ?_
-    rw [RingHom.algebraMap_toAlgebra,
-      IsDedekindDomain.HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra]
-    exact RingHom.congr_fun
-      (IsDedekindDomain.HeightOneSpectrum.eq_adicCompletionExtension_of_continuous k K u w
-        (continuous_locMap _ _) (fun z ↦ locMap_algebraMap _ _ z)) x
-  change P _
-  rw [h_alg]
-  refine ⟨inferInstance, fun y ↦ Units.ext ?_⟩
-  have h_norm (x : 𝔸f K) :
-      adeleNorm k K x = TauCeti.GlobalNumberFields.finiteAdeleNorm k K x :=
-    denseRange_algebraMap_finAdele.eq (fun z ↦
-      (adeleNorm_algebraMap k K z).trans
-        (TauCeti.GlobalNumberFields.finiteAdeleNorm_algebraMap k K z).symm)
-      (continuous_adeleNorm k K) (TauCeti.GlobalNumberFields.continuous_finiteAdeleNorm k K) x
-  change adeleNorm k K (locIdele w y).val u = Algebra.norm (LocField u) y.val
-  rw [h_norm, TauCeti.GlobalNumberFields.finiteAdeleNorm_apply,
-    finprod_eq_single _ ⟨w, inferInstance⟩]
-  · rw [locIdele_apply_self]
-  · rintro ⟨v, hv⟩ hne
-    rw [locIdele_apply_of_ne (fun h ↦ hne (Subtype.ext h)), map_one]
 
 omit h in
 /-- Let `j : Ω → Ω` extend `k → K`. An embedding of `K_w` in `ℚ̄_p` that induces `A` along `i`
