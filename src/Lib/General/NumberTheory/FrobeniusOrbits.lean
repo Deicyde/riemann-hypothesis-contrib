@@ -67,22 +67,28 @@ section InertResidue
 
 open Nat NumberField New HasPrimitiveRoot5040 FiniteField Ideal Quotient selfAdjoint
 
+/-- Given a square root `i` of `-1` in a finite field `k` with `star i ≠ i`, pairs of
+elements of `selfAdjoint k` are in bijection with `k` via `(x, y) ↦ (x - i * y) / 2`. -/
+private lemma card_pairs_selfAdjoint_eq {k : Type*} [Field k] [StarRing k] [Finite k]
+    {i : k} (hi_sq : i * i = -1) (hi_moved : star i ≠ i) :
+    Nat.card (selfAdjoint k × selfAdjoint k) = Nat.card k := by
+  -- `star i` is a square root of `-1` other than `i`, so it is `-i`, and `-i ≠ i` gives `2 ≠ 0`.
+  have h_star : star i = -i := by grind [star_mul, star_neg, star_one, mul_self_eq_mul_self_iff]
+  refine card_congr ⟨fun (x, y) ↦ (x - i * y) / 2,
+    fun z ↦ (⟨z + star z, .add_star_self z⟩, ⟨i * z + star (i * z), .add_star_self _⟩),
+    fun ⟨⟨x, hx⟩, ⟨y, hy⟩⟩ ↦ by
+      simp [mem_iff.1 hx, mem_iff.1 hy, h_star]
+      grind,
+    fun z ↦ by grind [star_mul']⟩
+
 /-- A finite field with an involution that moves a square root of `-1` has `r ^ 2` elements,
 where `r`, the number of fixed points, is `3` modulo `4`. -/
 lemma New.card_selfAdjoint {k : Type*} [Field k] [StarRing k] [Finite k] {i : k}
     (hi_sq : i * i = -1) (hi_moved : star i ≠ i) :
     Nat.card (selfAdjoint k) ^ 2 = Nat.card k ∧ Nat.card (selfAdjoint k) % 4 = 3 := by
-  -- `star i` is a square root of `-1` other than `i`, so it is `-i`, and `-i ≠ i` gives `2 ≠ 0`.
-  have h_star : star i = -i := by grind [star_mul, star_neg, star_one, mul_self_eq_mul_self_iff]
   refine ⟨?_, ?_⟩
-  -- `(x, y) ↦ (x - i * y) / 2` is a bijection from pairs of fixed points onto `k`.
   · rw [sq, ← card_prod]
-    refine card_congr ⟨fun (x, y) ↦ (x - i * y) / 2,
-      fun z ↦ (⟨z + star z, .add_star_self z⟩, ⟨i * z + star (i * z), .add_star_self _⟩),
-      fun ⟨⟨x, hx⟩, ⟨y, hy⟩⟩ ↦ by
-        simp [mem_iff.1 hx, mem_iff.1 hy, h_star]
-        grind,
-      fun z ↦ by grind [star_mul']⟩
+    exact card_pairs_selfAdjoint_eq hi_sq hi_moved
   -- `-1` is not a square in the field of fixed points: its square roots `±i` are moved.
   · cases nonempty_fintype (selfAdjoint k)
     by_contra h
@@ -213,6 +219,20 @@ private lemma minimalPeriod_frobenius_of_root {P : k[X]} (hP : Irreducible P) {x
   intro n
   simpa only [← Function.isPeriodicPt_iff_minimalPeriod_dvd, Function.IsPeriodicPt,
     Function.IsFixedPt, pow_iterate] using root_pow_card_pow_eq_self_iff hP hx (n := n)
+
+/-- If `P` over `k` and `Q` over a finite extension `k'` are irreducible with a common root,
+the degree of `Q` is the degree of `P` divided by its gcd with `[k' : k]`. -/
+lemma natDegree_eq_div_gcd_of_common_root (k' : Type*) [Field k'] [Finite k'] [Algebra k k']
+    [Algebra k' K] {P : k[X]} {Q : k'[X]} (hP : Irreducible P) (hQ : Irreducible Q)
+    {x : K} (hxP : aeval x P = 0) (hxQ : aeval x Q = 0) :
+    Q.natDegree = P.natDegree / Nat.gcd P.natDegree (Module.finrank k k') := by
+  have h_iterate :
+      (fun y : K ↦ y ^ Nat.card k)^[Module.finrank k k'] = fun y ↦ y ^ Nat.card k' := by
+    funext y
+    rw [pow_iterate, ← Module.natCard_eq_pow_finrank (K := k) (V := k')]
+  rw [← minimalPeriod_frobenius_of_root hQ hxQ, ← h_iterate,
+    Function.minimalPeriod_iterate_eq_div_gcd Module.finrank_pos.ne',
+    minimalPeriod_frobenius_of_root hP hxP]
 
 /-- Let `P` be irreducible over a finite field with `q` elements and `x` a root of `P` in `K`. Then
 `x^(q^a) = x^(q^b)` iff `a ≡ b` modulo the degree of `P`. -/

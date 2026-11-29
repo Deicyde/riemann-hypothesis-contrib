@@ -2,6 +2,7 @@ module
 
 import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
 import TauCeti.NumberTheory.NumberField.Units.SUnit.Basic
+import TauCeti.RingTheory.ClassGroup.Basic
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.NormLeOne
 import Mathlib.NumberTheory.NumberField.House
@@ -51,15 +52,24 @@ open NumberField in
 /-- For every ideal `I` of the ring of integers of a number field, some power `I ^ n` with
 `n ≠ 0` is principal. -/
 lemma New.exists_ideal_pow_eq_span_singleton {F : Type*} [Field F] [NumberField F]
-    (I : Ideal (𝓞 F)) : ∃ n ≠ (0 : ℕ), ∃ y : 𝓞 F, I ^ n = Ideal.span {y} := by
-  rcases eq_or_ne I 0 with rfl | hI
-  · exact ⟨1, one_ne_zero, 0, by simp⟩
-  -- the class of `I` has trivial `n`-th power, where `n` is the class number
-  let J : nonZeroDivisors (Ideal (𝓞 F)) := ⟨I, mem_nonZeroDivisors_of_ne_zero hI⟩
-  have h_one : ClassGroup.mk0 (J ^ classNumber F) = 1 := by simp [classNumber]
-  exact ⟨_, classNumber_ne_zero F, ((ClassGroup.mk0_eq_one_iff _).mp h_one).principal⟩
+    (I : Ideal (𝓞 F)) : ∃ n ≠ (0 : ℕ), ∃ y : 𝓞 F, I ^ n = Ideal.span {y} :=
+  ⟨Nat.card (ClassGroup (𝓞 F)), Nat.card_pos.ne',
+    I.isPrincipal_pow_natCard_classGroup.principal⟩
 
 /-! ## Generators of ideal powers large at every complex embedding -/
+
+open NumberField mixedEmbedding fundamentalCone Ideal Algebra in
+/-- For an integer `a : 𝓞 K` with `⌈|C / r| ^ [K : ℚ]⌉₊ < absNorm (span {a})` and a
+unit `u : (𝓞 K)ˣ`, scaling `u • mixedEmbedding K (a : K)⁻¹` by `C / r` has
+mixed-embedding norm at most `1`. -/
+private lemma norm_scaled_inv_generator_le_one {K : Type*} [Field K] [NumberField K]
+    {a : 𝓞 K} {C r : ℝ}
+    (h_big : ⌈|C / r| ^ Module.finrank ℚ K⌉₊ < absNorm (span {a}))
+    (u : (𝓞 K)ˣ) :
+    mixedEmbedding.norm ((C / r) • u • mixedEmbedding K (a : K)⁻¹) ≤ 1 := by
+  calc _ = |C / r| ^ Module.finrank ℚ K / absNorm (span {a}) := by
+        simp [div_eq_mul_inv, ← coe_norm_int a, Algebra.norm_inv, mixedEmbedding.norm_smul]
+    _ ≤ 1 := div_le_one_of_le₀ (Nat.ceil_le.1 h_big.le) (by positivity)
 
 open NumberField mixedEmbedding fundamentalCone Ideal Algebra in
 /-- If `I` is an ideal of norm greater than 1 in the ring of integers of a number field `K` and
@@ -82,10 +92,8 @@ lemma New.ThetaTori.exists_pow_eq_span_inv_lt {K : Type*} [Field K] [NumberField
     grw [hm, ← ha, map_pow, map_pow, ← Nat.le_self_pow hk]
   have ha_ne : a ≠ 0 := fun ha_zero ↦ by simp [ha_zero] at h_big
   obtain ⟨u, hu⟩ := exists_unit_smul_mem (x := mixedEmbedding K (a : K)⁻¹) (by simpa)
-  have h_norm : mixedEmbedding.norm ((C / r) • u • mixedEmbedding K (a : K)⁻¹) ≤ 1 := calc
-    _ = |C / r| ^ Module.finrank ℚ K / absNorm (span {a}) := by
-      simp [div_eq_mul_inv, ← coe_norm_int a, Algebra.norm_inv, mixedEmbedding.norm_smul]
-    _ ≤ 1 := div_le_one_of_le₀ (Nat.ceil_le.1 h_big.le) (by positivity)
+  have h_norm : mixedEmbedding.norm ((C / r) • u • mixedEmbedding K (a : K)⁻¹) ≤ 1 :=
+    norm_scaled_inv_generator_le_one h_big u
   refine ⟨↑u⁻¹ * a, ⟨m * k, ?_⟩, fun h_unit ↦ h_big.not_ge ?_, fun σ ↦ ?_⟩
   · rw [pow_mul, ha, span_singleton_mul_left_unit u⁻¹.isUnit]
   · -- a unit has norm `1`, while the ceiling is positive
