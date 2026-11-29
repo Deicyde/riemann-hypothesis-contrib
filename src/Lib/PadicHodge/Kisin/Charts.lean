@@ -274,9 +274,12 @@ coordinate of the chart c. The two parts are `New.Lift.Chart.FixesThetaZ.fixesLa
 `New.Lift.Chart.FixesThetaZ.smul_theta_z`. -/
 abbrev FixesThetaZ (g : Gp p) : Prop := FixesLambda c.f g ∧ g • theta c.z = theta c.z
 
+/-- If `g : Gp p` satisfies `c.FixesThetaZ g`, then `FixesLambda c.f g`
+holds. -/
 lemma FixesThetaZ.fixesLambda {c : Chart} {g : Gp p} (h : c.FixesThetaZ g) : FixesLambda c.f g :=
   h.left
 
+/-- If `g : Gp p` satisfies `c.FixesThetaZ g`, then `g • theta c.z = theta c.z`. -/
 lemma FixesThetaZ.smul_theta_z {c : Chart} {g : Gp p} (h : c.FixesThetaZ g) :
     g • theta c.z = theta c.z :=
   h.right
@@ -337,15 +340,18 @@ injective. -/
 def seriesEquiv : (WittFq c.f)⟦X⟧ ≃ₐ[WittFq c.f] c.S :=
   AlgEquiv.ofInjective c.seriesMap c.seriesMap_injective
 
+/-- Coercing `c.seriesEquiv F` to `Ainf` equals `c.seriesMap F`. -/
 lemma coe_seriesEquiv_apply (F : (WittFq c.f)⟦X⟧) : (c.seriesEquiv F : Ainf) = c.seriesMap F := rfl
 
 /-- For a chart, the image E in S of the series X^e A + p; it equals ξ times a unit of A_inf. -/
 @[irreducible, local simp]
 def E : c.S := c.z ^ c.e * c.seriesEquiv c.unitSeries + p
 
+/-- For a chart `c`, `c.E.val` is associated to `xi` in `Ainf`. -/
 lemma associated_E_xi : Associated c.E.val xi := by
   simpa [z, coe_seriesEquiv_apply] using c.associated_xi
 
+/-- Evaluating `theta` on `c.E` gives `0`. -/
 lemma theta_E : theta c.E = 0 := theta_eq_zero_iff_xi_dvd.mpr c.associated_E_xi.dvd'
 
 lemma z_dvd_E_sub_p : c.z ∣ c.E - p := by simp [NeZero.ne]
@@ -428,13 +434,11 @@ lemma exists_maxIdeal_pow_le (n : ℕ) :
   exact fun x hx ↦ pow_right_mono hk n hx
 
 /-- `Ainf` is separated for the ideal `(p, z)` of the ring `S` of a chart. -/
-instance : IsHausdorff c.maxIdeal Ainf where
-  haus' x hx := by
-    -- The ideal `(p, z)` of `Ainf` is a pair of non-units, for which `Ainf` is complete.
-    have h_haus_Ainf : IsHausdorff (span {(p : Ainf), c.seriesMap X}) Ainf :=
-      (isAdicComplete_span_pair prime_p.not_isUnit c.not_isUnit_z).toIsHausdorff
-    refine h_haus_Ainf.haus' x fun n ↦ ?_
-    simpa [SModEq.zero, c.maxIdeal_pow_smul_top_eq_restrictScalars] using hx n
+instance : IsHausdorff c.maxIdeal Ainf := by
+  apply (IsHausdorff.map_algebraMap_iff (S := Ainf)).mp
+  rw [map_span, image_pair]
+  -- The ideal `(p, z)` of `Ainf` is a pair of non-units, for which `Ainf` is complete.
+  simpa [z] using (isAdicComplete_span_pair prime_p.not_isUnit c.not_isUnit_z).toIsHausdorff
 
 /-! ### Coordinates of `Ainf` over the ring of a chart -/
 

@@ -244,12 +244,12 @@ lemma finite_range_nsmul_torsion {α : Type*} {p : torsionPoints L → α} (hn :
 
 /-- A full-rank lattice `L` in `V` is cocompact: some compact set meets every coset of `L`. -/
 lemma isCocompact_of_isFullRankLattice : L.toAddSubgroup.IsCocompact := by
-  -- The fractional parts for a basis `b` of `L` lie in the ball of radius `∑ i, ‖b i‖`.
   let b := (finBasis ℤ L).ofZLatticeBasis ℝ
-  refine ⟨_, isCompact_closedBall 0 (∑ i, ‖b i‖), fun x ↦ ⟨-floor b x, ?_, ?_⟩⟩
-  · exact ((finBasis ℤ L).ofZLatticeBasis_span ℝ).le (-floor b x).property
-  · -- the fractional part `x - floor b x` has norm at most `∑ i, ‖b i‖`
-    simpa [neg_add_eq_sub, ZSpan.fract_apply] using norm_fract_le b x
+  refine ⟨b.parallelepiped, b.parallelepiped.isCompact, fun x ↦ ?_⟩
+  -- Every coset meets the fundamental domain, which lies in the compact parallelepiped.
+  obtain ⟨z, hz, -⟩ := exist_unique_vadd_mem_fundamentalDomain b x
+  exact ⟨z, ((finBasis ℤ L).ofZLatticeBasis_span ℝ).le z.property,
+    fundamentalDomain_subset_parallelepiped b hz⟩
 
 /-- A set is dense if it contains lattices of arbitrarily small mesh. The mesh is given by a
 continuous linear map `d` arbitrarily close to zero, with a left inverse `c` identifying the
@@ -282,11 +282,8 @@ lemma eq_zero_of_small_mesh (hf : Continuous f)
 /-- The vectors in `V` that are torsion modulo the full-rank lattice `L` are dense. -/
 lemma dense_torsionPoints : Dense (torsionPoints L : Set V) := by
   -- The torsion points contain the lattices `n⁻¹ L`, of mesh tending to zero.
-  have h_mesh : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • (1 : V →L[ℂ] V)) atTop (nhds 0) := by
-    have h_cont : Continuous (fun r : ℝ ↦ r • (1 : V →L[ℂ] V)) := by
-      simp only [continuous_clm_apply, smul_apply]
-      fun_prop
-    exact (h_cont.tendsto' 0 0 (zero_smul ℝ _)).comp tendsto_inv_atTop_nhds_zero_nat
+  have h_mesh : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • (1 : V →L[ℂ] V)) atTop (nhds 0) :=
+    tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _
   -- For `d = n⁻¹ • 1`, the map `c = n • 1` is a left inverse.
   refine dense_of_small_mesh (L := L) <|
     h_mesh.frequently ((eventually_ne_atTop 0).frequently.mono fun n hn ↦ ?_)
@@ -586,11 +583,8 @@ m ≠ 0 and the Riemann form of m • B − A is positive. -/
 lemma IsAmpleType.eventually_isPosRiemann_smul_sub (h_ample : IsAmpleType B χ) (A : LatticeForm L) :
     ∀ᶠ m : ℕ in atTop, m ≠ 0 ∧ IsPosRiemann (m • B + -A) := by
   -- For large `m` the form `B - m⁻¹ A` is positive; multiply it by `m`.
-  have h_tend : Tendsto (fun m : ℕ ↦ (m : ℝ)⁻¹ • A) atTop (nhds 0) := by
-    have h_cont : Continuous (fun r : ℝ ↦ r • A) := by
-      simp only [continuous_clm_apply, smul_apply]
-      fun_prop
-    exact (h_cont.tendsto' 0 0 (zero_smul ℝ A)).comp tendsto_inv_atTop_nhds_zero_nat
+  have h_tend : Tendsto (fun m : ℕ ↦ (m : ℝ)⁻¹ • A) atTop (nhds 0) :=
+    tendsto_inv_atTop_nhds_zero_nat.zero_smul_const A
   have h_pos : ∀ᶠ m : ℕ in atTop, IsPosRiemann (B + -((m : ℝ)⁻¹ • A)) :=
     h_tend.eventually h_ample.isPosRiemann.eventually_add_neg
   filter_upwards [h_pos, eventually_ne_atTop 0] with m hm hm0

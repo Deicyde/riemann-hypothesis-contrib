@@ -2,6 +2,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Open
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Places.HaarCharacter
 import TauCeti.NumberTheory.NumberField.Global.Places.PowerClasses
@@ -241,6 +242,8 @@ instance [IsCMField E] : IsStarStable (Ô E) := ⟨star_mem_Ô⟩
 `x` and component `1` at the infinite places. -/
 noncomputable def finIdeleAbs : (𝔸f E)ˣ →* ℝ := ideleAbs.comp finIdeleIncl
 
+/-- Evaluates `finIdeleAbs x` as the finprod over finite places `w` of
+`‖x.val w‖`. -/
 lemma finIdeleAbs_apply (x : (𝔸f E)ˣ) : finIdeleAbs x = ∏ᶠ w : FinPlace E, ‖x.val w‖ := by
   simp [finIdeleAbs, ideleAbs_apply]
 
@@ -253,6 +256,7 @@ lemma finIdeleAbs_principalIdele (x : Eˣ) :
   rw [← prod_eq_inv_abs_norm x.ne_zero, ← finprod_norm_algebraMap_apply, finIdeleAbs_apply]
   rfl
 
+/-- Evaluates `finIdeleAbs (locIdele w x)` as `‖x.val‖` for `x : (LocField w)ˣ`. -/
 @[simp]
 lemma finIdeleAbs_locIdele (x : (LocField w)ˣ) : finIdeleAbs (locIdele w x) = ‖x.val‖ := by
   simp +contextual [finIdeleAbs_apply, finprod_eq_single _ w]
@@ -520,6 +524,7 @@ lemma IsPlaceOver.finite_and_localNorm_eq_norm {K : Type} [Field K] [NumberField
   · rintro ⟨v, hv⟩ hne
     rw [locIdele_apply_of_ne (fun h ↦ hne (Subtype.ext h)), map_one]
 
+/-- Shows that `adeleNorm K L y` lies in `Ô K` whenever `y ∈ Ô L`. -/
 lemma adeleNorm_mem_Ô {y : 𝔸f L} (hy : y ∈ Ô L) : adeleNorm K L y ∈ Ô K := by
   -- `𝓞 L` is dense in `Ô L`, the set `Ô K` is closed, and norms of integers are integers
   refine Set.MapsTo.closure_left ?_ (by fun_prop) isCompact_Ô.isClosed
@@ -535,13 +540,30 @@ lemma adeleNorm_locIdele (w : FinPlace L) (y : (LocField w)ˣ) :
   by_cases hv : v = w.below K
   · subst hv
     simp [localNorm, ideleAt]
-  · -- Let `e` be the image in `𝔸f L` of the idempotent at `v`. It vanishes at `w`, and
-    -- `locIdele w y` is `1` away from `w`, so `e * locIdele w y = e`.
-    let e : 𝔸f L := finAdeleIncl K L (idem {v})
-    have e_mul : e * (locIdele w y).val = e := by
-      simp_all [e, DFunLike.ext_iff, ← and_forall_ne w, adeleMap_apply, eq_comm]
-    -- Take norms and look at `v`, where the norm of `e`, a power of the idempotent, is `1`.
-    simpa [e, adeleNorm_finAdeleIncl, hv] using congrArg (adeleNorm K L · v) e_mul
+  · -- Away from the place below `w`, every local factor of the norm is one.
+    rw [Units.coe_map, adeleNorm_eq_finiteAdeleNorm,
+      TauCeti.GlobalNumberFields.finiteAdeleNorm_apply, locIdele_apply_of_ne hv]
+    refine finprod_eq_one_of_forall_eq_one fun u ↦ ?_
+    have hne : u.val ≠ w := fun h ↦ hv (h ▸ IsDedekindDomain.HeightOneSpectrum.ext u.property.over)
+    rw [locIdele_apply_of_ne hne, map_one]
+
+variable (K L) in
+/-- The norm group in the finite ideles of a number field is open. -/
+lemma isOpen_range_finite_idele_norm :
+    IsOpen ((Units.map (adeleNorm K L)).range : Set (𝔸f K)ˣ) := by
+  -- The pullback of the full norm group along the inclusion of finite ideles is open.
+  let U := (TauCeti.GlobalNumberFields.ideleNormMap K L).toMonoidHom.range.comap
+    (NumberField.IdeleGroup.ofFiniteIdele (𝓞 K) K)
+  have hU : IsOpen (U : Set (𝔸f K)ˣ) :=
+    (TauCeti.GlobalNumberFields.isOpen_range_ideleNormMap K L).preimage
+      (NumberField.IdeleGroup.continuous_ofFiniteIdele (𝓞 K) K)
+  -- The finite part of a full norm is the norm of the finite part.
+  refine Subgroup.isOpen_mono ?_ hU
+  rintro x ⟨z, hz⟩
+  refine ⟨NumberField.IdeleGroup.toFiniteIdele (𝓞 L) L z, Units.ext ?_⟩
+  change adeleNorm K L _ = x.val
+  rw [adeleNorm_eq_finiteAdeleNorm]
+  simpa using congrArg (fun a : NumberField.IdeleGroup (𝓞 K) K ↦ a.val.2) hz
 
 /-- If every component of the finite idele `y` of `L` is a unit of the local integers, that is, `y`
 is in `idelesUnitOff ∅`, then every component of its norm to `K` has valuation `1`. -/
