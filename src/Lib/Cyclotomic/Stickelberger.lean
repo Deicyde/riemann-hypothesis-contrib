@@ -5,11 +5,11 @@ import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
-import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.Algebra.Group.AddChar.Basic
 public import Lib.GaloisRep.Main.SelmerModules
 import Lib.Adelic.Adeles.LocalFactors
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
+import Lib.General.Algebra.ValuativeIntegrality
 import Lib.General.NumberTheory.FrobeniusOrbits
 
 /-!
@@ -59,6 +59,22 @@ variable {r m p : ℕ} [NeZero r] [hp : Fact p.Prime] {B : ClosurePlace}
 in `[0, 1)`. -/
 noncomputable def floorDiff (c : ℕ) (x : QZ) : ℤ := ⌊c * x.fracRep⌋ - ⌊c * (-x).fracRep⌋
 
+/-- Hermite's identity in `ℚ/ℤ`: for a unit `v` mod `r`, the representatives of `x + v b / r` in
+`[0, 1)` are, after the permutation `b ↦ ⌊r x⌋ + v b` of `ZMod r`, the numbers
+`(b + fract (r x)) / r`; so the two sums over `b` agree. -/
+private lemma sum_fracRep_add_ofZMod_mul (x : QZ) {v : ZMod r} (hv : IsUnit v) :
+    ∑ b : ZMod r, QZ.fracRep (x + ofZMod r (v * b)) =
+      ∑ b : ZMod r, (b.val + fract (r * x.fracRep)) / r := by
+  refine Fintype.sum_equiv (hv.unit.mulLeft.trans (.addLeft ⌊r * x.fracRep⌋)) _ _ fun b ↦
+    .trans ?_ (floor_add_fract _)
+  have h_intCast (a : ℤ) : ofZMod r (a : ZMod r) = QZ.mk ((a : ℚ) / r) :=
+    ZMod.toRatAddCircle_intCast r a
+  -- Keep the cast of `b.val` so that `← ofZMod_apply` matches. The `↓` flags apply the floor
+  -- lemmas before `simp` rewrites their arguments.
+  simp [← ofZMod_apply, -natCast_val, h_intCast, add_assoc, sub_div,
+    ↓floor_div_natCast, ↓floor_natCast_add, ↓floor_fract, ediv_eq_zero_of_lt, val_lt,
+    ← fracRep_mk, add_div, ← self_sub_fract, NeZero.ne]
+
 /-- The distribution relation for `floorDiff m`, with `m` prime to `r`: its sum over the translates
 of `x` by the points `v b / r`, for a unit `v` mod `r`, is its value at `r • x`. -/
 lemma sum_floorDiff (h_cop : m.Coprime r) (x : QZ) {v : ZMod r} (hv : IsUnit v) :
@@ -67,13 +83,8 @@ lemma sum_floorDiff (h_cop : m.Coprime r) (x : QZ) {v : ZMod r} (hv : IsUnit v) 
   -- permutation `b ↦ ⌊r x⌋ + v b` of `ZMod r`, the numbers `(b + fract (r x)) / r`.
   have sum_lift (x : QZ) (v : ZMod r) (hv : IsUnit v) :
       ∑ b : ZMod r, QZ.fracRep (x + ofZMod r (v * b)) =
-        ∑ b : ZMod r, (b.val + fract (r * x.fracRep)) / r := by
-    refine Fintype.sum_equiv (hv.unit.mulLeft.trans (.addLeft ⌊r * x.fracRep⌋)) _ _ fun b ↦
-      .trans ?_ (floor_add_fract _)
-    -- Without the `↓` flags, or without `-natCast_val`, `simp` stops with `ZMod.lift` unevaluated.
-    simp [← ofZMod_apply, -natCast_val, ofZMod, ← map_zsmul, add_assoc, ← div_eq_mul_inv, sub_div,
-      ↓floor_div_natCast, ↓floor_natCast_add, ↓floor_fract, ediv_eq_zero_of_lt, val_lt,
-      ← fracRep_mk, add_div, ← self_sub_fract, NeZero.ne]
+        ∑ b : ZMod r, (b.val + fract (r * x.fracRep)) / r :=
+    sum_fracRep_add_ofZMod_mul x hv
   -- In `ℚ`, `⌊m ⟨y⟩⌋ = m ⟨y⟩ - ⟨m y⟩`, so `floorDiff m y = m ⟨y⟩ - ⟨m y⟩ - m ⟨-y⟩ + ⟨-(m y)⟩`.
   have hm : IsUnit (m : ZMod r) := (isUnit_iff_coprime m r).mpr h_cop
   qify
@@ -90,9 +101,8 @@ has absolute value one in every complex embedding is a root of unity. -/
 lemma isOfFinOrder_of_norm_eq_one {x : Ω} (h_mem : ∀ A : ClosurePlace, x ∈ A)
     (h_norm : ∀ τ : Ω →+* ℂ, ‖τ x‖ = 1) : IsOfFinOrder x := by
   -- Apply Mathlib's Kronecker theorem to the generator of the number field `ℚ⟮x⟯`.
-  -- The integral closure of `ℤ` is the intersection of the valuation subrings.
   have h_int : IsIntegral ℤ x :=
-    (integralClosure ℤ Ω).toSubring.eq_iInf_of_isIntegrallyClosedIn.ge (by simp [h_mem])
+    ((algebraMap ℤ Ω).isIntegralElem_iff_forall_valuationSubring x).2 fun A _ ↦ h_mem A
   have : NumberField ℚ⟮x⟯ := { to_finiteDimensional := adjoin.finiteDimensional h_int.tower_top }
   -- Every embedding of `ℚ⟮x⟯` into `ℂ` extends to `Ω`.
   have h_gen (φ : ℚ⟮x⟯ →+* ℂ) : ‖φ (AdjoinSimple.gen ℚ x)‖ = 1 := by

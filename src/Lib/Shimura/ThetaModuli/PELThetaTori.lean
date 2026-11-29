@@ -201,8 +201,7 @@ def IsGoodAt (w : Ideal (𝓞 E)) : Prop :=
 /-- The laws of a class `c` in the Picard group of `A`, for all points `x`, `y` of `A` with values
 in a scheme `T` over `S`: (a) the parallelogram law `New.Pic.ParallelogramLaw`; (b)
 `⟨β x, y⟩ = ⟨x, (1 - β) y⟩` for the pairing `New.Pic.pairing`, where `1 - β = star β`; (c) the
-pull-back of `c` along `y` is `⟨β y, y⟩` plus its pull-back along `0` (`x` plays no part here). The
-three laws are read with `HasClassLaws.parallelogramLaw`, `pairing_smul_beta` and `atPoint_eq`. -/
+pull-back of `c` along `y` is `⟨β y, y⟩` plus its pull-back along `0` (`x` plays no part here). -/
 def HasClassLaws {S : AlgebraicGeometry.Scheme} {A : CategoryTheory.Over S} [AddObj (S := S) A]
     [ModuleObj (𝓞 E) A] (c : Pic A.left) : Prop :=
   -- (a) the parallelogram law
@@ -373,6 +372,7 @@ def ratLift (g : GL n (𝔸f E)) (s : AdelicTorsion E n) : n → E :=
   surjInv (frameTorsionClass_surjective (g := g)) s -
     surjInv (frameTorsionClass_surjective (g := g)) 0
 
+/-- The frame torsion class of the rational lift `ratLift` returns the original torsion `s`. -/
 @[simp]
 lemma frameTorsionClass_ratLift (s : AdelicTorsion E D.Index) :
     frameTorsionClass g (ratLift g s) = s := by
@@ -429,6 +429,7 @@ def torsionLift (s : AdelicTorsion E D.Index) : V := x.periodPoint (ratLift g s)
 
 attribute [instance] isPosRiemann
 
+/-- The torsion lift `x.torsionLift 0` of the zero torsion class vanishes. -/
 @[simp]
 lemma torsionLift_zero : x.torsionLift 0 = 0 := by simp [ratLift, torsionLift]
 
@@ -632,6 +633,7 @@ lemma sub_mem_periodLattice_iff :
       frameTorsionClass g y = frameTorsionClass g z := by
   simp [← map_sub, ← sub_eq_zero]
 
+/-- The torsion lift `x.torsionLift s` belongs to the lattice `latticeOver D.dualTorsion`. -/
 lemma torsionLift_mem_latticeOver : x.torsionLift s ∈ x.latticeOver D.dualTorsion := by
   simp [torsionLift]
 
@@ -996,7 +998,7 @@ lemma hasGoodReduction_one :
       -- `-map_mul` keeps the valuation of each product in one piece.
       simpa [IsGreatest, LatticeForm.sizeAt, upperBounds, -map_mul,
         Valuation.one_apply_le_one, thetaShift_apply] using h_not_greatest
-    exact hf_ne (eq_zero_of_torsionPoints hf h_torsion_zero)
+    exact hf_ne (eq_zero_of_torsionPoints hf.continuous h_torsion_zero)
   -- The three sup norms are `0` or `1`.
   rw [← sizeAt_mul]
   change (B + C).thetaNorm 1 (f * f') = B.thetaNorm 1 f * C.thetaNorm 1 f'
@@ -1035,7 +1037,8 @@ lemma formSpan_eq_normBall (v : Valuation ℂ NNReal)
     (hG : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm)
     (c : D.dualTorsion) (j : ℕ) :
     formSpan v.valuationSubring x.thetaCoord (D.paddedNorm ^ j) =
-    HasGoodReduction.normBall (D.paddedNorm ^ j • x.automorphyForm) (x.multiplier ^ D.paddedNorm ^ j) v
+    HasGoodReduction.normBall (D.paddedNorm ^ j • x.automorphyForm)
+        (x.multiplier ^ D.paddedNorm ^ j) v
         (x.thetaCoord c ^ D.paddedNorm ^ j) := by
   -- The span of the `x.thetaCoord t` holds the translates of `x.thetaCoord c` by the dual lattice,
   -- by `thetaShift_thetaCoord`.
@@ -1050,12 +1053,14 @@ lemma formSpan_eq_normBall (v : Valuation ℂ NNReal)
     exact smul_mem _ (⟨_, (x.valuation_multiplier_mul_bicharacter_eq_one v _).le⟩ : v.integer)
       (subset_span ⟨_, rfl⟩)
   -- So it holds the ball of `x.thetaCoord c`; conversely all `x.thetaCoord t` have the same norm.
-  have h_range : range x.thetaCoord ⊆ HasGoodReduction.normBall x.automorphyForm x.multiplier v (x.thetaCoord c) := by
+  have h_range : range x.thetaCoord ⊆ HasGoodReduction.normBall x.automorphyForm x.multiplier v
+      (x.thetaCoord c) := by
     simp [hG.mem_normBall, thetaNorm_thetaCoord, range_subset_iff]
   have h_lattice (u : V) (hu : D.paddedNorm • u ∈ x.periodLattice) :
     u ∈ x.latticeOver D.lagrangian :=
     x.latticeOver_mono D.torsion_mem_lagrangian ((x.nsmul_mem_latticeOver hG.one_lt.ne_bot).mp hu)
-  have h_span : span v.valuationSubring (range x.thetaCoord) = HasGoodReduction.normBall x.automorphyForm x.multiplier v (x.thetaCoord c) :=
+  have h_span : span v.valuationSubring (range x.thetaCoord) =
+      HasGoodReduction.normBall x.automorphyForm x.multiplier v (x.thetaCoord c) :=
     span_eq_of_le _ h_range fun f hf ↦
       hG.mem_of_mem_normBall (x.thetaCoord_mem_thetaSpace c) le_rfl hG.isAppellHumbert
         (x.thetaCoord_mem_thetaSpace c) hf.left h_shift hf
