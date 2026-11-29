@@ -199,6 +199,23 @@ private lemma mem_span_fixed_coordAction_of_eventually {ι : Type*} [Fintype ι]
   exact span_subset_span (PadicAlgCl p) BdR _ (mem_span_fixed toGp _ h_semilinear
     (fun g hg ↦ ht_sub (hV hg)) (InfiniteGalois.fixingSubgroup_fixedField ⟨_, V.isClosed⟩).le)
 
+/-- For a matrix `W` over `BdRPlus`, integers `k` and a vector `f` over `BdRPlus`, the matrix
+`hodgeMatrix W k = W diag(t ^ k)` sends the vector with coordinates `f i * t ^ (-k i)` to `W f`. -/
+private lemma hodgeMatrix_mulVec_mul_zpow_inv {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (W : Matrix ι ι BdRPlus) (k : ι → ℤ) (f : ι → BdRPlus) :
+    (hodgeMatrix W k *ᵥ fun i ↦ (f i : BdR) * ((tUnit : BdR) ^ k i)⁻¹) =
+      fun i ↦ ((W *ᵥ f) i : BdR) := by
+  rw [hodgeMatrix, ← mulVec_mulVec]
+  have h_diag :
+      (diagonal (fun j ↦ ((tUnit ^ k j : BdRˣ) : BdR))) *ᵥ
+          (fun j ↦ (f j : BdR) * ((tUnit : BdR) ^ k j)⁻¹) =
+        fun j ↦ (f j : BdR) := by
+    funext j
+    rw [mulVec_diagonal, Units.val_zpow_eq_zpow_val, mul_left_comm,
+      mul_inv_cancel₀ (zpow_ne_zero _ tUnit.ne_zero), mul_one]
+  rw [h_diag]
+  exact (funext ((algebraMap BdRPlus BdR).map_mulVec W f)).symm
+
 /-- For an invertible matrix `W` over `BdRPlus` and integers `k`, a vector `b : ι → BdR` has
 `hodgeMatrix W k *ᵥ b` in `(BdRPlus)^ι` if and only if each coordinate `b i` lies in the Hodge
 filtration step `hodgeFil (-k i) = t ^ (-k i) BdRPlus`. -/
@@ -218,20 +235,8 @@ private lemma exists_comp_eq_hodgeMatrix_mulVec_iff {ι : Type*} [Fintype ι] [D
       (hodgeMatrix W k *ᵥ fun i ↦ (f i : BdR) * ((tUnit : BdR) ^ k i)⁻¹) = hodgeMatrix W k *ᵥ b
   have h_mul (f : ι → BdRPlus) :
       (hodgeMatrix W k *ᵥ fun i ↦ (f i : BdR) * ((tUnit : BdR) ^ k i)⁻¹) =
-        fun i ↦ ((W *ᵥ f) i : BdR) := by
-    rw [hodgeMatrix, ← mulVec_mulVec]
-    have h_diag :
-        (diagonal (fun j ↦ ((tUnit ^ k j : BdRˣ) : BdR))) *ᵥ
-            (fun j ↦ (f j : BdR) * ((tUnit : BdR) ^ k j)⁻¹) =
-          fun j ↦ (f j : BdR) := by
-      funext j
-      rw [mulVec_diagonal, Units.val_zpow_eq_zpow_val, mul_left_comm,
-        mul_inv_cancel₀ (zpow_ne_zero _ tUnit.ne_zero), mul_one]
-    rw [h_diag]
-    funext i
-    change ∑ j, (W i j : BdR) * (f j : BdR) = algebraMap BdRPlus BdR (∑ j, W i j * f j)
-    rw [map_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ (map_mul (algebraMap BdRPlus BdR) _ _).symm
+        fun i ↦ ((W *ᵥ f) i : BdR) :=
+    hodgeMatrix_mulVec_mul_zpow_inv W k f
   simp only [h_mul]
 
 /-- Hodge basis over B_dR. Let `j = toGp : Γ → Gal(Q̄_p/Q_p)` have open image, and let T be
@@ -287,11 +292,7 @@ lemma IsPotentiallyCrystalline.exists_hodge_basis {ι : Type*} [Fintype ι] [Dec
   have h_act (g : Γ) (b : ι → BdR) : coordAction ρ e g (L b) = L (toGp g • b) := by
     have h_smul_mulVec :
         toGp g • (hodgeMatrix W k *ᵥ b) = (toGp g • hodgeMatrix W k) *ᵥ (toGp g • b) := by
-      funext j
-      change toGp g • ∑ l, hodgeMatrix W k j l * b l =
-        ∑ l, toGp g • hodgeMatrix W k j l * toGp g • b l
-      rw [Finset.smul_sum]
-      exact Finset.sum_congr rfl fun l _ ↦ smul_mul' ..
+      exact funext ((MulSemiringAction.toRingHom (Gp p) BdR (toGp g)).map_mulVec _ b)
     change (repMatrix ρ e g).map (↑) *ᵥ (toGp g • (hodgeMatrix W k *ᵥ b)) =
       hodgeMatrix W k *ᵥ (toGp g • b)
     rw [h_smul_mulVec, mulVec_mulVec, h_inv g]

@@ -430,10 +430,12 @@ lemma le_firstMinimum_iff {l : ℝ} :
   rw [firstMinimum, le_csInf_iff h_bdd (Set.insert_nonempty _ _)]
   simp only [Set.forall_mem_insert, Set.forall_mem_image, Set.mem_ofPred_eq, and_imp]
 
+/-- For nonzero `y` in `V.baseLattice`, `V.firstMinimum ≤ ‖V.archCoords y‖`. -/
 lemma firstMinimum_le {y : n → E} (hy : y ∈ V.baseLattice) (hy_ne : y ≠ 0) :
     V.firstMinimum ≤ ‖V.archCoords y‖ :=
   (le_firstMinimum_iff.mp le_rfl).2 y hy hy_ne
 
+/-- `V.firstMinimum` is at most `1`. -/
 @[simp]
 lemma firstMinimum_le_one : V.firstMinimum ≤ 1 := (le_firstMinimum_iff.mp le_rfl).1
 
@@ -630,6 +632,12 @@ space `V.move g`, with point `xg`, has `firstMinimum` equal to `1`. Here `firstM
 lemma firstMinimum_move_eq_one (h_definite : ∀ i j : n, s i = s j) (g : G E s) :
     (V.move g).firstMinimum = 1 :=
   le_antisymm firstMinimum_le_one (one_le_firstMinimum h_definite)
+
+variable (V) in
+/-- The height of every adelic point of a definite hermitian space is one. -/
+lemma height_eq_one_of_definite (h_definite : ∀ i j : n, s i = s j) (g : G E s) :
+    V.height g = 1 := by
+  rw [height, firstMinimum_move_eq_one h_definite, inv_one]
 
 variable (V) in
 /-- The lattice of `V` is discrete: only finitely many of its vectors have length at most `r`. -/

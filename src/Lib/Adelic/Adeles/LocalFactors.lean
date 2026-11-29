@@ -415,8 +415,15 @@ class TameLocalChar where
 attribute [instance_reducible, instance] TameLocalChar.commRing
 attribute [instance] TameLocalChar.finite
 
+/-- An element `u : V.O` is an integral unit iff it is a unit in `V.O`. -/
 lemma isIntegralUnit_iff_isUnit {u : V.O} : IsIntegralUnit u.val ↔ IsUnit u := by
   simp [isUnit_iff_exists_inv', Subtype.ext_iff]
+
+/-- Two integral elements multiply to an integral unit exactly when both are integral units. -/
+lemma isIntegralUnit_mul_iff {x y : F} (hx : x ∈ V.O) (hy : y ∈ V.O) :
+    IsIntegralUnit (x * y) ↔ IsIntegralUnit x ∧ IsIntegralUnit y := by
+  simpa [← isIntegralUnit_iff_isUnit] using
+    (IsUnit.mul_iff (x := (⟨x, hx⟩ : V.O)) (y := ⟨y, hy⟩))
 
 /-- The additive character ψ is continuous and has conductor O: ψ is trivial on tO exactly when t
 lies in O. -/

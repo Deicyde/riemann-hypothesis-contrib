@@ -6,6 +6,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Tactic.Linter.Style
+import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 public import Lib.General.Geometry.LineBundles
 
@@ -199,15 +200,20 @@ abbrev specOver (R B : Type) [CommRing.{0} R] [CommRing B] [Algebra R B] :
 @[simp]
 abbrev translation : A ⟶ A := 𝟙 A + toUnit A ≫ z
 
+/-- Translating a point adds the pullback of the translating section. -/
+lemma comp_translation (u : T ⟶ A) : u ≫ translation z = u + toUnit T ≫ z := by
+  rw [translation, comp_add, Category.comp_id, ← Category.assoc, comp_toUnit]
+
+/-- Successive translations add their translating sections. -/
+lemma translation_add (w : 𝟙_ (Over S) ⟶ A) :
+    translation z ≫ translation w = translation (z + w) := by
+  rw [comp_translation, translation, translation, comp_add, _root_.add_assoc]
+
 /-- Translation by `z` is an isomorphism, with inverse the translation by `-z`. -/
 instance : IsIso (translation z) where
   out := ⟨translation (-z),
-    by rw [translation, translation, comp_add, Category.comp_id, ← Category.assoc,
-        toUnit_unique ((𝟙 A + toUnit A ≫ z) ≫ toUnit A) (toUnit A), comp_neg, _root_.add_assoc,
-        add_neg_cancel, _root_.add_zero],
-    by rw [translation, translation, comp_add, Category.comp_id, ← Category.assoc,
-        toUnit_unique ((𝟙 A + toUnit A ≫ (-z)) ≫ toUnit A) (toUnit A), comp_neg, _root_.add_assoc,
-        neg_add_cancel, _root_.add_zero]⟩
+    by rw [translation_add, add_neg_cancel, translation, comp_zero, _root_.add_zero],
+    by rw [translation_add, neg_add_cancel, translation, comp_zero, _root_.add_zero]⟩
 
 namespace Pic
 
@@ -294,11 +300,10 @@ def pullSection : (𝟙_ (Over S) ⟶ A) →ₗ[O] 𝟙_ (Over S') ⟶ A' :=
 
 @[reassoc]
 lemma pullSection_comp (z : 𝟙_ (Over S) ⟶ A) : (h.pullSection z).left ≫ p.left = b ≫ z.left := by
-  have h_u : (toUnit ((Over.map b).obj (𝟙_ (Over S')))).left = b :=
-    ((toUnit ((Over.map b).obj (𝟙_ (Over S')))).w.symm.trans (Category.comp_id _)).symm
   refine (h.isPullback.lift_fst _ _ _).trans ?_
   dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-  rw [Over.comp_left, h_u]
+  rw [Over.comp_left, Over.toUnit_left, Over.map_obj_hom, Over.tensorUnit_hom]
+  exact congrArg (fun g : S' ⟶ S ↦ g ≫ z.left) (Category.id_comp b)
 
 /-- For a base change p : A' → A, a line bundle N on A and a T-point x of A', the pull-back of
 the class of p*N along x equals the pull-back of the class of N along the point p∘x of A. -/
@@ -414,17 +419,15 @@ open MonoidalCategory in
 through the zero section `ζ[B]` of `B`. -/
 lemma eq_zero_iff_factors_zero_section :
     f = 0 ↔ ∃ l : A.left ⟶ (𝟙_ (Over (Spec (CommRingCat.of R)))).left, l ≫ ζ[B].left = f.left := by
-  have h_u : (CartesianMonoidalCategory.toUnit A).left = A.hom :=
-    (Category.comp_id _).symm.trans (CartesianMonoidalCategory.toUnit A).w
   constructor
   · -- `0 : A ⟶ B` is the structure morphism of `A` followed by the zero section
     intro hf
     refine ⟨A.hom, ?_⟩
-    rw [hf, Hom.zero_def, Over.comp_left, h_u]
+    rw [hf, Hom.zero_def, Over.comp_left, Over.toUnit_left]
   · -- `l` is the structure morphism of `A`, since `ζ[B]` is a section of `B`
     rintro ⟨l, hl⟩
     apply OverMorphism.ext
-    rw [Hom.zero_def, Over.comp_left, h_u, ← hl]
+    rw [Hom.zero_def, Over.comp_left, Over.toUnit_left, ← hl]
     have hl_eq : l = A.hom := by
       rw [← Category.comp_id l]
       change l ≫ (𝟙_ (Over (Spec (CommRingCat.of R)))).hom = A.hom
@@ -450,13 +453,8 @@ structure IsFiniteKernelRing (f : A ⟶ B) (S : CommAlgCat R) (ι : specOver R S
 variable [IsSeparated B.hom]
 
 /-- The zero section of a separated commutative group scheme is a closed immersion. -/
-instance : IsClosedImmersion ζ[B].left := by
-  -- The zero section is a section of the separated morphism `B.hom`.
-  have h_id : IsClosedImmersion (ζ[B].left ≫ B.hom) := by
-    rw [Over.w ζ[B]]
-    exact (inferInstance : IsClosedImmersion (𝟙 (Spec (CommRingCat.of R))))
-  -- `MorphismProperty.of_postcomp` takes the property `@IsClosedImmersion` as its first argument
-  exact of_postcomp @IsClosedImmersion ζ[B].left B.hom (inferInstance : IsSeparated B.hom) h_id
+instance : IsClosedImmersion ζ[B].left :=
+  ζ[B].left.isClosedImmersion_of_comp_eq_id (Over.w ζ[B])
 
 /-- Let `B` be a separated commutative group scheme over `R` and `f : A ⟶ B` a finite morphism over
 `R`. The fibre of `f` over the zero section is affine: it is `Spec S` for a finite `R`-algebra `S`,
@@ -481,11 +479,8 @@ lemma exists_finite_kernel_ring (hf : IsFinite f.left) :
   refine ⟨.of R P, ι, h_finite, h_flat, h_closed, h_zero, fun T y hy ↦ ?_⟩
   -- a point `y` killed by `f` and the structure morphism of `T` map to the pull-back square
   have hy_left : y.left ≫ f.left = T.hom ≫ ζ[B].left := by
-    have hyl : (y ≫ f).left = (0 : T ⟶ B).left := congrArg CommaMorphism.left hy
-    rw [Over.comp_left, Hom.zero_def, Over.comp_left] at hyl
-    have h_u : (CartesianMonoidalCategory.toUnit T).left = T.hom :=
-      (Category.comp_id _).symm.trans (CartesianMonoidalCategory.toUnit T).w
-    rwa [h_u] at hyl
+    simpa only [Over.comp_left, Hom.zero_def, Over.toUnit_left] using
+      congrArg CommaMorphism.left hy
   exact ⟨homMk (h_pb.lift y.left T.hom hy_left) (h_pb.lift_snd y.left T.hom hy_left),
     OverMorphism.ext (h_pb.lift_fst y.left T.hom hy_left)⟩
 
