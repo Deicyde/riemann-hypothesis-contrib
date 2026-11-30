@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.RingTheory.LocalRing.ResidueField.RootCount
 public import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.Algebra.Order.Star.Int
@@ -297,11 +298,7 @@ lemma cast_card_pos [NeZero N] : (0 : ℝ) < D.card :=
 @[simp] lemma varX_ne_varY (s t : ZMod N) : D.varX s ≠ D.varY t := by
   intro h
   obtain rfl : s = t := congrArg Prod.snd h
-  have h1 := congrArg Prod.fst h
-  simp only [varX, varY, rootVar] at h1
-  split_ifs at h1
-  · exact D.ne h1
-  · exact D.ne h1.symm
+  by_cases hs : T.isEven s <;> simp [varX, varY, rootVar, hs, D.ne, D.ne.symm] at h
 
 @[simp] lemma varY_ne_varX (s t : ZMod N) : D.varY s ≠ D.varX t := (D.varX_ne_varY t s).symm
 
@@ -310,36 +307,34 @@ lemma cast_card_pos [NeZero N] : (0 : ℝ) < D.card :=
 
 @[simp] lemma swapVar_snd : (D.swapVar z).2 = z.2 := rfl
 
+/-- Swapping the two root variables is an involution. -/
+@[simp] lemma swapVar_swapVar : D.swapVar (D.swapVar z) = z :=
+  Prod.ext (Equiv.swap_apply_self ..) rfl
+
 @[simp] lemma swapVar_varX : D.swapVar (D.varX s) = D.varY s := by
-  simp only [swapVar, varX, varY, rootVar]
-  split_ifs
-  · exact Prod.ext (Equiv.swap_apply_left _ _) rfl
-  · exact Prod.ext (Equiv.swap_apply_right _ _) rfl
+  by_cases hs : T.isEven s <;> simp [swapVar, varX, varY, rootVar, hs]
 
 @[simp] lemma swapVar_varY : D.swapVar (D.varY s) = D.varX s := by
-  simp only [swapVar, varX, varY, rootVar]
-  split_ifs
-  · exact Prod.ext (Equiv.swap_apply_right _ _) rfl
-  · exact Prod.ext (Equiv.swap_apply_left _ _) rfl
+  rw [← D.swapVar_varX (s := s), swapVar_swapVar]
 
 /-- Every variable is `Y_i`, `X_i`, some `Y_s` or `X_s` with `s ≠ i`, or lies off the root. -/
 lemma var_cases (z : Fin k × ZMod N) : z = D.varY D.letter ∨ z = D.varX D.letter ∨
     (∃ s : ZMod N, s ≠ D.letter ∧ (z = D.varY s ∨ z = D.varX s)) ∨ D.IsFixed z := by
   by_cases hz : D.IsFixed z
   · exact .inr (.inr (.inr hz))
-  · have h_fst : z.1 = D.fst ∨ z.1 = D.snd := by
-      by_contra h
-      exact hz ⟨fun h1 ↦ h (.inl h1), fun h2 ↦ h (.inr h2)⟩
-    have h_letter : z = D.varY z.2 ∨ z = D.varX z.2 := by
-      simp only [varX, varY, rootVar, Prod.ext_iff, and_true]
-      split_ifs
-      · exact h_fst.symm
-      · exact h_fst
-    by_cases hs : z.2 = D.letter
-    · rcases h_letter with h | h
-      · exact .inl (by rwa [← hs])
-      · exact .inr (.inl (by rwa [← hs]))
-    · exact .inr (.inr (.inl ⟨z.2, hs, h_letter⟩))
+  have h_fst : z.1 = D.fst ∨ z.1 = D.snd := by
+    by_contra h
+    exact hz ⟨fun h1 ↦ h (.inl h1), fun h2 ↦ h (.inr h2)⟩
+  have h_letter : z = D.varY z.2 ∨ z = D.varX z.2 := by
+    -- The parity of this letter determines which of the two root coordinates is `varX`.
+    simp only [varX, varY, rootVar, Prod.ext_iff, and_true]
+    split_ifs
+    · exact h_fst.symm
+    · exact h_fst
+  by_cases hs : z.2 = D.letter
+  · rw [hs] at h_letter
+    tauto
+  · exact .inr (.inr (.inl ⟨z.2, hs, h_letter⟩))
 
 @[simp] lemma sign_varX : D.sign (D.varX s) = 0 := by
   simp only [sign, varX_snd, varX_ne_varY, ↓reduceIte]
@@ -388,16 +383,17 @@ namespace IsFixed
 
 variable {D}
 
-lemma ne_varX (hz : D.IsFixed z) (s : ZMod N) : z ≠ D.varX s := by
-  intro h; have h1 := congrArg Prod.fst h
-  simp only [varX, rootVar] at h1; split_ifs at h1; exact hz.1 h1; exact hz.2 h1
-
-lemma ne_varY (hz : D.IsFixed z) (s : ZMod N) : z ≠ D.varY s := by
-  intro h; have h1 := congrArg Prod.fst h
-  simp only [varY, rootVar] at h1; split_ifs at h1; exact hz.2 h1; exact hz.1 h1
-
 lemma swapVar_eq (hz : D.IsFixed z) : D.swapVar z = z := by
   rw [swapVar, Equiv.swap_apply_of_ne_of_ne hz.1 hz.2]
+
+lemma ne_varX (hz : D.IsFixed z) (s : ZMod N) : z ≠ D.varX s := by
+  rintro rfl
+  exact D.varY_ne_varX s s (D.swapVar_varX.symm.trans hz.swapVar_eq)
+
+lemma ne_varY (hz : D.IsFixed z) (s : ZMod N) : z ≠ D.varY s := by
+  intro h
+  apply hz.ne_varX s
+  simpa only [hz.swapVar_eq, swapVar_varY] using congrArg D.swapVar h
 
 lemma merge_eq (hz : D.IsFixed z) : D.merge z = z := ite_eq_right (hz.ne_varY D.letter)
 
@@ -446,17 +442,7 @@ lemma defectWeight_eq [NeZero N] {T : FrobeniusCycle N W R} (D : T.RootAt k) (z 
     if z = D.varX z.2 then (T.P : ℝ) ^ (z.2 - D.letter).val else 0) / (D.card - 1) = _
   rw [one_add_val_sub_one_sub, zeroOrder, poleOrder]
   congr 1
-  split_ifs
-  · simp only [cast_pow, card, frobPower, cast_mul, ne_eq, pow_eq_zero_iff', cast_eq_zero,
-      T.prime.ne_zero, false_and, not_false_eq_true, mul_div_cancel_left₀]
-  · simp only [cast_pow, sub_zero, card, cast_zero, zero_div]
-  · simp only [cast_pow, sub_self, frobPower, card, cast_mul, ne_eq, pow_eq_zero_iff',
-      cast_eq_zero, T.prime.ne_zero, false_and, not_false_eq_true, mul_div_cancel_left₀]
-  · simp only [cast_pow, sub_zero, frobPower, cast_zero, zero_div]
-  · simp only [cast_pow, zero_sub, cast_zero, card, frobPower, cast_mul, ne_eq,
-      pow_eq_zero_iff', cast_eq_zero, T.prime.ne_zero, false_and, not_false_eq_true,
-      mul_div_cancel_left₀]
-  · simp only [sub_self, cast_zero, card, cast_pow, zero_div]
+  split_ifs <;> simp [card, frobPower, T.prime.ne_zero]
 
 /-- The matrix `!![0, 1; -1, x]` in the rows and columns `a`, `a'`, with `x = -r` if `i` is even and
 `x = r` otherwise, written as a transposition times a transvection times the diagonal matrix with
@@ -546,25 +532,9 @@ lemma polyAction_swapTransvection_X [NeZero N] {T : FrobeniusCycle N W R} (D : T
   -- Off the diagonal, the column of `z` has only the entry `D.sign z * r`, in the row of `X_s`.
   have h_entry (b : Fin k) : M b z.1 =
       (if b = z.1 then 1 else 0) + if (b, z.2) = D.varX z.2 then D.sign z * r else 0 := by
-    cases h_letter : T.isEven D.letter <;> cases h_z : T.isEven z.2
-    · simp only [h_z, Bool.false_eq_true, ↓reduceIte, transvection, Matrix.single, eq_comm,
-        hx, h_letter, transpose_add, transpose_one, transpose_of, Matrix.add_apply,
-        Matrix.one_apply, of_apply, Function.swap, and_comm, varX, rootVar, Prod.ext_iff,
-        true_and, sign, varY, Int.reduceNeg, Int.cast_ite, Int.cast_neg, Int.cast_one,
-        Int.cast_zero, ite_mul, neg_mul, one_mul, zero_mul, ← ite_and, M]
-    · simp only [h_z, ↓reduceIte, transvection, Matrix.single, eq_comm, hx, h_letter,
-        Bool.false_eq_true, Matrix.add_apply, Matrix.one_apply, of_apply, varX, rootVar,
-        Prod.ext_iff, and_comm, true_and, sign, varY, Int.cast_ite, Int.cast_one,
-        Int.cast_zero, ite_mul, one_mul, zero_mul, ← ite_and, M]
-    · simp only [h_z, Bool.false_eq_true, ↓reduceIte, transvection, Matrix.single, eq_comm,
-        hx, h_letter, neg_neg, transpose_add, transpose_one, transpose_of, Matrix.add_apply,
-        Matrix.one_apply, of_apply, Function.swap, and_comm, varX, rootVar, Prod.ext_iff,
-        true_and, sign, varY, Int.cast_ite, Int.cast_one, Int.cast_zero, ite_mul, one_mul,
-        zero_mul, ← ite_and, M]
-    · simp only [h_z, ↓reduceIte, transvection, Matrix.single, eq_comm, hx, h_letter,
-        Matrix.add_apply, Matrix.one_apply, of_apply, varX, rootVar, Prod.ext_iff, and_comm,
-        true_and, sign, varY, Int.reduceNeg, Int.cast_ite, Int.cast_neg, Int.cast_one,
-        Int.cast_zero, ite_mul, neg_mul, one_mul, zero_mul, ← ite_and, M]
+    cases h_letter : T.isEven D.letter <;> cases h_z : T.isEven z.2 <;>
+      simp [M, transvection, Matrix.single, Matrix.one_apply, hx, h_letter, h_z, varX, varY,
+        rootVar, sign, Function.swap, Prod.ext_iff, eq_comm, and_comm, ← ite_and, ite_mul]
   rw [swapTransvection, map_mul, AlgHom.mul_apply, h_diag, map_zsmul, h_column,
     ← swapVar_varX, swapVar, swapVar]
   simp only [h_entry, Prod.ext_iff, varX_snd, and_true, map_add, apply_ite (T.embedding _),
@@ -807,8 +777,7 @@ lemma HasBoundedIncrements.subst_swapVar_mem_iteratedGaussFiltration [NeZero N]
       T.iteratedGaussFiltration c (D.slope c) D.zeroOrder (c z) := by
   refine sub_mem (C_monomial_mul_X_mem_iteratedGaussFiltration fun _ ↦ ?_)
     (C_monomial_mul_X_mem_iteratedGaussFiltration
-      (by simp only [swapVar, ne_eq, Equiv.swap_apply_self, Prod.mk.eta, sub_add_cancel,
-        Std.le_refl, implies_true]))
+      (by simp only [swapVar_swapVar, ne_eq, sub_add_cancel, Std.le_refl, implies_true]))
   rcases D.var_cases z with rfl | rfl | ⟨s, hs, rfl | rfl⟩ | hz
   · simp only [swapVar_varY, merge_varX, zeroOrder_varX, cast_zero, zero_mul, sub_zero,
       poleOrder_varX, frobPower_letter, mul_one, card_mul_slope, add_sub_cancel, Std.le_refl]
@@ -1114,7 +1083,7 @@ variable {R : Type} {N k : ℕ} {W : Type} [CommRing R] [NeZero N] [CommRing W] 
 alternately even and odd, with `ι_{s+1} ≡ ι_s ^ P` modulo a prime `p`, where `P = T.P` is a power of
 `p` and `W` has `q = P ^ N` residue classes, and a square root `w = T.sqrtPrime` of `p` in `R`.
 
-Let `a ≠ a'`. In the letter `s` let `Y_s = T.rootVar a a' s` be the variable `(a', s)` for even and
+In the letter `s` let `Y_s = T.rootVar a a' s` be the variable `(a', s)` for even and
 `(a, s)` for odd `s`, and let `X_s = T.rootVar a' a s` be the other of the two. Let the weights `c`
 of the variables rise from `X_s` to `Y_s` by amounts in `[1 / 2, 1]`. Suppose that in all translates
 of `f` by `SL₂(W)` in the rows and columns `a`, `a'` each term has `w`-adic order plus weight at
@@ -1124,12 +1093,16 @@ the defect of `α` at the letter `i` is at most `0`.
 These bounds along the roots are Pieri's inequalities for the exponent of a term that is least among
 all translates. -/
 theorem FrobeniusCycle.defect_nonpos_of_extreme_term (T : FrobeniusCycle N W R) {a a' : Fin k}
-    (i : ZMod N) (ha : a ≠ a') {c : Fin k × ZMod N → ℝ}
+    (i : ZMod N) {c : Fin k × ZMod N → ℝ}
     (hc : ∀ s : ZMod N, c (T.rootVar a a' s) - c (T.rootVar a' a s) ∈ Set.Icc 2⁻¹ 1)
     {f : MvPolynomial (Fin k × ZMod N) R} {α : Fin k × ZMod N →₀ ℕ} {l : ℕ}
     (h_least : ∀ g ∈ rootSL W a a',
       T.polyAction g f ∈ gaussFiltration (adicFiltration T.sqrtPrime) c (l + weight c α))
     (h_not_dvd : ¬T.sqrtPrime ^ (l + 1) ∣ f.coeff α) : weight (T.defectWeight i a a') α ≤ 0 := by
+  have ha : a ≠ a' := by
+    rintro rfl
+    have h_lower := (hc i).1
+    norm_num at h_lower
   let D : T.RootAt k := ⟨i, a, a', ha⟩
   -- Stepanov's count gives `ν q ≤ q ν'`, and the defect is `(ν - ν') / (q - 1)`.
   have h_count : weight D.zeroOrder α * D.card ≤ weight D.poleOrder α :=
@@ -1150,13 +1123,9 @@ lemma FrobeniusCycle.totalDegree_polyAction_le (T : FrobeniusCycle N W R) (g : G
   have h_linear (x : Fin k × ZMod N) : (T.polyAction g (X x)).IsHomogeneous 1 := by
     rw [polyAction_X]
     exact .sum _ _ 1 fun b _ ↦ isHomogeneous_C_mul_X _ (b, x.2)
-  have h_term (α : Fin k × ZMod N →₀ ℕ) :
-      (T.polyAction g (monomial α (f.coeff α))).IsHomogeneous (1 * α.degree) := by
-    rw [aeval_unique (T.polyAction g)]
-    exact (isHomogeneous_monomial _ rfl).aeval _ h_linear
-  conv_lhs => rw [f.as_sum, map_sum]
-  exact totalDegree_finsetSum_le fun α hα ↦
-    (h_term α).totalDegree_le.trans ((one_mul _).trans_le (le_totalDegree hα))
+  rw [aeval_unique (T.polyAction g)]
+  exact (MvPolynomial.totalDegree_aeval_le f fun x _ ↦ (h_linear x).totalDegree_le).trans_eq
+    (Nat.mul_one _)
 
 /-- For the variable weights `fun x ↦ depth x - T.defectWeight i a a' x / 3`, the weight of `α` is
 `weight depth α` minus a third of `weight (T.defectWeight i a a') α`. -/
@@ -1167,7 +1136,7 @@ lemma FrobeniusCycle.weight_sub_defectWeight_div_three (T : FrobeniusCycle N W R
   simp only [weight_eq_sum, nsmul_eq_mul, mul_sub, mul_div, Finset.sum_sub_distrib,
     ← Finset.sum_div]
 
-/-- A large defect forces a divisible coefficient. Let `a ≠ a'`, and in each letter `s ∈ ℤ/N` let
+/-- A large defect forces a divisible coefficient. In each letter `s ∈ ℤ/N` let
 `Y_s = T.rootVar a a' s` be the variable `(a', s)` for even and `(a, s)` for odd `s`, and
 `X_s = T.rootVar a' a s` the other of the two. Let `depth` be weights of the variables that rise by
 `1` from `X_s` to `Y_s` in each letter. If in all translates of `f` by `SL₂(W)` in the rows and
@@ -1175,7 +1144,7 @@ columns `a`, `a'` each term has order for `w = T.sqrtPrime` plus depth at least 
 of `f` has order plus depth at least `v₀` plus a third of its defect at the letter `i` along the
 root `(a, a')`. -/
 theorem FrobeniusCycle.mem_gaussFiltration_sub_defect_div_three (T : FrobeniusCycle N W R)
-    {a a' : Fin k} (i : ZMod N) (ha : a ≠ a') {depth : Fin k × ZMod N → ℝ}
+    {a a' : Fin k} (i : ZMod N) {depth : Fin k × ZMod N → ℝ}
     (h_step : ∀ s : ZMod N, depth (T.rootVar a a' s) - depth (T.rootVar a' a s) = 1)
     {v₀ : ℝ} {f : MvPolynomial (Fin k × ZMod N) R}
     (hf : ∀ g ∈ rootSL W a a', T.polyAction g f ∈ gaussFiltration (adicFiltration T.sqrtPrime) depth
@@ -1190,7 +1159,7 @@ theorem FrobeniusCycle.mem_gaussFiltration_sub_defect_div_three (T : FrobeniusCy
   have ω_step (s : ZMod N) : ω (T.rootVar a a' s) - ω (T.rootVar a' a s) ∈ Set.Icc 2⁻¹ 1 := by
     have h_rise : T.defectWeight i a a' (T.rootVar a a' s) -
         T.defectWeight i a a' (T.rootVar a' a s) ∈ Set.Icc 0 (3 / 2) :=
-      T.defectWeight_sub_mem_Icc s (i := i) ha
+      T.defectWeight_sub_mem_Icc s
     have h_diff : ω (T.rootVar a a' s) - ω (T.rootVar a' a s) =
         1 - (T.defectWeight i a a' (T.rootVar a a' s) -
           T.defectWeight i a a' (T.rootVar a' a s)) / 3 := by
@@ -1232,7 +1201,7 @@ theorem FrobeniusCycle.mem_gaussFiltration_sub_defect_div_three (T : FrobeniusCy
       ∃ x ∈ low, ∀ y ∈ low, x.2 + weight ω x.1 ≤ y.2 + weight ω y.1 :=
     Set.exists_min_image low _ h_finite h_ne
   have h_defect : weight (T.defectWeight i a a') α ≤ 0 :=
-    T.defect_nonpos_of_extreme_term i ha ω_step
+    T.defect_nonpos_of_extreme_term i ω_step
       (fun g hg ↦ by
         simpa only [map_mul, AlgHom.mul_apply] using mem_of_forall h_lt.le h_min (mul_mem hg hg₀))
       h_not
@@ -1241,13 +1210,13 @@ theorem FrobeniusCycle.mem_gaussFiltration_sub_defect_div_three (T : FrobeniusCy
   have h_depth : l < v₀ - weight depth α := by linarith
   exact h_not ((pow_dvd_pow _ (lt_ceil.2 h_depth)).trans (hf g₀ hg₀ α))
 
-/-- The root lemma for weights that rise by `1`, over a field of characteristic `T.p`. Let `a ≠ a'`,
-and let `height` be weights of the variables that rise by `1` from `X_s = T.rootVar a' a s` to
+/-- The root lemma for weights that rise by `1`, over a field of characteristic `T.p`.
+Let `height` be weights of the variables that rise by `1` from `X_s = T.rootVar a' a s` to
 `Y_s = T.rootVar a a' s` in each letter `s ∈ ℤ/N`; these are the variables with index `a`, `a'` for
 even `s` and in reverse order for odd `s`. A term of `f` whose height is least among the terms of
 all translates of `f` by `SL₂(W)` in the rows and columns `a`, `a'` has defect at most `0`. -/
 lemma FrobeniusCycle.weight_defectWeight_nonpos_of_least {a a' : Fin k} {K : Type} [Field K]
-    (T : FrobeniusCycle N W K) [CharP K T.p] (i : ZMod N) (ha : a ≠ a')
+    (T : FrobeniusCycle N W K) [CharP K T.p] (i : ZMod N)
     {height : Fin k × ZMod N → ℝ}
     (h_step : ∀ s : ZMod N, height (T.rootVar a a' s) - height (T.rootVar a' a s) = 1)
     {f : MvPolynomial (Fin k × ZMod N) K} {α : Fin k × ZMod N →₀ ℕ}
@@ -1256,7 +1225,7 @@ lemma FrobeniusCycle.weight_defectWeight_nonpos_of_least {a a' : Fin k} {K : Typ
     (hα : f.coeff α ≠ 0) : weight (T.defectWeight i a a') α ≤ 0 := by
   have w_zero : T.sqrtPrime = 0 := (pow_eq_zero_iff two_ne_zero).1
     (T.sqrtPrime_sq.trans (CharP.cast_eq_zero K _))
-  exact T.defect_nonpos_of_extreme_term i ha (c := height) (l := 0) (fun s ↦ by norm_num [h_step])
+  exact T.defect_nonpos_of_extreme_term i (c := height) (l := 0) (fun s ↦ by norm_num [h_step])
     (by simpa only [cast_zero, zero_add] using h_least)
     (by simpa only [w_zero, zero_add, pow_one, zero_dvd_iff, ne_eq] using hα)
 

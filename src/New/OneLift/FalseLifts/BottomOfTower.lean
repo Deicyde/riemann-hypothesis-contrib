@@ -138,6 +138,8 @@ lemma vecMul_inclMatrix (l : n → R) : l ᵥ* inclMatrix R ι = l ∘ ι := by
 the entries of `l` indexed by `ι` and `λ'` has the other entries. -/
 def rowShear (v : r → R) (l : n → R) : Matrix n n R := 1 + vecMulVec (inclMatrix R ι *ᵥ v) l
 
+/-- When `l ᵥ* x = 0`, left-multiplying `x` by `rowShear ι v l` leaves `x`
+unchanged. -/
 lemma rowShear_mul_eq_self_of_vecMul_eq_zero {v : r → R} {l : n → R} {x : Matrix n r R}
     (hlx : l ᵥ* x = 0) :
     rowShear ι v l * x = x := by
@@ -174,6 +176,8 @@ lemma det_rowShear [DecidableEq r] (v : r → R) (l : n → R) :
     vecMul_inclMatrix]
 
 omit [Fintype n] in
+/-- Applying a ring homomorphism `f` entrywise to `rowShear ι v l` gives
+`rowShear ι (f ∘ v) (f ∘ l)`. -/
 lemma map_rowShear (f : R →+* R') (v : r → R) (l : n → R) :
     (rowShear ι v l).map f = rowShear ι (f ∘ v) (f ∘ l) := by
   ext a b
@@ -201,19 +205,8 @@ section Hyperplane
 
 variable {k r : Type} [Field k] [Fintype r] [DecidableEq r]
 
-/-- The group of the invertible matrices `1 + v λ`, for a given row `λ = l` and all columns `v`. -/
-def hyperplaneGroup (l : r → k) : Subgroup (GL r k) where
-  carrier := {s : GL r k | ∃ v : r → k, s.val = 1 + vecMulVec v l}
-  one_mem' := ⟨0, by simp⟩
-  mul_mem' := by
-    rintro s t ⟨v, hv⟩ ⟨v', hv'⟩
-    refine ⟨v + s.val *ᵥ v', ?_⟩
-    rw [Units.val_mul, hv', mul_add, mul_one, mul_vecMulVec, add_vecMulVec, ← add_assoc, ← hv]
-  inv_mem' := by
-    rintro s ⟨v, hv⟩
-    refine ⟨-(s⁻¹.val *ᵥ v), ?_⟩
-    rw [neg_vecMulVec, ← mul_vecMulVec, eq_add_neg_iff_add_eq, ← s.inv_mul, hv, mul_add, mul_one]
-
+/-- An element `s : GL r k` lies in `hyperplaneGroup l` if and only if
+`(s : Matrix r r k)` has the form `1 + vecMulVec v l` for some `v`. -/
 lemma mem_hyperplaneGroup {l : r → k} {s : GL r k} :
     s ∈ hyperplaneGroup l ↔ ∃ v : r → k, (s : Matrix r r k) = 1 + vecMulVec v l := .rfl
 
@@ -454,6 +447,7 @@ they tend to `0` at every finite place, like the powers of a uniformiser at one 
 def factorialIdele (i : ℕ) : (𝔸f E)ˣ := (isUnit_natCast_finAdele (E := E) i.factorial_ne_zero).unit
 
 variable (E) in
+/-- Coercing `factorialIdele E i` to `𝔸f E` equals `i.factorial`. -/
 lemma val_factorialIdele (i : ℕ) : (factorialIdele E i : 𝔸f E) = i.factorial := rfl
 
 variable (m S) in
@@ -479,6 +473,7 @@ lemma mem_factorialBox_iff_exists {i : ℕ} {x : m → 𝔸f E} :
   rintro ⟨y, hy, h_eq⟩
   rwa [h_eq, smul_smul, t.inv_mul, one_smul]
 
+/-- The set `factorialBox m S i` is open in `m → 𝔸f E`. -/
 lemma isOpen_factorialBox [Fintype m] (i : ℕ) : IsOpen (factorialBox m S i : Set (m → 𝔸f E)) :=
   (isOpen_integralBox (S := S)).preimage (continuous_const_smul (factorialIdele E i)⁻¹.val)
 
@@ -578,6 +573,7 @@ variable {E r n : Type} [Field E] [CMType E]
 def matrixAt (w : FinPlace E) (x : n × r → 𝔸f E) : Matrix n r (LocField w) :=
   (vecToMatrix x).map (evalAt w)
 
+/-- Evaluating `matrixAt w x` at row `a` and column `b` equals `x (a, b) w`. -/
 lemma matrixAt_apply (w : FinPlace E) (x : n × r → 𝔸f E) (a : n) (b : r) :
     matrixAt w x a b = x (a, b) w := rfl
 
@@ -610,6 +606,8 @@ def leftMul : Representation (𝔸f E) (Gf E n) (n × r → 𝔸f E) where
   map_mul' h k := LinearMap.ext fun x ↦ congrArg matrixToVec
     (Matrix.mul_assoc (h : Matrix n n (𝔸f E)) (k : Matrix n n (𝔸f E)) (vecToMatrix x))
 
+/-- `leftMul E r n h x` is `matrixToVec` of the matrix product
+`h * vecToMatrix x`. -/
 lemma leftMul_apply (h : Gf E n) (x : n × r → 𝔸f E) :
     leftMul E r n h x = matrixToVec ((h : Matrix n n (𝔸f E)) * vecToMatrix x) := rfl
 
@@ -1100,11 +1098,6 @@ def BlockDescentVanishes (y : O.FormV) : Prop :=
     (integrated (O.W.hom (stdSpace E n)) (polyVector (realSigns E (homSigns O.signs 1)) P)
       O.blockDatum.val) (star (algFormCoeff 1 u y.val)) = 0
 
-omit [WeilData E] [DecidableEq n] in
-/-- No place of the descent pair `O` is the conjugate of itself or of another place of `O`. -/
-lemma isConjDisjoint_places : O.places.IsConjDisjoint := by
-  grind [O.apart.star_ne]
-
 /-- Let `O` be a descent pair with spaces `W` and `V`, and `O.FormV` the forms on `V` of weight
 `(O.columnCount, O.detExp)` and of the level of `O`. For a linear functional `u` on the values of
 these forms, a polynomial `P` and an adelic point `g` of `U(W)`, let
@@ -1133,9 +1126,8 @@ lemma descentPairing_translate (u : (WeylIndex n O.columnCount → ℂ) →ₗ[�
   have h_datum : K.ω ((1, k.val), 1) (integrated _ v (schrodingerOp _ O.places Ψ vac)) =
       integrated _ v (schrodingerOp _ O.places (fun x ↦ Ψ (leftMul E r n k.val⁻¹ x)) vac) := by
     change pairWeil O.W (stdSpace E n) O.charW 1 ((1, 1), 1, k.val) _ = _
-    rw [pairWeil_integrated_fin, pairWeil_schrodingerOp_of_mem isConjDisjoint_places (one_mem _)
-      k.prop,
-      h_vac]
+    rw [pairWeil_integrated_fin, pairWeil_schrodingerOp_of_mem O.isConjDisjoint_places
+      (one_mem _) k.prop, h_vac]
     simp [leftMul_apply]
   rw [descentPairing_apply, descentPairing_apply, h_form, ← h_datum,
     ← K.lift_equivariant (isAutomorphic_star_algFormCoeff u y), mul_one]
@@ -1179,7 +1171,7 @@ lemma exists_pairWeil_blockDatum_eq_smul {A : Gf E r} (hA : A ∈ supportedOn r 
   -- The multiple is a character value at `det A` times a power of the idele norm of `det A`.
   refine ⟨(((1 : AutChar E).spaceChar (Fintype.card n)).val (detOn O.places A.val) : ℂ)⁻¹ *
     √(ideleAbs (detOn O.places A.val)) ^ Fintype.card n, by simp, ?_⟩
-  rw [blockDatum_val, pairWeil_schrodingerOp_of_mem_supportedOn isConjDisjoint_places hA
+  rw [blockDatum_val, pairWeil_schrodingerOp_of_mem_supportedOn O.isConjDisjoint_places hA
     (one_mem _)]
   unfold translatedBlockFn
   simp
@@ -1483,7 +1475,7 @@ theorem descentsVanish_of_hyperplaneSumsAnnihilate {y : O.FormV}
     DescentsVanish O.W (stdSpace E n) O.charW O.places.conjClosureᶜ
       (star (algFormCoeff 1 u y.val)) := by
   -- It suffices to treat the data `v_P ⊗ Ψ ⊗ vac`, and then the small classes around each `z`.
-  refine .of_schrodingerOp isConjDisjoint_places (isAutomorphic_star_algFormCoeff u y)
+  refine .of_schrodingerOp O.isConjDisjoint_places (isAutomorphic_star_algFormCoeff u y)
     fun P Ψ hΨ ↦ funext fun g ↦ ?_
   suffices h_small : ∀ z : n × r → 𝔸f E, ∀ᶠ i : ℕ in atTop,
       descentPairing u P g (cosetIndicator O.places (factorialIdele E i) z) y = 0 by

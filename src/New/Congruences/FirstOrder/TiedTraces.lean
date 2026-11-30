@@ -97,7 +97,7 @@ residue field, to the base the residue of that unit. -/
 lemma nonempty_localChoice (Q : TaylorWilesPlaces E J m) (j : J) : Nonempty (Q.LocalChoice j) := by
   obtain ⟨z, z_tame⟩ : ∃ z : (LocField (Q.place j))ˣ, (Q.frobData j).isPlaceOver.IsTameUnit z :=
     (Q.frobData j).isPlaceOver.exists_isTameUnit
-  obtain ⟨hz, art_z, gen_z, -⟩ := z_tame
+  obtain ⟨hz, art_z, gen_z⟩ := z_tame
   obtain ⟨ϖ, -, art_ϖ⟩ := (Q.frobData j).isPlaceOver.exists_localArtin_eq
     (Q.frobData j).isFrob_inv 1
   obtain ⟨ind, h_ind⟩ : ∃ ind : (ResField (Q.place j))ˣ →* Multiplicative (ZMod m),
@@ -117,10 +117,6 @@ variable {Q : TaylorWilesPlaces E J m} {j : J} (P : Q.LocalChoice j) {N : ℕ} [
 lemma v_ϖ : v P.ϖ.val = .exp (-1) := by
   simpa using (Q.frobData j).isPlaceOver.valuation_eq_of_localArtin_frob_pow (m := 1)
     (by simpa using (Q.frobData j).isFrob_inv) P.localArtin_ϖ
-
-/-- The Artin symbol of the tame unit is inertial, so the unit has valuation one. -/
-lemma v_tameUnit : v P.tameUnit.val = 1 :=
-  (Q.frobData j).isPlaceOver.valuation_eq_one_of_localArtin_inertia (by simp) P.localArtin_tameUnit
 
 /-- The logarithm `ind₁ g = ind g₁₁` of the first entry, on the stabiliser in `GL_N(𝔽_w)` of the
 line of the first basis vector. -/
@@ -385,7 +381,7 @@ lemma exists_indicator_isCongruent (hN : IsGalRepTwist N a)
   let A : D.heckeAlgebra L := 1 - ∏ y : Cong, (1 - inv y • sepProd)
   have A_apply (x : D.Eigensystem L) :
       A.val x = 1 - ∏ y : Cong, (1 - (sepProd.val y.val)⁻¹ * sepProd.val x) := by
-    simp [A, inv]
+    simp [A]
     rfl
   refine ⟨A, fun x hx ↦ ?_, fun x hx ↦ by simp [A_apply, h_zero x hx]⟩
   rw [A_apply, prod_eq_zero (mem_univ (⟨x, hx⟩ : Cong))

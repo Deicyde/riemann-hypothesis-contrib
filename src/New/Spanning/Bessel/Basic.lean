@@ -148,7 +148,7 @@ lemma RealPlace.exists_norm_le_of_besselLength_le {T : ℝ} (hT : besselLength y
   -- The infimum gives `s` in `besselS` with `‖s * y‖ + 1 < T + 1`. Write `s⁻¹ = u * embedH w` with
   -- `u` in `besselU`; then `embedH w * s = u⁻¹`, and `embedH w` does not change the norm.
   obtain ⟨s, hs⟩ := exists_lt_of_ciInf_lt (hT.trans_lt (lt_add_one T))
-  obtain ⟨u, hu, w, hs_eq⟩ := exists_besselU_mul_toBesselH s⁻¹.property isUnit_one
+  obtain ⟨u, hu, w, hs_eq⟩ := exists_besselU_mul_toBesselH s⁻¹.property
   have h_inv : embedH w * s.val = u⁻¹ := by simp_all [inv_eq_iff_eq_inv]
   refine ⟨u⁻¹, inv_mem hu, ?_⟩
   rw [← h_inv, mul_assoc, norm_embedH_mul]
@@ -318,29 +318,22 @@ lemma gramSchmidt_eq_of_sub_mem_span {ι V : Type*} [LinearOrder ι] [LocallyFin
     [WellFoundedLT ι] [NormedAddCommGroup V] [InnerProductSpace ℂ V] {v w : ι → V}
     (h_sub : ∀ a : ι, v a - w a ∈ Submodule.span ℂ (w '' Set.Iio a)) :
     gramSchmidt ℂ v = gramSchmidt ℂ w := by
-  -- The difference `d` of the two vectors of index `a` lies in the span `B` of the earlier ones,
-  -- which agree by induction, and is orthogonal to `B`.
   funext a
   induction a using WellFoundedLT.induction with | ind a ih
-  let B : Submodule ℂ V := .span ℂ (gramSchmidt ℂ w '' Set.Iio a)
-  have h_proj (x : ι → V) (hx : ∀ b < a, gramSchmidt ℂ x b = gramSchmidt ℂ w b) :
-      x a - gramSchmidt ℂ x a ∈ B ∧ gramSchmidt ℂ x a ∈ Bᗮ := by
-    constructor
-    · rw [gramSchmidt_def'' ℂ x a, add_sub_cancel_left]
-      exact B.sum_mem fun b hb ↦ B.smul_mem _
-        (Submodule.subset_span ⟨b, mem_Iio.1 hb, (hx b (mem_Iio.1 hb)).symm⟩)
-    · suffices h_perp : B ⟂ ℂ ∙ gramSchmidt ℂ x a from
-        h_perp.ge (Submodule.mem_span_singleton_self _)
-      refine Submodule.isOrtho_span.2 ?_
-      rintro _ ⟨b, hb, rfl⟩ _ rfl
-      simpa only [hx b hb] using gramSchmidt_orthogonal ℂ x (ne_of_lt hb)
-  obtain ⟨hv_span, hv_orth⟩ := h_proj v ih
-  obtain ⟨hw_span, hw_orth⟩ := h_proj w fun _ _ ↦ rfl
-  have h_diff : v a - w a ∈ B := (span_gramSchmidt_Iio ℂ w a).ge (h_sub a)
-  have h_span : gramSchmidt ℂ v a - gramSchmidt ℂ w a ∈ B := by
-    simpa [sub_sub_sub_comm] using B.sub_mem h_diff (B.sub_mem hv_span hw_span)
-  exact sub_eq_zero.1 (inner_self_eq_zero.1
-    (B.inner_right_of_mem_orthogonal h_span (Bᗮ.sub_mem hv_orth hw_orth)))
+  let line (i : Iio a) : Submodule ℂ V := ℂ ∙ gramSchmidt ℂ w i
+  have h_orth : Pairwise fun i j ↦ line i ⟂ line j := fun i j hij ↦ by
+    simpa [line] using gramSchmidt_orthogonal ℂ w (Subtype.coe_injective.ne hij)
+  have h_mem : v a - w a ∈ ⨆ i, line i := by
+    apply (Submodule.span_le.mpr ?_) ((span_gramSchmidt_Iio ℂ w a).ge (h_sub a))
+    rintro _ ⟨i, hi, rfl⟩
+    exact (le_iSup line ⟨i, mem_Iio.mpr hi⟩) (Submodule.mem_span_singleton_self _)
+  -- Subtracting the projections onto the earlier lines removes the entire difference.
+  have h_proj := (OrthogonalFamily.of_pairwise h_orth).sum_projection_of_mem_iSup _ h_mem
+  simp only [map_sub, sum_sub_distrib] at h_proj
+  have h_prev (i : Iio a) : gramSchmidt ℂ v i = gramSchmidt ℂ w i := ih i (mem_Iio.1 i.2)
+  rw [gramSchmidt, gramSchmidt]
+  simp_rw [h_prev]
+  exact sub_eq_sub_iff_sub_eq_sub.mpr h_proj.symm
 
 /-- The vectors obtained from the frame `y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z` by the Gram–Schmidt process for
 the Euclidean product; they are pairwise orthogonal and are not normalised. -/
@@ -370,7 +363,7 @@ rows and columns of the frame is `gramSchmidtMatrix y`, and for which `frameVect
 lemma exists_frameVector_mul_eq_orthoFrame (y : 𝔰.G₁) :
     ∃ u ∈ besselU, frameMatrix u = gramSchmidtMatrix y ∧ frameVector (u * y) = orthoFrame y := by
   obtain ⟨u, hu, h_matrix⟩ : ∃ u ∈ besselU, frameMatrix u = gramSchmidtMatrix y :=
-    exists_mem_besselU_frameMatrix_eq isUnit_one fun a b hba ↦ by
+    exists_mem_besselU_frameMatrix_eq (N := 1) fun a b hba ↦ by
       simp [gramSchmidtMatrix, unitriangularMatrix, hba.not_gt, Matrix.one_apply]
   refine ⟨u, hu, h_matrix, funext fun b ↦ ?_⟩
   -- compare the two expansions of `frameVector y b`, by induction on `b`
@@ -663,25 +656,20 @@ lemma fromBlocks_one_mul_eq_one {X Y : Matrix (𝔰.κ ⊕ Unit) (𝔰.κ ⊕ Un
 
 /-- The invertible matrix whose columns are the lattice basis (e_a; x_i for i ≠ k₀, v, z; e*_a),
 v = x_{k₀}/p̄ + z/(p p̄), in the standard basis. -/
-def besselLatticeBasis : GL 𝔰.BesselIndex R where
+def besselLatticeBasis : GL 𝔰.BesselIndex R :=
   -- Both matrices are the identity on the `e_a` and `e*_a`; only the middle block is not trivial.
-  val :=
-    fromBlocks 1 0 0
+  delta% Units.mkOfMulEqOne
+    (fromBlocks 1 0 0
       (fromBlocks
         (fromBlocks (scaleAt (star p⁻¹.val) 𝔰.k₀) 0
           (of fun _ j ↦ if j = 𝔰.k₀ then ↑(p * star p)⁻¹ else 0) 1)
-        0 0 1)
-  inv := fromBlocks 1 0 0 (fromBlocks (fromCols (middleInclusionMatrix 𝔰 p) (fromRows 0 1)) 0 0 1)
-  val_inv := by
-    rw [fromCols_middleInclusionMatrix]
-    refine fromBlocks_one_mul_eq_one 𝔰 (fromBlocks_scaleAt_mul_eq_one 𝔰 ?_ ?_)
-    · simp [← star_mul]
-    · simp [mul_right_comm _ (↑p⁻¹ : R), ← star_mul]
-  inv_val := by
-    rw [fromCols_middleInclusionMatrix]
-    refine fromBlocks_one_mul_eq_one 𝔰 (fromBlocks_scaleAt_mul_eq_one 𝔰 ?_ ?_)
-    · simp [← star_mul]
-    · simp [mul_comm (star (↑p⁻¹ : R))]
+        0 0 1))
+    (fromBlocks 1 0 0 (fromBlocks (fromCols (middleInclusionMatrix 𝔰 p) (fromRows 0 1)) 0 0 1))
+    (by
+      rw [fromCols_middleInclusionMatrix]
+      refine fromBlocks_one_mul_eq_one 𝔰 (fromBlocks_scaleAt_mul_eq_one 𝔰 ?_ ?_)
+      · simp [← star_mul]
+      · simp [mul_right_comm _ (↑p⁻¹ : R), ← star_mul])
 
 variable {𝔰} {T : 𝔰.Form R} (γ : T.G)
 
