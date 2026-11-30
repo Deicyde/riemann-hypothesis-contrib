@@ -72,10 +72,8 @@ lemma mem_stdRatPoints_iff {g : Gf E κ} :
   refine ⟨?_, fun h_entries ↦ ?_⟩
   · rintro ⟨γ, rfl⟩ i j
     simp [stdSpace_embFin]
-  · -- The matrix `M` of rational preimages of the entries is unitary, as its image `g` is.
-    choose M hM using h_entries
-    obtain ⟨γ, -, hγ⟩ := mem_range_map (J := 1) (g := g) (by simp)
-      (algebraMap E (𝔸f E)).injective isUnit_one (by simp) (M := .of M) (ext hM)
+  · obtain ⟨γ, hγ⟩ := exists_map_eq_of_entries (by simp) (algebraMap E (𝔸f E)).injective
+      isUnit_one (by simp) g h_entries
     exact ⟨γ, (Subtype.ext (stdSpace_embFin γ)).trans hγ⟩
 
 variable (E κ)
@@ -121,16 +119,14 @@ def normOneLatticeVectors (g : Gf E κ) : Set (κ → E) :=
 private lemma replicateCol_gram_eq_one {R : Type*} [CommRing R] [StarRing R] {x : κ → R}
     (hx : star x ⬝ᵥ x = 1) :
     (replicateCol Unit x)ᴴ * (1 : Matrix κ κ R) * replicateCol Unit x = 1 := by
-  simpa [← ext_iff, Matrix.mul_apply, dotProduct] using hx
+  rw [gram_replicateCol, one_mulVec, hx, map_one]
 
 /-- Witt's theorem for vectors: the unitary group over `E` moves any vector of norm `1` to any
 other. -/
 private lemma exists_mulVec_eq_of_star_dotProduct_eq_one {x y : κ → E} (hx : star x ⬝ᵥ x = 1)
     (hy : star y ⬝ᵥ y = 1) : ∃ γ : U (1 : Matrix κ κ E), γ.val.val *ᵥ x = y := by
-  obtain ⟨γ, hγ⟩ := witt exists_isUnit_sub_star (by simp) isUnit_one
-    ⟨_, replicateCol_gram_eq_one hx⟩ ⟨_, replicateCol_gram_eq_one hy⟩
-    ((replicateCol_gram_eq_one hx).trans (replicateCol_gram_eq_one hy).symm)
-  exact ⟨γ, congrFun (congrArg transpose hγ) ()⟩
+  exact witt_vec exists_isUnit_sub_star (by simp) isUnit_one
+    (fun h ↦ by simp [h] at hx) (fun h ↦ by simp [h] at hy) (by simp [hx, hy])
 
 /-- Witt's theorem for integral vectors, with `E` stably unramified: the stabiliser `stdLevel E κ`
 of the standard lattice moves any integral vector of norm `1` to any other. -/

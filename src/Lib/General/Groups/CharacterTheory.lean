@@ -18,6 +18,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.RepresentationTheory.CharacterTable.CentralCharacter
 import TauCeti.RepresentationTheory.CharacterTable.Completeness
+import TauCeti.RepresentationTheory.Unitary
 public import Lib.Speed
 
 /-!
@@ -112,24 +113,30 @@ attribute [local instance low] Fintype.ofFinite
 variable {α β : Type*} {ι : Type*} [Finite α] [Finite β] {f : α → ℂ} {g : β → ℂ}
 
 omit [Finite α] in
+/-- The finite average `finMean f` equals the sum over `α` divided by `Fintype.card α`. -/
 lemma finMean_eq [Fintype α] : finMean f = (∑ x : α, f x) / Fintype.card α := by
   rw [finMean, finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card]
 
+/-- Factoring out a scalar constant `c` from the finite average `finMean`. -/
 @[simp]
 lemma finMean_const_mul (c : ℂ) : finMean (fun x : α ↦ c * f x) = c * finMean f := by
   simp [finMean_eq, mul_div, mul_sum]
 
+/-- The finite average distributes over finite sums of functions. -/
 lemma finMean_sum (s : Finset ι) (f : ι → α → ℂ) :
     finMean (fun x : α ↦ ∑ i ∈ s, f i x) = ∑ i ∈ s, finMean (f i) := by
   simp [finMean_eq, s.sum_comm, sum_div]
 
+/-- The average of a constant function over a nonempty finite type is that constant. -/
 @[simp]
 lemma finMean_const [Nonempty α] (c : ℂ) : finMean (fun _ : α ↦ c) = c := by
   simp [finMean_eq]
 
+/-- Complex conjugation commutes with `finMean`. -/
 lemma finMean_conj : finMean (fun x : α ↦ conj (f x)) = conj (finMean f) := by
   simp [finMean_eq]
 
+/-- A bijection `e : β ≃ α` preserving values identifies `finMean f` with `finMean g`. -/
 lemma finMean_equiv (e : β ≃ α) (hfg : ∀ x : β, f (e x) = g x) : finMean f = finMean g := by
   simp [finMean_eq, ← hfg, card_congr e, Equiv.sum_comp]
 
@@ -138,9 +145,11 @@ lemma finMean_prod (f : α × β → ℂ) :
     finMean f = finMean fun x : α ↦ finMean fun y : β ↦ f (x, y) := by
   simp only [finMean_eq, sum_prod_type, card_prod, Nat.cast_mul, ← sum_div, div_div, mul_comm]
 
-/-- Let `p : α →+ β` be a surjective homomorphism of finite additive groups. Then the mean of
+/-- Let `p : α →* β` be a surjective homomorphism of finite groups. Then the mean of
 `f ∘ p` over `α` equals the mean of `f` over `β`. -/
-lemma finMean_comp_surjective [AddGroup α] [AddGroup β] (p : α →+ β) (hp : Function.Surjective p)
+@[to_additive finMean_comp_surjective /-- Let `p : α →+ β` be a surjective homomorphism of finite
+additive groups. Then the mean of `f ∘ p` over `α` equals the mean of `f` over `β`. -/]
+lemma finMean_comp_surjective_mul [Group α] [Group β] (p : α →* β) (hp : Function.Surjective p)
     (f : β → ℂ) : finMean (fun x : α ↦ f (p x)) = finMean f := by
   -- `α` is in bijection with `β × ker p`, and `p` becomes the first projection
   let e : α ≃ β × p.ker :=
@@ -698,6 +707,7 @@ end ProjectionCharacter
 section CentralConvolution
 
 open LinearMap LinearIsometryEquiv
+open scoped InnerProductSpace
 
 namespace New.IsCentralProj
 
@@ -722,6 +732,16 @@ lemma self_adjoint {V : Type*} [AddCommGroup V] [Module ℂ V] (ρ : Representat
   simp only [Representation.asAlgebraHom_eq_sum, LinearMap.sum_apply, map_sum]
   exact Fintype.sum_equiv (.inv G) _ _ h_term
 
+/-- In a unitary representation, a central idempotent of the complex group algebra acts as an
+orthogonal projection. -/
+lemma isSymmetricProjection {H : Type*} [Group H] [Fintype H]
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    {ρ : Representation ℂ H V} (hρ : ∀ (s : H) (x y : V), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ)
+    {z : MonoidAlgebra ℂ H} (hz : IsCentralProj z) :
+    (ρ.asAlgebraHom z).IsSymmetricProjection :=
+  ρ.isSymmetricProjection_asAlgebraHom hρ (fun s ↦ by
+    simpa using hz.isChar_card_mul_coeff.apply_inv s) hz.isIdempotentElem
+
 /-- Convolution with a central idempotent e of ℂ[G], along a homomorphism φ : G → H of finite
 groups, is a contraction of ℓ²(H, V): ∑_s ‖∑_t e(t) f(φ(t)⁻¹ s)‖² ≤ ∑_s ‖f(s)‖². -/
 lemma sum_norm_sq_conv_le {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
@@ -741,11 +761,9 @@ lemma sum_norm_sq_conv_le {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 
         ext f s
         change f ((φ (t * u))⁻¹ * s) = f ((φ u)⁻¹ * ((φ t)⁻¹ * s))
         simp [mul_assoc] }
-  -- for `σ = 1` the map `σ⁻¹ ∘ conj ∘ σ` of `self_adjoint` is `conj` by definition
-  have h_symm : (ρ.asAlgebraHom e).IsSymmetric :=
-    he.self_adjoint ρ 1 (innerₛₗ ℂ) fun t ↦ (L t).inner_map_map
   obtain ⟨K, _, hK : ρ.asAlgebraHom e = K.starProjection⟩ :=
-    isSymmetricProjection_iff_eq_coe_starProjection.1 ⟨he.isIdempotentElem.map _, h_symm⟩
+    isSymmetricProjection_iff_eq_coe_starProjection.1
+      (he.isSymmetricProjection (ρ := ρ) fun t ↦ (L t).inner_map_map)
   have h_norm : ‖ρ.asAlgebraHom e (.toLp 2 f)‖ ≤ ‖WithLp.toLp 2 f‖ := by
     simpa [hK] using K.norm_starProjection_apply_le _
   -- write both norms in coordinates and square

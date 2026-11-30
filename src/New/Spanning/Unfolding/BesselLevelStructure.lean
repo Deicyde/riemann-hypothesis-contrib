@@ -94,9 +94,6 @@ lemma _root_.Membership.mem.map_mem_agreeWithOneOn (f : R →+* R')
     GeneralLinearGroup.map f γ.val ∈ agreeWithOneOn r R' hr := by
   aesop (add simp [Subgroup.mem_subgroupOf, Matrix.one_apply])
 
-variable (S) in
-lemma isUnit_natCast_N : IsUnit (S.N : E) := (Nat.cast_ne_zero.2 S.N_prime.ne_zero).isUnit
-
 /-- The rational Gram matrix `S.ratMiddle E` of the middle space is hermitian and invertible. -/
 instance : Floors.IsHermitianUnit (S.ratMiddle E) where
   conjTranspose_eq := by aesop (add simp fromBlocks_conjTranspose)
@@ -164,6 +161,8 @@ Its columns form a basis of hΛ₀, where Λ₀ is the lattice spanned by the co
 noncomputable def classBasis (c : S.Classes) : GL 𝔰.BesselIndex (𝔸f E) :=
   (toBesselH 𝔰 (S.N : 𝔸f E) c.out).val * S.latticeBasis
 
+/-- The class basis is the lattice basis times the class representative:
+`classBasis c = S.latticeBasis * S.classRep c`. -/
 lemma classBasis_eq_latticeBasis_mul_classRep (c : S.Classes) :
     classBasis c = S.latticeBasis * (S.classRep c).val := by
   simp [classBasis, classRep, inclHFin, toLatticeBasis, mul_assoc]
@@ -228,6 +227,7 @@ lemma simpleRootSum_ratToAdelic (u : S.G E) :
     simpleRootSum (S.ratToAdelic u) = ↑(simpleRootSum u) :=
   (map_sum (toAdele (E := E)) _ _).symm
 
+/-- The self-dual character on finite adeles has complex norm identically equal to 1. -/
 @[simp]
 lemma norm_selfDualChar {x : 𝔸f E} : ‖S.selfDualChar x‖ = 1 := norm_coe _
 
@@ -807,7 +807,7 @@ lemma eq_and_mem_classUnipotent_of_besselS [hS : S.IsAdmissible] {c d : S.Classe
     c = d ∧ γ ∈ S.classUnipotent c := by
   obtain ⟨u, hu, η, rfl⟩ : ∃ u ∈ besselU, ∃ η : U (1 : Matrix 𝔰.κ 𝔰.κ E),
       γ = u * toBesselH 𝔰 (S.N : E) η :=
-    exists_besselU_mul_toBesselH hγ_bes S.isUnit_natCast_N
+    exists_besselU_mul_toBesselH hγ_bes
   -- `h_c⁻¹ γ h_d` splits into a part in `besselU` and a part in `besselH`. The second part lies in
   -- `K(M)` too, and relates the representatives of `c` and `d` modulo `S.sourceLevel`.
   have h_split : S.translateByClassReps c d (u * toBesselH 𝔰 (S.N : E) η) =

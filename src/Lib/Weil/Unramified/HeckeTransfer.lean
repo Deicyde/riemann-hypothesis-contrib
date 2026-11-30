@@ -67,6 +67,11 @@ noncomputable def New.AutChar.frobValue {E : Type} [Field E] [CMType E] [WeilDat
     (n : Type*) [Fintype n] (w : FinPlace E) : ℂ :=
   (a.spaceChar (Fintype.card n)).atUniformizer w * √w.q ^ Fintype.card n
 
+/-- The Frobenius value is nonzero at every finite place. -/
+@[simp] lemma New.AutChar.frobValue_ne_zero {E : Type} [Field E] [CMType E] [WeilData E]
+    (a : AutChar E) (n : Type*) [Fintype n] (w : FinPlace E) : a.frobValue n w ≠ 0 := by
+  simp [frobValue, HeckeChar.atUniformizer, w.ne_bot]
+
 /-!
 ## Transfer of Hecke polynomials through the Weil representation
 
@@ -155,7 +160,7 @@ lemma CharUnramifiedAt.det_maxCompactAt_eq_one (ha : CharUnramifiedAt a.baseChan
     a.val (detFin s g) = 1 := by
   obtain ⟨hg_Kf, hg_supp⟩ : g ∈ stdLevel E n ∧ g ∈ Gf.supportedOn n {w} := Subgroup.mem_inf.mp hg
   ext
-  rw [detFin_of_mem_supportedOn, detOn_eq_prod, prod_singleton,
+  rw [detFin_of_mem_supportedOn, detOn_singleton,
     ← AutChar.baseChange_apply_coe_toFun,
     ha.apply_locFullIdele]
   · -- The determinant of `g` at `w` is a unit, as `g` lies in `stdLevel`.
@@ -257,7 +262,7 @@ lemma pairWeil_ofSplitPlace (a b : AutChar E) (hw : w.IsSplit) (hf : (S.hom T).p
   -- Write `f` as `schrodingerOp {w} Ψ f` with `Ψ` the indicator of the matrices integral at `w`;
   -- `pairWeil_schrodingerOp_of_mem_supportedOn` moves `Ψ` with local determinant scalars.
   nth_rw 1 [← hf]
-  simp (disch := simp [hw]) only [← schrodingerOp_boxIndicator, ← coe_singleton, detOn_eq_prod,
+  simp (disch := simp [hw]) only [← schrodingerOp_boxIndicator, detOn_singleton,
     pairWeil_schrodingerOp_of_mem_supportedOn, smul_schrodingerOp]
   congr 2 with x
   simp only [← h_integral]
@@ -423,9 +428,8 @@ lemma heckePolyOp_pairWeilTarget (hk : card m = card n + k)
         qPochhammer X w.q k * qPochhammer (w.q ^ k * X) w.q (card n - x.rank) := by
     rw [hk, add_comm (card n), Nat.add_sub_assoc x.rank_le_card_width, TauCeti.qPochhammer_add,
       mul_comm X]
-  have hα_ne : a.frobValue n w ≠ 0 := by simp [frobValue, atUniformizer, w.ne_bot]
-  have hβ_ne : b.frobValue m w ≠ 0 := by simp [frobValue, atUniformizer, w.ne_bot]
-  rw [hT, hS, div_mul_cancel₀ X hα_ne, div_mul_cancel₀ (w.q ^ k * X) hβ_ne, smul_schrodingerOp]
+  rw [hT, hS, div_mul_cancel₀ X (a.frobValue_ne_zero n w),
+    div_mul_cancel₀ (w.q ^ k * X) (b.frobValue_ne_zero m w), smul_schrodingerOp]
   congr! 2
   ext x
   simp only [residueDatum, h_split, Pi.smul_apply, smul_eq_mul, mul_ite, mul_zero]
@@ -463,8 +467,8 @@ lemma hecke_transfer_of_equivariant (hk : card m = card n + k)
   have hS (Y : ℂ) :
       heckePolyOp π hw.star Y (Λ f) = Λ (heckePolyOp (pairWeilSource S T a b) hw.star Y f) := by
     simp only [heckePolyOp_eq_sum hw π_sph, heckePolyOp_eq_sum hw source_sph, hπ, map_sum, map_smul]
-  have hα_ne : a.frobValue n w ≠ 0 := by simp [frobValue, atUniformizer, w.ne_bot]
-  rw [hT, hS, ← map_smul, div_mul_eq_mul_div, mul_assoc, ← h_vacuum, mul_div_cancel_left₀ X hα_ne]
+  rw [hT, hS, ← map_smul, div_mul_eq_mul_div, mul_assoc, ← h_vacuum,
+    mul_div_cancel_left₀ X (a.frobValue_ne_zero n w)]
 
 /-- Hecke transfer through a pairing. Let w be split of norm q, S of rank n, T of rank m = n + k, a,
 b unramified at w, and f a vacuum at w. Let B be bilinear on M × W, where M is a space of data that
@@ -653,7 +657,7 @@ lemma SiegelWeil.hasHeckePolynomial_of_apply_eq_smul_det (hw : w.IsSplit) {s : n
         c ^ Module.finrank (ResField w) U := by
     -- The determinant of the representative has order `dim U` at `w`.
     obtain ⟨-, -, h_det⟩ := basicCosetRep_mem_basicDoubleCoset U
-    rw [detFin_of_mem_supportedOn, detOn_eq_prod, prod_singleton,
+    rw [detFin_of_mem_supportedOn, detOn_singleton,
       ← AutChar.baseChange_apply_coe_toFun,
       hρ.apply_locFullIdele]
     · simp [h_det, c]
