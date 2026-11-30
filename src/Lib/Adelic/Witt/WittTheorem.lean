@@ -466,6 +466,19 @@ lemma witt_Ô_of_orthonormal [HasPrimitiveRoot5040 E] {X Y : Matrix n k (𝔸f E
     ⟨h_int, Zᴴ, fun i j ↦ star_mem_Ô (h_int j i), h_gram⟩
   exact witt_Ô (h_prim hX_int hX_gram) (h_prim hY_int hY_gram) (hX_gram.trans hY_gram.symm)
 
+/-- Integral columns of a finite adelic unitary matrix extend to an integral unitary matrix. -/
+lemma exists_stdLevel_eq_columns [HasPrimitiveRoot5040 E] (g : Gf E n) (f : k ↪ n)
+    (h : ∀ i j, g.val.val i (f j) ∈ Ô E) :
+    ∃ d ∈ stdLevel E n, ∀ i j, d.val.val i (f j) = g.val.val i (f j) := by
+  let X := inclMatrix (𝔸f E) f
+  have hX : Xᴴ * (1 : Matrix n n (𝔸f E)) * X = 1 := by
+    simp [X, inclMatrix, Matrix.mul_apply, ← Matrix.ext_iff, Matrix.one_apply]
+  have h_int : IsIntMatrix (Ô E) (g.val.val * X) := by
+    simpa [X, IsIntMatrix, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using h
+  simpa [X, ← Matrix.ext_iff, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using
+    witt_Ô_of_orthonormal hX ((U.gram_invariant g X X).trans hX)
+      (by simp [X, IsIntMatrix, inclMatrix, ite_mem, Matrix.one_apply]) h_int
+
 end New
 
 end WittAdelic
@@ -490,10 +503,12 @@ variable {A : Type*} [CommRing A] {𝔰 : Shape}
 variable {T : 𝔰.Form A} [StarRing A]
 variable {x x' γ : T.G}
 
+/-- `𝔰.besselFrame` sends `castSucc a` to `inl a`. -/
 @[simp]
 lemma besselFrame_castSucc (a : Fin 𝔰.ϱ) : 𝔰.besselFrame (castSucc a) = inl a := by
   simp [besselFrame]
 
+/-- `𝔰.besselFrame` sends `𝔰.top` to `𝔰.z`. -/
 @[simp]
 lemma besselFrame_top : 𝔰.besselFrame 𝔰.top = 𝔰.z := by simp [besselFrame]
 
@@ -502,6 +517,7 @@ grading of the basis indices for which `New.Shape.Form.besselU` is block unitria
 lemma level_besselFrame (a : Fin (𝔰.ϱ + 1)) : level (𝔰.besselFrame a) = a := by
   induction a using lastCases <;> simp [level]
 
+/-- `𝔰.besselFrame` is injective. -/
 lemma besselFrame_injective : 𝔰.besselFrame.Injective := by simp [Injective, forall_fin_succ']
 
 /-- For the grading `level` of the basis indices, for which `besselU` is block unitriangular, the

@@ -122,19 +122,13 @@ lemma map_subst_linearSeries_copy {p : ℕ} [Fact p.Prime] [PadicPlace p] {X : T
         (linearSeries fun x : X × Unit ↦ (ιₚ (μ x.1) : ℂ_[p]))) := by
   have h_lhs : (linearSeries fun y : X × Fin k × Unit ↦ if y.2 = (b, ()) then μ y.1 else 0) =
       ∑ x : X, μ x • MvPowerSeries.X (x, b, ()) := by
-    rw [linearSeries, sum_prod_type]
-    refine sum_congr rfl fun x _ ↦ ?_
-    rw [sum_prod_type_right, Fintype.sum_unique, PUnit.default_eq_unit]
-    simp only [Prod.mk.injEq, and_true, ite_smul, zero_smul, Fintype.sum_ite_eq']
+    simp only [linearSeries, ite_smul, zero_smul, sum_prod_type, Finset.sum_ite_eq', mem_univ,
+      ↓reduceIte]
   have h_form : (linearSeries fun y : X × Fin k × Unit ↦ if y.2 = (b, ()) then μ y.1 else 0).map
       ιₚ = rename (copyEmbedding b) (linearSeries fun x : X × Unit ↦ (ιₚ (μ x.1) : ℂ_[p])) := by
-    let fMap := MvPowerSeries.map (σ := X × Fin k × Unit) ιₚ
-    let gMap := rename (R := ℂ_[p]) (copyEmbedding (X := X) b)
-    rw [h_lhs, map_sum fMap, linearSeries,
-      map_sum gMap, sum_prod_type]
-    refine sum_congr rfl fun x _ ↦ ?_
-    rw [Fintype.sum_unique, PUnit.default_eq_unit, smul_eq_C_mul, smul_eq_C_mul,
-      RingHom.map_mul fMap, map_C, map_X, map_mul, rename_C, rename_X, copyEmbedding_apply]
+    rw [h_lhs]
+    simp only [smul_eq_C_mul, map_sum, map_mul, map_C, map_X, linearSeries, sum_prod_type,
+      univ_unique, PUnit.default_eq_unit, sum_singleton, rename_C, rename_X, copyEmbedding_apply]
   -- Both sides are the series of `f` substituted into the linear form in the copy `b`.
   rw [PowerSeries.map_subst (.of_constantCoeff_zero (constantCoeff_linearSeries _)), h_form]
   simp only [rename_eq_subst, PowerSeries.subst]
@@ -182,17 +176,8 @@ equals `taylorAtZero P.cmCurve.translatedY ^ e * taylorAtZero P.cmCurve.θ ^ c`.
 private lemma taylorAtZero_monomialSection_eq {P : Parameters} {c e : ℕ} (hce : e * 3 ≤ c) :
     taylorAtZero (P.cmCurve.monomialSection (c - e * 3, 0, e)) =
       taylorAtZero P.cmCurve.translatedY ^ e * taylorAtZero P.cmCurve.θ ^ c := by
-  have hθ : AnalyticAt ℂ P.cmCurve.θ 0 := P.cmCurve.differentiable_theta.analyticAt 0
-  have h_eq : ∀ z : ℂ, z + P.cmCurve.t ∉ P.cmCurve.Λ →
-      P.cmCurve.monomialSection (c - e * 3, 0, e) z =
-        P.cmCurve.θ z ^ c * P.cmCurve.translatedY z ^ e := by
-    intro z hz
-    rw [P.cmCurve.monomialSection_eq (c - e * 3, 0, e) z hz]
-    dsimp only [monomialDeg]
-    rw [zero_mul, add_zero, Nat.sub_add_cancel hce, pow_zero, one_mul]
-  rw [P.cmCurve.taylorAtZero_congr h_eq,
-    taylorAtZero_mul (hθ.fun_pow _) (P.cmCurve.analyticAt_translatedY_zero.fun_pow _),
-    taylorAtZero_pow hθ, taylorAtZero_pow P.cmCurve.analyticAt_translatedY_zero, mul_comm]
+  rw [P.cmCurve.taylorAtZero_monomialSection_eq]
+  simp [monomialDeg, Nat.sub_add_cancel hce, mul_comm]
 
 /-- For a resolution product `F` on `D.twelveSpace` at scale `P.cmPeriod / conj ↑D.piMBar`,
 evaluating `D.twelveTaylor F` cancels the scaling factors to `P.periodFactor D.towerExp` and
@@ -284,14 +269,10 @@ lemma exists_integral_isThetaFunction_twelveTaylor_eq {P : Parameters} {p : ℕ}
   -- `y ^ e θ ^ c = (y θ ^ 3) ^ e θ ^ (c - 3 e)` is a monomial section of degree `c`.
   let monomialDegrees (x : J × Fin 12 × Unit) : ℕ × ℕ × ℕ :=
     (c x.1 - e x.2.1 x.1 * 3, 0, e x.2.1 x.1)
-  have h_area : P.cmCurve.area = ‖(P.cmPeriod : ℂ)‖ ^ 2 / D.M * D.M * √P.d / 2 := by
-    rw [area_eq_of_eq_scaledIdeal latticeModule_cmCurve,
-      div_mul_cancel₀ _ (Nat.cast_ne_zero.2 (NeZero.ne D.M))]
-    dsimp only
-    rw [Units.val_one, map_one, Rat.cast_one, mul_one]
   obtain ⟨F, hF, hF_int, h_periods⟩ := exists_isResolutionProduct_of_isTightFrame D.twelveSpace
     D.piMBar (NeZero.ne D.M) D.piMBar_mul_conj hw monomialDegrees
-    (fun x ↦ Nat.sub_add_cancel (he x.2.1 x.1)) cmPeriod_mem_cmCurve_lattice h_area
+    (fun x ↦ Nat.sub_add_cancel (he x.2.1 x.1)) cmPeriod_mem_cmCurve_lattice
+    (by rw [P.cmCurve_area, div_mul_cancel₀ _ (Nat.cast_ne_zero.2 (NeZero.ne D.M))])
   refine ⟨F, ?_, hF_int p, h_periods⟩
   rw [D.twelveTaylor_eq_prod_of_isResolutionProduct hF]
   exact D.map_prod_subst_monomialSection_eq he
