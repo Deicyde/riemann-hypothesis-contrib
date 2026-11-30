@@ -91,6 +91,12 @@ frame `𝔰.besselFrame`. -/
 def orbitPoint (b : Fin (𝔰.ϱ + 1)) (g : T.G) : 𝔰.BesselIndex → A :=
   g⁻¹.val.val *ᵥ Pi.single (𝔰.besselFrame b) 1
 
+/-- Right multiplication by `h` acts on the orbit point by the inverse of `h`. -/
+lemma orbitPoint_mul (b : Fin (𝔰.ϱ + 1)) (g h : T.G) :
+    orbitPoint b (g * h) = h⁻¹.val.val *ᵥ orbitPoint b g := by
+  rw [orbitPoint, orbitPoint, mulVec_mulVec, _root_.mul_inv_rev]
+  rfl
+
 /-- Floor against level: an index is either in a hyperbolic pair (floor below `ϱ`, and level equal
 to the floor or to `2ϱ` minus it) or in the middle block (level `ϱ`, floor `ϱ` or `ϱ + 1`). -/
 @[grind .]
@@ -106,9 +112,11 @@ lemma floorOf_level_cases (i : 𝔰.BesselIndex) :
       and_false, Std.le_refl, le_add_iff_nonneg_right, zero_le, and_self, or_true]
   · simp only [floorOf, level, elim_inr, Fin.is_lt, and_true]; lia
 
+/-- The involution `oppositeIndex` applied twice is the identity. -/
 lemma oppositeIndex_oppositeIndex (i : 𝔰.BesselIndex) : oppositeIndex (oppositeIndex i) = i := by
   obtain a | m | a := i <;> rfl
 
+/-- An index and its opposite lie on the same floor. -/
 lemma floorOf_oppositeIndex (i : 𝔰.BesselIndex) : floorOf (oppositeIndex i) = floorOf i := by
   obtain a | m | a := i <;> simp only [oppositeIndex, floorOf]
 
@@ -362,18 +370,10 @@ lemma inv_mul_mem_of_orbitPoint_eq (hσ : σ ∈ floorGroup b) (hτ : τ ∈ flo
     (h_orbit : orbitPoint b σ⁻¹ = orbitPoint b τ⁻¹) :
     σ⁻¹ * τ ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b := by
   have h_mem : σ⁻¹ * τ ∈ floorGroup b := mul_mem (inv_mem hσ) hτ
-  have h_image : τ.val.val *ᵥ Pi.single (𝔰.besselFrame b) 1 =
-      σ.val.val *ᵥ Pi.single (𝔰.besselFrame b) 1 := by
-    simpa only [mulVec_single, MulOpposite.op_one, one_smul, orbitPoint, inv_inv] using
-      h_orbit.symm
-  refine mem_inf.2 ⟨(mem_partialUnitriangularGroup_succ_iff h_mem).2 (orbitPoint_eq_iff.2 ?_),
-    h_mem⟩
-  calc (σ⁻¹ * τ).val.val *ᵥ Pi.single (𝔰.besselFrame b) 1
-      = σ⁻¹.val.val *ᵥ τ.val.val *ᵥ Pi.single (𝔰.besselFrame b) 1 := (mulVec_mulVec _ _ _).symm
-    _ = σ⁻¹.val.val *ᵥ σ.val.val *ᵥ Pi.single (𝔰.besselFrame b) 1 := by rw [h_image]
-    _ = Pi.single (𝔰.besselFrame b) 1 := by
-        simp only [InvMemClass.coe_inv, coe_units_inv, mulVec_mulVec, isUnits_det_units,
-          nonsing_inv_mul, one_mulVec]
+  refine mem_inf.2 ⟨(mem_partialUnitriangularGroup_succ_iff h_mem).2 ?_, h_mem⟩
+  rw [orbitPoint_mul, h_orbit, ← orbitPoint_mul, inv_mul_cancel]
+  ext i
+  simp [orbitPoint, Matrix.one_apply, Pi.single_apply]
 
 /-- The unitriangular group `𝖴 = besselU` lies in every `Q_l = partialUnitriangularGroup l`. -/
 @[simp] lemma _root_.New.mem_partialUnitriangularGroup_of_mem_besselU (hg : g ∈ besselU) :
@@ -423,6 +423,7 @@ lemma floorGroup_anti : Antitone T.floorGroup := by
   rw [mem_floorGroup] at hg ⊢
   exact fun i j hj ↦ hg i j (hj.trans_le hab)
 
+/-- The fixer `H_0` is the whole group. -/
 @[simp]
 lemma floorGroup_zero : T.floorGroup 0 = ⊤ :=
   eq_top_iff.2 fun _ _ ↦ mem_floorGroup.2 fun _ _ h ↦ absurd h (Nat.not_lt_zero _)
@@ -795,16 +796,16 @@ lemma weylElem_succ : (weylElem (l + 1) p : T.G) = floorWeyl l (p l).val * weylE
         Units.val_mul, Matrix.mul_apply, hk, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
         Finset.mem_univ]
 
+/-- A Weyl element depends only on the parameters of the pairs it exchanges. -/
+lemma weylElem_eq_of_agree {q : ℕ → Aˣ} (h : ∀ a < l, p a = q a) :
+    (weylElem l p : T.G) = weylElem l q := by
+  ext i k
+  by_cases hk : floorOf k < l <;> simp [weylElem, weylOn, *]
+
 /-- The Weyl element of length `l` does not depend on the parameter `p l`. -/
 @[simp]
-lemma weylElem_update (c : Aˣ) : (weylElem l (Function.update p l c) : T.G) = weylElem l p := by
-  ext i k
-  by_cases hk : floorOf k < l ∧ floorOf k < 𝔰.ϱ
-  · simp only [weylElem, weylOn, Units.isUnit, and_true, ↓inverse_star_unit, Pi.star_apply,
-      isUnit_star, star_star, inverse_invertible, invOf_units, of_apply,
-      Function.update_of_ne hk.left.ne]
-  · simp only [weylElem, weylOn, Units.isUnit, and_true, ↓inverse_star_unit, Pi.star_apply,
-      isUnit_star, star_star, inverse_invertible, invOf_units, of_apply, hk, ↓reduceIte]
+lemma weylElem_update (c : Aˣ) : (weylElem l (Function.update p l c) : T.G) = weylElem l p :=
+  weylElem_eq_of_agree fun _ ha ↦ Function.update_of_ne ha.ne ..
 
 /-- The Weyl element of length `l` commutes with the fixer of the floors below `l`. -/
 lemma commute_weylElem (hs : s ∈ floorGroup l) : Commute (weylElem l p) s :=
@@ -817,10 +818,14 @@ lemma weylElem_star : (weylElem l (star p) : T.G) = (weylElem l p)⁻¹ := by
   ext
   rfl
 
+/-- For `s` in the fixer `H_l` of the floors below `l`, the Weyl element of length `l` can be moved
+past `s` on the left: `w * (s * g) = s * (w * g)`. -/
 lemma weylElem_left_comm (hs : s ∈ floorGroup l) :
     weylElem l p * (s * g) = s * (weylElem l p * g) :=
   (commute_weylElem hs).left_comm g
 
+/-- For `s` in the fixer `H_l` of the floors below `l`, the inverse of the Weyl element of length
+`l` can be moved past `s` on the left. -/
 lemma weylElem_inv_left_comm (hs : s ∈ floorGroup l) :
     (weylElem l p)⁻¹ * (s * g) = s * ((weylElem l p)⁻¹ * g) :=
   (commute_weylElem hs).inv_left.left_comm g
@@ -1047,6 +1052,8 @@ lemma frameImage_mul_of_mem_agreeWithOneOn {g : GL 𝔰.BesselIndex R}
 lemma frameMatrix_mul_besselH (s : T.G) (hh : h ∈ besselH) : frameMatrix (s * h) = frameMatrix s :=
   funext fun i ↦ congrFun (frameImage_mul_of_mem_agreeWithOneOn hh s) (𝔰.besselFrame i)
 
+/-- An element of `besselU0`, the elements of `besselU` that fix the frame, fixes the frame vectors
+and so lies in `besselFixer`. -/
 lemma mem_besselFixer_of_mem_besselU0 (hu : u ∈ besselU0) : u ∈ besselFixer :=
   (mem_inf.1 hu).right
 
@@ -1055,6 +1062,8 @@ lemma mem_besselFixer_of_mem_besselH (hh : h ∈ besselH) : h ∈ besselFixer :=
   rintro i _ ⟨b, rfl⟩
   exact mem_floorGroup.1 hh i _ (floorOf_besselFrame.trans_lt b.is_lt)
 
+/-- An index whose floor and level are both below `n` is a frame index: it is `𝔰.besselFrame a` for
+some `a`. -/
 private lemma exists_besselFrame_of_floor_and_level {j : 𝔰.BesselIndex}
     (h_floor : floorOf j < 𝔰.n) (h_level : BesselIndex.level j < 𝔰.n) :
     ∃ a : Fin (𝔰.ϱ + 1), 𝔰.besselFrame a = j :=
