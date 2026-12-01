@@ -72,10 +72,12 @@ for `q ≠ 0` the exponents are taken in the interval `[0, q)`. -/
 def universalChar (g : G) : MvPolynomial σ R :=
   ∏ j : σ, (1 + X j) ^ (h j g).toAdd.val
 
+/-- `aeval x` sends `universalChar g` to `∏ j, (1 + x j) ^ (h j g).toAdd.val`. -/
 lemma aeval_universalChar {A : Type*} [CommRing A] [Algebra R A] (x : σ → A) (g : G) :
     aeval x (universalChar (R := R) h g) = ∏ j : σ, (1 + x j) ^ (h j g).toAdd.val := by
   simp [universalChar]
 
+/-- `eval x` sends `universalChar g` to `∏ j, (1 + x j) ^ (h j g).toAdd.val`. -/
 lemma eval_universalChar (x : σ → R) (g : G) :
     eval x (universalChar h g) = ∏ j : σ, (1 + x j) ^ (h j g).toAdd.val := by
   simp [universalChar]
@@ -146,6 +148,7 @@ section Relations
 variable {Γ 𝒢 n Λ O B : Type} [Fintype 𝒢] [Fintype n] [DecidableEq n] [CommRing Λ] [CommRing O]
   [AddCommGroup B] [Module O B]
 
+/-- `mapRel ev` sends `single g m` to `single g (m.map ev)`. -/
 lemma mapRel_single (ev : Λ →+* O) (g : Γ) (m : Matrix n n Λ) :
     mapRel ev (.single g m) = .single g (m.map ev) := Finsupp.mapRange_single
 
@@ -167,10 +170,11 @@ lemma mapRel_image_cocycleRelations [Mul Γ] (ev : Λ →+* O) (ρ : Γ → Matr
 /-- The linear equations that a set `R` of relations imposes on the functions on `Γ` that factor
 through `π : Γ → 𝒢`. The unknowns are the coordinates of the values on `𝒢`, and there is one
 equation for each relation and each coordinate. -/
-def relationMatrix (π : Γ → 𝒢) (R : Set (Γ →₀ Matrix n n Λ)) : Matrix (R × n) (𝒢 × n) Λ :=
+def relationMatrix {Γ 𝒢 n Λ : Type*} [AddCommMonoid Λ] (π : Γ → 𝒢)
+    (R : Set (Γ →₀ Matrix n n Λ)) : Matrix (R × n) (𝒢 × n) Λ :=
   .of fun (f, i) (c, j) ↦ f.val.mapDomain π c i j
 
-lemma relationMatrix_apply {Γ 𝒢 n Λ : Type} [CommRing Λ] (π : Γ → 𝒢)
+lemma relationMatrix_apply {Γ 𝒢 n Λ : Type*} [AddCommMonoid Λ] (π : Γ → 𝒢)
     (R : Set (Γ →₀ Matrix n n Λ)) (f : R) (i : n) (c : 𝒢 × n) :
     relationMatrix π R (f, i) c = (f : Γ →₀ Matrix n n Λ).mapDomain π c.1 i c.2 := rfl
 

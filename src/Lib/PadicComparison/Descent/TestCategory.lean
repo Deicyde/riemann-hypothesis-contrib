@@ -544,7 +544,7 @@ variable {S M M' L : Type} [CommRing S] [AddCommGroup M] [Module S M] [AddCommGr
   [Module S M'] [AddCommGroup L] [Module S L] (f : M →ₗ[S] M') {m : ℕ}
 
 /-- The element `p♭ = ξ mod p` of `O^♭` is nonzero, since `p` does not divide `ξ` in `A_inf`. -/
-lemma pFlat_ne_zero : pFlat ≠ 0 := not_p_dvd_xi ∘ Witt.p_dvd_iff.mpr
+lemma pFlat_ne_zero : pFlat ≠ 0 := constantCoeff_xi_ne_zero
 
 /-- The element `p♭ = ξ mod p` of `O^♭` is not a unit, since `ξ` is prime in `A_inf` and a Witt
 vector is a unit exactly when its zeroth coefficient is. -/
@@ -571,7 +571,7 @@ lemma IsReductionMod.bijective_rTensor (h_red : IsReductionMod m f) (h_kills : �
 
 /-- Two additive maps out of `M ⊗[S] L`, bundled in any type `F` of additive maps, are equal if
 they agree on pure tensors. -/
-lemma tmul_ext {P F : Type*} [AddCommGroup P] [FunLike F (M ⊗[S] L) P]
+lemma tmul_ext {P F : Type*} [AddMonoid P] [FunLike F (M ⊗[S] L) P]
     [AddMonoidHomClass F (M ⊗[S] L) P] {f g : F}
     (h_tmul : ∀ (m : M) (x : L), f (m ⊗ₜ x) = g (m ⊗ₜ x)) : f = g := by
   refine DFunLike.ext f g fun y ↦ ?_
