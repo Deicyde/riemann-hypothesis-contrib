@@ -698,6 +698,60 @@ lemma sum_range_eq_sum_units_add (a n : ℕ) :
   simp only [F, h_floor, mul_sum, Nat.cast_mul, map_mul]
   exact congrArg _ (sum_congr rfl fun y _ ↦ by ring)
 
+omit [PadicIntegerRing O l] in
+/-- For an odd pair `(e, ψ)` (meaning `ψ (-y) = -((-1) ^ e * ψ y)` for all `y : ZMod N`), the sum
+of `floorDiff a (u / (N lⁿ)) u ^ e ψ(u)` over the units `u` modulo `N lⁿ` reduces modulo `lⁿ` to
+`2 * ∑ u, ⌊a u / (N lⁿ)⌋ u ^ e ψ(u)`, since `floorDiff` is a difference of two integer parts and
+`u ↦ -u` changes the sign of `u ^ e ψ(u)`. -/
+private lemma sum_floorDiff_eq_two_mul_sum_div (h_odd : ∀ y : ZMod N, -((-1) ^ e * ψ y) = ψ (-y))
+    (a n : ℕ) :
+    ((∑ u : (ZMod (N * l ^ n))ˣ, floorDiff a (ofZMod (N * l ^ n) u.val) *
+        (u.val.val ^ e * ψ u.val.val) : O) : QuotSpan (l ^ n : O)) =
+      2 * ((∑ u : (ZMod (N * l ^ n))ˣ,
+        (a * u.val.val / (N * l ^ n) : ℕ) * (u.val.val ^ e * ψ u.val.val) : O) :
+          QuotSpan (l ^ n : O)) := by
+  have h_nil : (l : QuotSpan (l ^ n : O)) ^ n = 0 := mk_singleton_self _
+  have h_char : ringChar (QuotSpan (l ^ n : O)) ∣ N * l ^ n :=
+    ringChar.dvd (by simp [h_nil])
+  simp only [floorDiff, ↓← map_neg, ofZMod_apply, QZ.fracRep_mk, mul_div, mod_eq_of_lt, val_lt,
+    Int.fract_div_natCast_eq_div_natCast_mod]
+  norm_cast
+  simp only [Int.cast_subNatNat, sub_mul, sum_sub_distrib, map_sub, map_sum, map_mul, map_natCast,
+    two_mul]
+  nth_rw 2 [← neg_bijective.sum_comp]
+  simp [← h_odd, ← mul_assoc, ← mul_pow, h_char]
+
+/-- Let `O` be a ring with `PadicIntegerRing O l` for a prime `l`, let `N ≠ 0`, let `e ≠ 0`, let
+`ψ : DirichletCharacter O N` satisfy `ψ (-1) = -(-1) ^ e`, and let `X` satisfy
+`IsStickelbergerBound N e X`. Let `n : ℕ` and let `a ≡ 1 mod N` be prime to `l`. Then there are
+`w, x, y : O` such that `(1 - l ^ e * ψ l) * ((a ^ (e + 1) - 1) * X)` equals
+`2 * w * ∑ u, ⌊a u / (N lⁿ⁺¹)⌋ u ^ e ψ(u)` plus `lⁿ⁺¹ * (x - l ^ (e - 1) * ψ l * y)`, where the
+sum runs over `(ZMod (N * l ^ (n + 1)))ˣ`. -/
+private lemma exists_euler_mul_eq_sum_units_add (h : IsStickelbergerBound N e X)
+    (hψ_odd : ψ (-1) = -(-1) ^ e) (he_ne_zero : e ≠ 0) (n : ℕ) {a : ℕ}
+    (ha : a ≡ 1 [MOD N]) (hla : l.Coprime a) :
+    ∃ w x y : O, ((1 - l ^ e * ψ l) * ((a ^ (e + 1) - 1) * X) : O) =
+      2 * w * (∑ u : (ZMod (N * l ^ (n + 1)))ˣ,
+        (a * u.val.val / (N * l ^ (n + 1)) : ℕ) * (u.val.val ^ e * ψ u.val.val)) +
+        l ^ (n + 1) * (x - l ^ (e - 1) * ψ l * y) := by
+  -- `T m` is the sum of `IsStickelbergerBound` at level `N m`, and `U` is the part of `T lⁿ⁺¹`
+  -- over the units modulo `N lⁿ⁺¹`.
+  let T (m : ℕ) : O := ∑ x ∈ range (N * m), ↑(a * x / (N * m)) * (x ^ e * ψ x)
+  let U : O := ∑ u : (ZMod (N * l ^ (n + 1)))ˣ,
+    ↑(a * u.val.val / (N * l ^ (n + 1))) * (u.val.val ^ e * ψ u.val.val)
+  have h_split : T (l ^ (n + 1)) = U + l ^ e * ψ l * T (l ^ n) := sum_range_eq_sum_units_add a n
+  -- Use `IsStickelbergerBound` at the levels `lⁿ⁺¹` and `lⁿ`. As `e ≠ 0`, the factor `l ^ e` turns
+  -- the congruence modulo `lⁿ` into one modulo `lⁿ⁺¹`.
+  obtain ⟨w, hw⟩ := h.exists_natCast_dvd_sub_mul_sum ha O ψ hψ_odd
+  obtain ⟨x, hx⟩ : (l ^ (n + 1) : O) ∣ (a ^ (e + 1) - 1) * X - 2 * w * T (l ^ (n + 1)) := by
+    simpa only [Nat.cast_pow] using hw (l ^ (n + 1)) (hla.pow_left (n + 1))
+  obtain ⟨y, hy⟩ : (l ^ n : O) ∣ (a ^ (e + 1) - 1) * X - 2 * w * T (l ^ n) := by
+    simpa only [Nat.cast_pow] using hw (l ^ n) (hla.pow_left n)
+  refine ⟨w, x, y, ?_⟩
+  obtain ⟨k, rfl⟩ : ∃ k : ℕ, e = k + 1 := exists_eq_add_one_of_ne_zero he_ne_zero
+  rw [add_tsub_cancel_right]
+  linear_combination hx - l ^ (k + 1) * ψ l * hy + 2 * w * h_split
+
 /-- Let `O` be the integer ring of a finite extension of `ℚ_l` (`PadicIntegerRing O l`), and let `X`
 have the Stickelberger property `IsStickelbergerBound N e X`: for `a ≡ 1 mod N`, for some `w` that
 does not depend on `m`, `(a ^ (e + 1) - 1) X` is congruent modulo every `m` prime to `a` to `2 w`
@@ -725,38 +779,14 @@ lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
     have h_subsingleton : Subsingleton (QuotSpan (l ^ 0 : O)) :=
       subsingleton_of_zero_eq_one (h_nil.symm.trans (pow_zero _))
     exact ⟨0, Subsingleton.elim _ _⟩
-  -- `T m` is the sum of `IsStickelbergerBound` at level `N m`, and `U` is the part of `T lⁿ⁺¹`
-  -- over the units modulo `N lⁿ⁺¹`.
-  let T (m : ℕ) : O := ∑ x ∈ range (N * m), ↑(a * x / (N * m)) * (x ^ e * ψ x)
+  -- `U` is the Stickelberger sum over the units modulo `N lⁿ⁺¹`.
   let U : O := ∑ u : (ZMod (N * l ^ (n + 1)))ˣ,
     ↑(a * u.val.val / (N * l ^ (n + 1))) * (u.val.val ^ e * ψ u.val.val)
-  have h_split : T (l ^ (n + 1)) = U + l ^ e * ψ l * T (l ^ n) := sum_range_eq_sum_units_add a n
-  -- Modulo `lⁿ⁺¹` our sum is `2 U`: `floorDiff` is a difference of two integer parts, and `u ↦ -u`
-  -- changes the sign of `u ^ e * ψ u`.
   have h_twice : ((∑ u : (ZMod (N * l ^ (n + 1)))ˣ, floorDiff a (ofZMod _ u.val) *
-      (u.val.val ^ e * ψ u.val.val) : O) : QuotSpan (l ^ (n + 1) : O)) = 2 * U := by
-    have h_char : ringChar (QuotSpan (l ^ (n + 1) : O)) ∣ N * l ^ (n + 1) :=
-      ringChar.dvd (by simp [h_nil])
-    simp only [floorDiff, ↓← map_neg, ofZMod_apply, QZ.fracRep_mk, mul_div, mod_eq_of_lt, val_lt,
-      Int.fract_div_natCast_eq_div_natCast_mod]
-    norm_cast
-    simp only [Int.cast_subNatNat, sub_mul, sum_sub_distrib, map_sub, map_sum, map_mul, map_natCast,
-      map_pow, two_mul, U]
-    nth_rw 2 [← neg_bijective.sum_comp]
-    simp [← h_odd, ← mul_assoc, ← mul_pow, h_char]
-  -- Use `IsStickelbergerBound` at the levels `lⁿ⁺¹` and `lⁿ`. As `e ≠ 0`, the factor `l ^ e` turns
-  -- the congruence modulo `lⁿ` into one modulo `lⁿ⁺¹`.
+      (u.val.val ^ e * ψ u.val.val) : O) : QuotSpan (l ^ (n + 1) : O)) = 2 * U :=
+    sum_floorDiff_eq_two_mul_sum_div h_odd a (n + 1)
   have hψ_odd : ψ (-1) = -(-1) ^ e := by simp [← h_odd]
-  obtain ⟨w, hw⟩ := h.exists_natCast_dvd_sub_mul_sum ha O ψ hψ_odd
-  obtain ⟨x, hx⟩ : (l ^ (n + 1) : O) ∣ (a ^ (e + 1) - 1) * X - 2 * w * T (l ^ (n + 1)) := by
-    simpa only [Nat.cast_pow] using hw (l ^ (n + 1)) (hla.pow_left (n + 1))
-  obtain ⟨y, hy⟩ : (l ^ n : O) ∣ (a ^ (e + 1) - 1) * X - 2 * w * T (l ^ n) := by
-    simpa only [Nat.cast_pow] using hw (l ^ n) (hla.pow_left n)
-  have h_euler : ((1 - l ^ e * ψ l) * ((a ^ (e + 1) - 1) * X) : O) =
-      2 * w * U + l ^ (n + 1) * (x - l ^ (e - 1) * ψ l * y) := by
-    obtain ⟨e, rfl⟩ : ∃ k : ℕ, e = k + 1 := exists_eq_add_one_of_ne_zero he_ne_zero
-    rw [add_tsub_cancel_right]
-    linear_combination hx - l ^ (e + 1) * ψ l * hy + 2 * w * h_split
+  obtain ⟨w, x, y, h_euler⟩ := exists_euler_mul_eq_sum_units_add h hψ_odd he_ne_zero n ha hla
   -- The Euler factor is a unit modulo `lⁿ⁺¹`, because `l ^ e * ψ l` is nilpotent there.
   obtain ⟨G, hG⟩ : (1 - l ^ e * ψ l : QuotSpan (l ^ (n + 1) : O)) ∣ 1 :=
     (IsNilpotent.isUnit_one_sub

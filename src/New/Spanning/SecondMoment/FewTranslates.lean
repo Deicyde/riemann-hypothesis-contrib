@@ -122,37 +122,6 @@ lemma hilbertSchmidtNorm_le_of_norm_le {A : S →ₗ[ℂ] T} {B : S →ₗ[ℂ] 
 /-- The orthogonal projection onto a subspace, as the linear map under `starProjection`. -/
 noncomputable def orthoProj (U : Submodule ℂ S) : S →ₗ[ℂ] S := U.starProjection
 
-/-- The orthogonal projection onto a subspace is self-adjoint. -/
-lemma adjoint_orthoProj (U : Submodule ℂ S) : (orthoProj U).adjoint = orthoProj U :=
-  U.starProjection_isSymmetric.adjoint_eq
-
-/-- The orthogonal projection onto a subspace is idempotent. -/
-lemma orthoProj_comp_self (U : Submodule ℂ S) : orthoProj U ∘ₗ orthoProj U = orthoProj U :=
-  LinearMap.ext fun x ↦ Submodule.starProjection_eq_self_iff.2 (U.starProjection_apply_mem x)
-
-/-- The squared Hilbert–Schmidt norm of the orthogonal projection onto `U` is `dim U`. -/
-lemma hilbertSchmidtNorm_orthoProj_sq (U : Submodule ℂ S) :
-    hilbertSchmidtNorm (orthoProj U) ^ 2 = finrank ℂ U := by
-  rw [hilbertSchmidtNorm_sq_eq_sq_frobenius]
-  exact sq_frobenius_starProjection U
-
-/-- Composing a linear map `A` with the orthogonal projection onto a subspace `U` does not
-increase its Hilbert–Schmidt norm. -/
-lemma hilbertSchmidtNorm_comp_orthoProj_le (A : S →ₗ[ℂ] T) (U : Submodule ℂ S) :
-    hilbertSchmidtNorm (A ∘ₗ orthoProj U) ≤ hilbertSchmidtNorm A := by
-  rw [← hilbertSchmidtNorm_adjoint (A ∘ₗ orthoProj U), ← hilbertSchmidtNorm_adjoint A, adjoint_comp,
-    adjoint_orthoProj]
-  exact hilbertSchmidtNorm_le_of_norm_le fun x ↦ U.norm_starProjection_apply_le (A.adjoint x)
-
-/-- The squared Hilbert–Schmidt norm of `pr_W A` is the real part of the inner product of
-`pr_W` with `A A*`, where `hilbertSchmidtVector` carries the Hilbert–Schmidt inner product of
-maps. -/
-lemma hilbertSchmidtNorm_orthoProj_comp_sq (W : Submodule ℂ T) (A : S →ₗ[ℂ] T) :
-    hilbertSchmidtNorm (orthoProj W ∘ₗ A) ^ 2 = re ⟪hilbertSchmidtVector (orthoProj W),
-      hilbertSchmidtVector (A ∘ₗ A.adjoint)⟫_ℂ := by
-  rw [hilbertSchmidtNorm_sq_eq_sq_frobenius, inner_hilbertSchmidtVector]
-  exact congrArg Complex.re (sq_frobenius_starProjection_comp W A)
-
 /-- `A` is almost an isometry from below in mean square, with the error `ε`: on every subspace `U`
 its squared Hilbert–Schmidt norm `‖A pr_U‖²` is at least `dim U - ε dim S`. -/
 def IsNearIsometry (A : S →ₗ[ℂ] T) (ε : ℝ) : Prop :=
@@ -184,12 +153,11 @@ lemma IsNearIsometry.mono {A : S →ₗ[ℂ] T} {ε ε' : ℝ} (hA : IsNearIsome
 an error `ε` below `1`, and the source `S` is not zero, then the range of `pr₀` is not zero. -/
 lemma IsNearIsometry.finrank_range_pos [Nontrivial S] {pr₀ : T →ₗ[ℂ] T} {B : S →ₗ[ℂ] T} {ε : ℝ}
     (h_isom : IsNearIsometry (pr₀ ∘ₗ B) ε) (hε : ε < 1) : 0 < finrank ℂ (range pr₀) := by
-  -- Otherwise `pr₀ = 0`, and the hypothesis for the whole of `S` reads `(1 - ε) dim S ≤ 0`.
+  -- Otherwise `pr₀ = 0`, so the composite vanishes, contradicting near-isometry for `ε < 1`.
+  have h_ne := ((isNearIsometry_iff_frobenius _ _).1 h_isom).ne_zero hε
   refine Nat.pos_of_ne_zero fun h_zero ↦ ?_
   obtain rfl : pr₀ = 0 := range_eq_bot.1 (Submodule.finrank_eq_zero.1 h_zero)
-  have h_top : finrank ℂ S - ε * finrank ℂ S ≤ 0 := by simpa [hilbertSchmidtNorm] using h_isom ⊤
-  have h_pos : (0 : ℝ) < finrank ℂ S := by exact_mod_cast finrank_pos
-  nlinarith
+  exact h_ne (by simp)
 
 /-- For an orthogonal projection `p` and any `q`: in squared Hilbert–Schmidt norm, the part
 `(1 - p q) A` that `p q` misses is at most the sum of the parts that `p` and `q` miss. -/
