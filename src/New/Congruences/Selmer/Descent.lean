@@ -222,24 +222,26 @@ lemma exists_unit_residue_notMem {O : Type} [CommRing O] [IsLocalRing O]
     ∃ s : Oˣ, residue O s ∉ bad := by
   classical
   have : Finite (ResidueField O) := Nat.finite_of_card_ne_zero (by lia)
-  have := Fintype.ofFinite (ResidueField O)
+  let := Fintype.ofFinite (ResidueField O)
   obtain ⟨r, -, hr⟩ := exists_mem_notMem_of_card_lt_card (t := (univ : Finset (ResidueField O)))
     ((card_insert_le 0 bad).trans_lt (by simpa using h_room))
   obtain ⟨s, rfl⟩ := residue_surjective r
   obtain ⟨hs_unit, hs_bad⟩ : IsUnit s ∧ residue O s ∉ bad := by simpa using hr
   exact ⟨hs_unit.unit, hs_bad⟩
 
-/-- Strict monotonicity of finite sums in `ℕ∞`: if `f ≤ g` on `s`, the terms of `g` are finite and
-`f b < g b` for some `b ∈ s`, then the sum of `f` is smaller than the sum of `g`. -/
-lemma sum_lt_sum_of_ne_top {α : Type} {s : Finset α} {f g : α → ℕ∞} (h_le : ∀ a ∈ s, f a ≤ g a)
-    (h_fin : ∀ a ∈ s, g a ≠ ⊤) {b : α} (hb : b ∈ s) (h_lt : f b < g b) :
+/-- Strict monotonicity of finite sums in `WithTop β`: if `f ≤ g` on `s`, the terms of `g` are not
+`⊤`, and `f b < g b` for some `b ∈ s`, then the sum of `f` is smaller than the sum of `g`. -/
+lemma sum_lt_sum_of_ne_top {α β : Type*} [AddCommMonoid β] [PartialOrder β]
+    [IsOrderedCancelAddMonoid β] {s : Finset α} {f g : α → WithTop β}
+    (h_le : ∀ a ∈ s, f a ≤ g a) (h_fin : ∀ a ∈ s, g a ≠ ⊤) {b : α} (hb : b ∈ s)
+    (h_lt : f b < g b) :
     ∑ a ∈ s, f a < ∑ a ∈ s, g a := by
   classical
   have h_rest : ∑ a ∈ s.erase b, f a ≤ ∑ a ∈ s.erase b, g a :=
     sum_le_sum fun a ha ↦ h_le a (mem_of_mem_erase ha)
   rw [← add_sum_erase s f hb, ← add_sum_erase s g hb]
   refine WithTop.add_lt_add_of_lt_of_le (ne_top_of_le_ne_top ?_ h_rest) h_lt h_rest
-  exact ENat.sum_ne_top.2 fun a ha ↦ h_fin a (mem_of_mem_erase ha)
+  exact WithTop.sum_ne_top.2 fun a ha ↦ h_fin a (mem_of_mem_erase ha)
 
 variable {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E]
   {S₀ : Finset (FinPlace E)} {g₀ : Gal(Ω/E)}
@@ -570,10 +572,9 @@ lemma exists_slope_totalTiedLength_lt [Fintype ι] [DecidableEq ι] {ϖ : O} {e 
   have h_lt : length O ((T i).tiedSelmer (insert P J) (insert P J) (x' u) i (ϖ ^ k)) <
       length O ((T i).tiedSelmer J J x i (ϖ ^ k)) := by
     refine (h_row k hk).trans_lt ?_
-    rw [← relLength_add_length_inf ((T i).tiedSelmer J J x i (ϖ ^ k))
-      ((T i).frobInTameImage J x i (ϖ ^ k) P l)]
-    exact ENat.lt_add_left (ne_top_of_le_ne_top (h_fin i k hk) (length_mono inf_le_left))
-      (pos_iff_ne_zero.2 (mt relLength_eq_zero.1 h_fail))
+    have := (T i).finite_tiedSelmer (h_dvd k hk) J J x i
+    rw [← (Submodule.submoduleOfEquivInf _ _).length_eq]
+    exact Submodule.length_lt (mt Submodule.submoduleOf_eq_top.mp h_fail)
   exact ⟨u⁻¹, sum_lt_sum_of_ne_top (fun (j, m) h_mem ↦ h_le j m (mem_product.1 h_mem).2)
     (fun (j, m) h_mem ↦ h_fin j m (mem_product.1 h_mem).2) (mk_mem_product (mem_univ i) hk) h_lt⟩
 
@@ -688,7 +689,7 @@ theorem exists_isTiedPrimes_card_le_and_length_le [Finite ι]
       #J ≤ s ∧
       ∀ i : ι,
         length O ((T i).tiedSelmer J J x i (ℓ ^ M)) ≤ (T i).globalTerm + (T i).placesTerm := by
-  have : Fintype ι := Fintype.ofFinite ι
+  let : Fintype ι := Fintype.ofFinite ι
   obtain ⟨ϖ, hϖ⟩ := exists_irreducible O
   obtain ⟨e, he⟩ : ∃ e : ℕ, Associated ((ℓ : O) ^ M) (ϖ ^ e) :=
     associated_pow_irreducible (NeZero.ne _) hϖ

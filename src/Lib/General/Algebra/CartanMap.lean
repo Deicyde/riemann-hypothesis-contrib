@@ -401,13 +401,13 @@ lemma exists_isShortExact_permModule (A : DiscreteModule R G) {Γ Δ Y : Type} [
   · -- `π` is equivariant: check at the coset of `d`
     simp [π_apply, compHom_smul_def, mul_smul]
 
-/-- A permutation of an abelian group killed by `n` that preserves differences is a translation, so
-its `n`-th power is trivial. -/
-lemma perm_pow_eq_one_of_map_sub {V : Type*} [AddCommGroup V] {n : ℕ}
+/-- A permutation of an additive group killed by `n` that preserves differences is a translation,
+so its `n`-th power is trivial. -/
+lemma perm_pow_eq_one_of_map_sub {V : Type*} [AddGroup V] {n : ℕ}
     (h_killed : ∀ x : V, n • x = 0) {σ : Perm V} (hσ : ∀ x y : V, σ x - σ y = x - y) :
     σ ^ n = 1 := by
-  have h_transl : σ = .addLeft (σ 0) :=
-    Equiv.ext fun x ↦ by simpa [sub_eq_iff_eq_add'] using hσ x 0
+  have h_transl : σ = .addRight (σ 0) :=
+    Equiv.ext fun x ↦ by simpa [sub_eq_iff_eq_add] using hσ x 0
   rw [h_transl]
   simp [h_killed]
 
@@ -619,7 +619,7 @@ lemma IsMultiplicative.eq_one_of_eq_one_on_isHigmanProjective (l : ℕ) [Fact l.
   -- `A` is the module of functions on the point `Δ ⧸ ⊤`
   have h_point : φ A hA = f (Δ ⧸ (⊤ : Subgroup Δ)) := by
     have : Subsingleton (Δ ⧸ (⊤ : Subgroup Δ)) := subsingleton_quotient_top
-    have : Unique (Δ ⧸ (⊤ : Subgroup Δ)) := uniqueOfSubsingleton ⟦1⟧
+    let : Unique (Δ ⧸ (⊤ : Subgroup Δ)) := uniqueOfSubsingleton ⟦1⟧
     exact apply_eq_of_equiv h_mul h_higman (.mk (LinearEquiv.funUnique _ R A).symm fun _ ↦ rfl)
   have h_zero : (0 : V) ∈ MulAction.fixedPoints Δ V := fun g ↦
     Subtype.ext <| funext fun d ↦ (hyperplaneAction_toPerm_apply 0 g 0 d).trans (by simp)

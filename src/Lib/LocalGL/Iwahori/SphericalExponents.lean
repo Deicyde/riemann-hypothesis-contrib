@@ -5,7 +5,6 @@ public import Lib.LocalGL.Iwahori.ParahoricStructure
 import Lib.General.LinearAlgebra.HermiteForm
 import Lib.LocalGL.Iwahori.HeckeDegrees
 import Lib.LocalGL.Iwahori.QuadraticRelation
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # Exponents that survive on spherical vectors, and a Hecke operator on parahoric eigenvectors
@@ -85,7 +84,8 @@ lemma exists_v_entry_eq_one_of_mem_intGL {k : GL (Fin N) F} (hk : k ∈ intGL (F
   have h_term_lt (r : Fin N) : v (k⁻¹ m r * k r m) < 1 := by
     grind [mem_intGL, mul_lt_of_lt_of_le_one, v.mem_integer_iff]
   have h_lt : v (∑ r, k⁻¹ m r * k r m) < 1 := v.map_sum_lt' one_pos fun r _ ↦ h_term_lt r
-  have h_sum : ∑ r, k⁻¹ m r * k r m = 1 := by rw [← Matrix.mul_apply, k.inv_mul, Matrix.one_apply_eq]
+  have h_sum : ∑ r, k⁻¹ m r * k r m = 1 := by
+    rw [← Matrix.mul_apply, k.inv_mul, Matrix.one_apply_eq]
   rw [h_sum, map_one] at h_lt
   exact lt_irrefl 1 h_lt
 
@@ -94,19 +94,20 @@ open scoped Classical in
 non-zero coordinate of `c`. The sum of `a (j(c))` over the `c ∈ 𝓀[F]^N` that are non-zero on `I`
 with `j(c) ≥ m` equals `∑ q^{j+1} (1 − 1/q)^{|I ∪ {j}|} a j` over the `j ≥ m` that bound `I` from
 above. -/
-lemma sum_by_last_nonzero_coord [CompactSpace 𝒪[F]] (a : Fin N → ℂ) (I : Finset (Fin N)) :
-    letI q : ℂ := Nat.card 𝓀[F]
+lemma sum_by_last_nonzero_coord {K : Type*} [Field K] [CharZero K] [CompactSpace 𝒪[F]]
+    (a : Fin N → K) (I : Finset (Fin N)) :
+    letI q : K := Nat.card 𝓀[F]
     ∑ c : Fin N → 𝓀[F] with ∀ s ∈ I, c s ≠ 0, ∑ j ≥ m with c j ≠ 0 ∧ ∀ r > j, c r = 0, a j =
       ∑ j : Fin N with m ≤ j ∧ I ⊆ Iic j,
         q ^ N * ((1 - q⁻¹) ^ #(insert j I) / q ^ #(Ioi j)) * a j := by
   -- Sum first over `j`. The vectors `c` with last non-zero coordinate `j` and non-zero on `I` form
   -- the box `∏ r, allowed j r` if `j` bounds `I`, and there are none otherwise.
-  set q : ℂ := ↑(Nat.card 𝓀[F])
+  set q : K := ↑(Nat.card 𝓀[F])
   let allowed (j r : Fin N) : Finset 𝓀[F] := {a | (r ∈ insert j I → a ≠ 0) ∧ (r ∈ Ioi j → a = 0)}
   refine (sum_comm' (s' := fun j ↦ Fintype.piFinset (allowed j)) (by grind)).trans
     (sum_congr rfl fun j hj ↦ ?_)
   -- a coordinate has `q - 1` values on `insert j I`, one value after `j`, and `q` values elsewhere
-  have card_allowed (r : Fin N) : (#(allowed j r) : ℂ) =
+  have card_allowed (r : Fin N) : (#(allowed j r) : K) =
       q * ((if r ∈ insert j I then 1 - q⁻¹ else 1) / if r ∈ Ioi j then q else 1) := by
     split_ifs with h_insert h_Ioi h_Ioi
     · grind
@@ -292,7 +293,6 @@ lemma exists_compactMean_and_swap_eq_sum [IsSmoothRep ρ.ρ]
     simpa only [Y, map_sum, map_colVector_eq_sum hx hφ] using sum_by_last_nonzero_coord _ I
   refine ⟨Y ∅, Y {m}, mem_levelSpace.mpr fun k ↦ ?_, ?_, fun i hi ↦ ?_⟩
   · -- the group of level `update (min m) m N` lies in `P` and fixes `Y {m}`
-    have hk := k.property
     have hk_mem : k.val ∈ blockParahoric (min m) := by grind
     have h_row (r : Fin N) (hr : r ≠ m) : reduceParahoric m ⟨k.val, hk_mem⟩ m r = 0 := by
       have h_val : v (k.val m r) < 1 := by grind
