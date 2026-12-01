@@ -61,37 +61,11 @@ lemma Place.isDisintegration_map_quadricMeasure {T : Matrix ι ι A}
       fun b : skewAdjoint A ↦ (P.quadricMeasure S b).map (B *ᵥ ·) := by
   have h_plane : planeSumGram S * planeSumGram S = 1 := by
     simp [fromBlocks_multiply, hS_sq, ← one_fin_two]
-  -- Reindex the columns of `B` to get a square matrix `M`. Its Gram matrix has square one.
-  let e : ι ≃ Fin 2 ⊕ κ := equivOfCardEq h_card
-  let M : Matrix ι ι A := B * inclMatrix A e
-  have gram_sq : (Mᴴ * T * M) ^ 2 = 1 := by
-    rw [gram_mul, h_gram, gram_inclMatrix, sq, submatrix_mul_equiv, h_plane, submatrix_one_equiv]
-  have h_unit : IsUnit M.det := by
-    rw [sq, ← mul_assoc] at gram_sq
-    exact isUnit_det_of_left_inverse gram_sq
-  -- Taking determinants, `modulus M.det ^ 4 = 1`; so `B` keeps the volume.
-  have h_mod : P.modulus M.det = 1 := by
-    have h_star : P.modulus (star M.det) = P.modulus M.det := (P.modulus_star_and_neg M.det).left
-    have h_pow : P.modulus M.det ^ 4 = 1 :=
-      calc
-        P.modulus M.det ^ 4 = (P.modulus (star M.det) * P.modulus T.det * P.modulus M.det) ^ 2 := by
-          rw [h_star, hT]
-          ring
-        _ = P.modulus ((Mᴴ * T * M) ^ 2).det := by
-          simp only [det_pow, det_mul, det_conjTranspose, map_pow, map_mul]
-        _ = 1 := by rw [gram_sq, det_one, map_one]
-    exact (ENNReal.pow_right_strictMono four_ne_zero).injective (h_pow.trans (one_pow 4).symm)
-  have h_vol : volume.map (B *ᵥ ·) = volume :=
-    calc
-      volume.map (B *ᵥ ·) = (volume.map (inclMatrix A e *ᵥ ·)).map (B *ᵥ ·) := by
-        rw [(measurePreserving_inclMatrix e).map_eq]
-      _ = volume.map (M *ᵥ ·) := by
-        rw [Measure.map_map (by fun_prop) (by fun_prop)]
-        simp only [M, comp_def, mulVec_mulVec]
-      _ = volume := by rw [P.map_mulVec_volume ι M h_unit, h_mod, inv_one, one_smul]
+  have h_vol : MeasurePreserving (B *ᵥ ·) :=
+    P.measurePreserving_mulVec_of_gram_sq h_card hT (by rw [h_gram, sq, h_plane])
   have h_left : planeSumGram S * (Bᴴ * T) * B = 1 := by
     rw [Matrix.mul_assoc, h_gram, h_plane]
-  rw [← h_vol]
+  rw [← h_vol.map_eq]
   exact (isDisintegration_quadricMeasure hS).map h_gram h_left
 
 omit [DecidableEq ι] in
@@ -196,6 +170,7 @@ lemma exists_star_dotProduct_add_eq {v r : σ → A} (hr : r ∈ intVectors P.in
   refine ⟨star y • star r, fun j ↦ ?_, ?_⟩
   · -- With `x = c c̄ ρ` for an integral `ρ`, the entries of `c⁻¹ e` are `τ̄ δ̄⁻¹ ρ̄ r̄_j`.
     let ρ : A := ((c * star c)⁻¹ : Aˣ).val * x.val
+    have hρ : ρ ∈ P.integers := hx
     have hx_eq : x.val = ((c * star c : Aˣ) : A) * ρ :=
       (Units.mul_inv_cancel_left (c * star c) x.val).symm
     have hy : y = P.element * P.skewUnit⁻¹.val * star c.val * ρ := by
@@ -209,7 +184,7 @@ lemma exists_star_dotProduct_add_eq {v r : σ → A} (hr : r ∈ intVectors P.in
       P.isAdelic.toIsStarStable.star_mem hz
     rw [h_eq]
     exact mul_mem (mul_mem (mul_mem (h_star P.element_mem) (h_star P.skewUnit_inv_mem))
-      (h_star hx)) (h_star (hr j))
+      (h_star hρ)) (h_star (hr j))
   · have h_star : star (star y • star r) = y • r := by
       ext j
       simp
@@ -225,7 +200,7 @@ lemma exists_star_dotProduct_add_eq {v r : σ → A} (hr : r ∈ intVectors P.in
     linear_combination (P.skewUnit⁻¹.val * x.val) * P.element_add_star
 
 omit [DecidableEq ν] in
-/-- Let `c` be the content of the last block `v` of `w'`: `a v` is integral exactly when `c a` is.
+/-- Suppose `a v` is integral exactly when `c a` is, for the last block `v` of `w'`.
 Let `c⁻¹ e` be integral with `star e ⬝ᵥ v + star v ⬝ᵥ e = δ⁻¹ x`. Then moving the first block along
 `e` carries the chart points over the quadric of `b` to those over the quadric of `b + x`, and keeps
 the box of the `y` with `u y` integral. -/
@@ -253,18 +228,16 @@ lemma flatChart_mem_coordinateBox_iff_add (T : Matrix ν ν A) {w' : ν ⊕ σ �
     simp [Fin.forall_fin_two]
   simp only [flatChart, h_value]
   rw [h_mem, h_mem]
-  refine and_congr_right fun _ ↦ ⟨fun h ↦ ⟨?_, h.2⟩, fun h ↦ ⟨?_, h.2⟩⟩
-  all_goals
-    -- As `u v` is integral, so is `c u`, and hence `u e`.
-    have hcu : c.val * u.val ∈ P.integers := (hc u).1 fun j ↦ h.2 (inr j)
-    have hu_e (j : σ) : u.val * e j ∈ P.integers := by
-      have h_eq : u.val * e j = c.val * u.val * (c⁻¹.val * e j) := by
-        linear_combination (-(u.val * e j)) * c.mul_inv
-      rw [h_eq]
-      exact mul_mem hcu (he_int j)
-    intro j
-  · simpa [mul_add] using add_mem (h.1 j) (hu_e j)
-  · simpa [mul_add] using (add_mem_cancel_right (hu_e j)).1 (by simpa [mul_add] using h.1 j)
+  refine and_congr_right fun _ ↦ and_congr_left fun hw' ↦ ?_
+  -- `(hc u).1` takes `hw' (inr j)` on the paired block and gives `c * u ∈ P.integers`.
+  have hcu : c.val * u.val ∈ P.integers := (hc u).1 fun j ↦ hw' (inr j)
+  have hu_e (j : σ) : u.val * e j ∈ P.integers := by
+    have h_eq : u.val * e j = c.val * u.val * (c⁻¹.val * e j) := by
+      linear_combination (-(u.val * e j)) * c.mul_inv
+    rw [h_eq]
+    exact mul_mem hcu (he_int j)
+  exact forall_congr' fun j ↦ by
+    simp [mul_add, add_mem_cancel_right (hu_e j)]
 
 omit [DecidableEq ν] in
 /-- Let `t ∈ A` and let the last block `v` of `w'` have a unit entry. On the chart of the quadrics
@@ -286,7 +259,8 @@ lemma lintegral_flatChart_coordinateBox_le_contentIndex_mul (T : Matrix ν ν A)
   -- The mass of the box in the fibre of the chart over `(t, w₁ ⊕ᵥ w')`, on the quadric of `β`.
   let F (β : skewAdjoint A) (w₁ : σ → A) : ℝ≥0∞ :=
     ∫⁻ a, S.indicator 1 (flatChart (hyperbolicGram σ T) β ((t, w₁ ⊕ᵥ w'), a)) ∂P.skewMeasure
-  -- The content `c` of the last block of `w'`.
+  -- The content construction supplies both the integral row representing `c` and its
+  -- multiplier equivalence `hc` for the paired block of `w'`.
   obtain ⟨c, r, hr, hrv, hc⟩ := exists_content (p := fun j ↦ w' (inr j)) hw'
   have hW_eq : contentIndex i₀ (fun j ↦ w' (inr j)) = (P.modulus c)⁻¹ := by
     have h_set : {a : A | ∀ j : σ, a * w' (inr j) ∈ P.integers} = {a | c.val * a ∈ P.integers} :=
@@ -355,9 +329,7 @@ theorem quadricMeasure_coordinateBox_le {μ : ℕ} (hμ : idealZeta P.integers �
   classical
   obtain ⟨i₀⟩ : Nonempty σ := card_pos_iff.1 (by lia)
   have hH : (hyperbolicGram σ T)ᴴ = hyperbolicGram σ T := by
-    simp [hyperbolicGram, fromBlocks_conjTranspose,
-      conjTranspose_fromCols_eq_fromRows_conjTranspose,
-      conjTranspose_fromRows_eq_fromCols_conjTranspose, hT]
+    rw [conjTranspose_hyperbolicGram, hT]
   set H : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A := hyperbolicGram σ T
   let S : Set (Fin 2 ⊕ σ ⊕ ν ⊕ σ → A) := coordinateBox _ {x : A | u.val * x ∈ P.integers}
   have hS : MeasurableSet S := measurableSet_coordinateBox _ u
@@ -415,6 +387,27 @@ variable {A κ : Type} [SemilocalField A] [StarRing A] [P : IntegralPlace A] [Fi
 lemma card_eq_card_pair_sum (h : 2 ≤ card κ) : card κ = card (Fin 2 ⊕ Fin (card κ - 2)) := by
   rw [card_sum, card_fin, card_fin, Nat.add_sub_cancel' h]
 
+/-- An orthonormal block splits integrally into hyperbolic pairs indexed by `σ` and
+orthonormal vectors indexed by `ν`. -/
+lemma IntegralPlace.exists_integral_hyperbolicBlock (σ ν : Type) [Fintype σ] [DecidableEq σ]
+    [Fintype ν] [DecidableEq ν] :
+    ∃ C : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A,
+      Cᴴ * C = hyperbolicGram σ 1 ∧ IsIntMatrix P.integers C := by
+  obtain ⟨c, hc_mem, hc⟩ := P.isAdelic.exists_norm_neg_one
+  -- For each index in `σ`, replace the orthonormal vectors `x`, `y` by
+  -- `x + c y`, `τ̄ x - τ c y`, where `τ = P.element` has trace one.
+  let C' : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A :=
+    fromBlocks 1 (fromCols 0 (star P.element • 1)) (fromRows 0 (c • 1))
+      (fromBlocks 1 0 0 (-(P.element * c) • 1))
+  have hC' : C'ᴴ * C' = hyperbolicGram σ 1 := by
+    ext (i | i | i) (j | j | j) <;>
+      simp [C', hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+    all_goals obtain rfl | hij := eq_or_ne j i <;> simp_all <;> grind
+  refine ⟨C', hC', ?_⟩
+  rintro (i | i | i) (j | j | j) <;>
+    simp [C', Matrix.one_apply, ite_mem, mul_mem, hc_mem, P.element_mem,
+      IsStarStable.star_mem]
+
 /-- At a finite place, the standard hermitian form has an integral basis that consists of one
 hyperbolic pair, the hyperbolic pairs indexed by `σ`, and orthonormal vectors indexed by `ν`: its
 Gram matrix is `planeSumGram (hyperbolicGram σ 1)`. -/
@@ -422,50 +415,20 @@ lemma IntegralPlace.exists_split_basis {σ ν : Type} [Fintype σ] [DecidableEq 
     [DecidableEq ν] (h : card κ = card (Fin 2 ⊕ σ ⊕ ν ⊕ σ)) :
     ∃ B : Matrix κ (Fin 2 ⊕ σ ⊕ ν ⊕ σ) A,
       Bᴴ * B = planeSumGram (hyperbolicGram σ (1 : Matrix ν ν A)) ∧ IsIntMatrix P.integers B := by
-  -- With `c̄ c = -1` and `τ + τ̄ = 1`, two orthonormal vectors `x`, `y` give the hyperbolic pair
-  -- `x + c y`, `τ̄ x - τ c y`.
-  obtain ⟨c, hc_mem, hc⟩ : ∃ c : A, c ∈ P.integers ∧ star c * c = -1 :=
-    P.isAdelic.exists_norm_neg_one
-  have hτ : P.element + star P.element = 1 := P.element_add_star
-  have hτ_mem : star P.element ∈ P.integers := P.isAdelic.toIsStarStable.star_mem P.element_mem
-  let e : κ ≃ Fin 2 ⊕ σ ⊕ ν ⊕ σ := equivOfCardEq h
-  let C : Matrix (Fin 2) (Fin 2) A := !![1, star P.element; c, -(P.element * c)]
-  have hC : Cᴴ * C = !![0, 1; 1, 0] :=
-    calc
-      Cᴴ * C = !![1 + star c * c, star P.element - P.element * (star c * c);
-          P.element - star P.element * (star c * c),
-            P.element * star P.element + P.element * star P.element * (star c * c)] := by
-        simp [C, ← ext_iff, Matrix.mul_apply, sub_eq_add_neg, mul_comm, mul_left_comm, mul_assoc]
-      _ = !![0, 1; 1, 0] := by simp [hc, hτ, add_comm (star P.element)]
-  -- The same pairs, indexed by `σ`: the first and last blocks of the index set are paired.
-  let C' : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A :=
-    fromBlocks 1 (fromCols 0 (star P.element • 1)) (fromRows 0 (c • 1))
-      (fromBlocks 1 0 0 (-(P.element * c) • 1))
-  have hC' : C'ᴴ * C' = hyperbolicGram σ 1 := by
-    have hc' : c * star c = -1 := by rw [mul_comm, hc]
-    ext (i | i | i) (j | j | j) <;>
-      simp [C', hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
-    all_goals
-      obtain rfl | hij := eq_or_ne j i
-      · first
-          | (simp; done)
-          | (simp; linear_combination hc')
-          | (simp; linear_combination hτ - P.element * hc')
-          | (simp; linear_combination hτ - star P.element * hc')
-          | (simp; linear_combination (P.element * star P.element) * hc')
-      · simp [hij, hij.symm]
-  let D : Matrix (Fin 2 ⊕ σ ⊕ ν ⊕ σ) (Fin 2 ⊕ σ ⊕ ν ⊕ σ) A := fromBlocks C 0 0 C'
-  have hD : Dᴴ * D = planeSumGram (hyperbolicGram σ 1) := by
-    simp [D, fromBlocks_conjTranspose, fromBlocks_multiply, hC, hC']
-  have hD_int : IsIntMatrix P.integers D := by
-    have h_mul : P.element * c ∈ P.integers := mul_mem P.element_mem hc_mem
-    rintro (i | i | i | i) (j | j | j | j) <;> try fin_cases i <;> try fin_cases j
-    all_goals
-      simp [D, C, C', Matrix.one_apply]
-      try split_ifs
-      all_goals simp [hc_mem, hτ_mem, h_mul]
-  refine ⟨D.submatrix e id, ?_, fun i j ↦ hD_int (e i) j⟩
-  rw [conjTranspose_submatrix, submatrix_mul_equiv, hD, submatrix_id_id]
+  -- Give the first hyperbolic pair the extra index `none`.
+  obtain ⟨C, hC, h_int⟩ := P.exists_integral_hyperbolicBlock (Option σ) ν
+  let row : κ ≃ Option σ ⊕ ν ⊕ Option σ := equivOfCardEq (by simp_all +arith)
+  let col : Fin 2 ⊕ σ ⊕ ν ⊕ σ → Option σ ⊕ ν ⊕ Option σ
+    | .inl i => if i = 0 then .inl none else .inr (.inr none)
+    | .inr (.inl i) => .inl (some i)
+    | .inr (.inr (.inl i)) => .inr (.inl i)
+    | .inr (.inr (.inr i)) => .inr (.inr (some i))
+  refine ⟨C.submatrix row col, ?_, fun i j ↦ h_int (row i) (col j)⟩
+  rw [conjTranspose_submatrix, submatrix_mul_equiv, hC]
+  ext (i | i | i | i) (j | j | j | j)
+  all_goals try fin_cases i
+  all_goals try fin_cases j
+  all_goals simp [col, planeSumGram, hyperbolicGram, Matrix.one_apply]
 
 /-- At a finite place, the standard hermitian form of rank at least two has a basis that begins
 with a hyperbolic pair and ends with orthonormal vectors: its Gram matrix is `planeSumGram 1`. -/
@@ -518,12 +481,8 @@ theorem IntegralPlace.exists_kernel_isDisintegration_le {μ r : ℕ}
   let S : Matrix (Fin (μ + 1) ⊕ Fin (r - (2 * μ + 3)) ⊕ Fin (μ + 1))
       (Fin (μ + 1) ⊕ Fin (r - (2 * μ + 3)) ⊕ Fin (μ + 1)) A := hyperbolicGram (Fin (μ + 1)) 1
   have hS : Sᴴ = S := by
-    simp [S, hyperbolicGram, fromBlocks_conjTranspose,
-      conjTranspose_fromCols_eq_fromRows_conjTranspose,
-      conjTranspose_fromRows_eq_fromCols_conjTranspose]
-  have hS_sq : S * S = 1 := by
-    ext (i | i | i) (j | j | j) <;>
-      simp [S, hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+    simp [S, conjTranspose_hyperbolicGram]
+  have hS_sq : S * S = 1 := by simp [S, hyperbolicGram_mul]
   have h_plane : planeSumGram S * planeSumGram S = 1 := by
     simp [fromBlocks_multiply, hS_sq, ← one_fin_two]
   -- The kernel is the image of the measure of the parameters under the flat chart, followed by B.
