@@ -277,24 +277,17 @@ theorem theta_lineTerm_levi (hn : 2 ∣ card n) {u : (𝔸 E)ˣ} (hu : u = 1 ∨
   rw [h_move, ← mul_assoc, h_factor, mul_right_comm]
 
 omit [IsBaseAdapted A] in
-/-- Poisson's formula on the line. Let `E` be a CM field with Weil data, let `A` and `X` split a
-hyperbolic plane off `W'` and `V'`, and let `rk W = card n` be even. Let
-`lineValue ν A X f g β α h k` be the theta kernel of `(W, V)` at `(g, h)` on the line term at `α` of
-`k f`, with characters `ν⁻¹` twisted as in `rankTwist`, in the model `β`. If `lineValue` vanishes at
-`0` for both `β`, then for every idele `a` the sum over `ξ ∈ Eˣ` of the `β = true` value at `ξ a`,
-times `|a|`, equals the sum over `ξ ∈ Eˣ` of the `β = false` value at `ξ ā⁻¹`. -/
-theorem tsum_lineValue_poisson (hn : 2 ∣ card n) {f : 𝒮 (W'.hom V')} {g : G E s} {h : G E t}
-    {k : maxCompact E t'} (h_zero : ∀ β : Bool, lineValue ν A X f g β 0 h k = 0) (a : (𝔸 E)ˣ) :
-    (∑' ξ : Eˣ, lineValue ν A X f g true (toAdele ξ.val * a) h k) * ideleAbs a =
-      ∑' ξ : Eˣ, lineValue ν A X f g false (toAdele ξ.val * poissonVariable E false a) h k := by
+/-- Poisson's formula on the line over all `ξ ∈ E`. Let `E` be a CM field with Weil data, let `A`
+and `X` split a hyperbolic plane off `W'` and `V'`, and let `rk W = card n` be even. For a
+character `ν`, a Schwartz function `f` on `W'.hom V'`, points `g`, `h`, `k` of `U(W)`, `U(V)` and
+the maximal compact subgroup of `U(V')`, and an idele `a`, the sum over `ξ ∈ E` of `lineValue` in
+the `β = true` model at `ξ a`, times `|a|`, equals the sum over `ξ ∈ E` of `lineValue` in the
+`β = false` model at `ξ ā⁻¹`. -/
+private lemma tsum_lineValue_poisson_all (hn : 2 ∣ card n) {f : 𝒮 (W'.hom V')} {g : G E s}
+    {h : G E t} {k : maxCompact E t'} (a : (𝔸 E)ˣ) :
+    (∑' ξ : E, lineValue ν A X f g true (toAdele ξ * a) h k) * ideleAbs a =
+      ∑' ξ : E, lineValue ν A X f g false (toAdele ξ * poissonVariable E false a) h k := by
   let e : ℤ := card r - card n / 2
-  -- The sums over `Eˣ` are sums over `E`.
-  have h_units (β : Bool) :
-      ∑' ξ : Eˣ, lineValue ν A X f g β (toAdele ξ.val * poissonVariable E β a) h k =
-        ∑' ξ : E, lineValue ν A X f g β (toAdele ξ * poissonVariable E β a) h k :=
-    Units.val_injective.tsum_eq
-      (f := fun ξ : E ↦ lineValue ν A X f g β (toAdele ξ * poissonVariable E β a) h k)
-      fun ξ hξ ↦ Ne.isUnit fun hξ_zero ↦ hξ (by simp [hξ_zero, h_zero])
   -- Apply `tsum_lineTerm` to the translate of `f` by the Levi point of `a`.
   have h_poisson :
       ν.baseChange.val a * (∑' ξ : E, lineValue ν A X f g true
@@ -316,10 +309,32 @@ theorem tsum_lineValue_poisson (hn : 2 ∣ card n) {f : 𝒮 (W'.hom V')} {g : G
       _ = _ := by rw [tsum_lineTerm A X false]; exact h_levi false
   have h_ne : (ν.baseChange.val a : ℂ) * (ideleAbs a ^ (e : ℝ) : ℝ) ≠ 0 :=
     mul_ne_zero (Circle.coe_ne_zero _) (ofReal_ne_zero.2 (rpow_pos_of_pos ideleAbs_pos _).ne')
-  rw [← h_units, ← h_units, rpow_add_one ideleAbs_pos.ne', add_zero, ofReal_mul,
-    poissonVariable_true] at h_poisson
+  rw [rpow_add_one ideleAbs_pos.ne', add_zero, ofReal_mul, poissonVariable_true] at h_poisson
   -- Cancel the common factor `ν̃(a) |a| ^ e`.
   exact mul_left_cancel₀ h_ne (by linear_combination h_poisson)
+
+omit [IsBaseAdapted A] in
+/-- Poisson's formula on the line. Let `E` be a CM field with Weil data, let `A` and `X` split a
+hyperbolic plane off `W'` and `V'`, and let `rk W = card n` be even. Let
+`lineValue ν A X f g β α h k` be the theta kernel of `(W, V)` at `(g, h)` on the line term at `α` of
+`k f`, with characters `ν⁻¹` twisted as in `rankTwist`, in the model `β`. If `lineValue` vanishes at
+`0` for both `β`, then for every idele `a` the sum over `ξ ∈ Eˣ` of the `β = true` value at `ξ a`,
+times `|a|`, equals the sum over `ξ ∈ Eˣ` of the `β = false` value at `ξ ā⁻¹`. -/
+theorem tsum_lineValue_poisson (hn : 2 ∣ card n) {f : 𝒮 (W'.hom V')} {g : G E s} {h : G E t}
+    {k : maxCompact E t'} (h_zero : ∀ β : Bool, lineValue ν A X f g β 0 h k = 0) (a : (𝔸 E)ˣ) :
+    (∑' ξ : Eˣ, lineValue ν A X f g true (toAdele ξ.val * a) h k) * ideleAbs a =
+      ∑' ξ : Eˣ, lineValue ν A X f g false (toAdele ξ.val * poissonVariable E false a) h k := by
+  -- The sums over `Eˣ` are sums over `E`.
+  have h_units (β : Bool) :
+      ∑' ξ : Eˣ, lineValue ν A X f g β (toAdele ξ.val * poissonVariable E β a) h k =
+        ∑' ξ : E, lineValue ν A X f g β (toAdele ξ * poissonVariable E β a) h k :=
+    Units.val_injective.tsum_eq
+      (f := fun ξ : E ↦ lineValue ν A X f g β (toAdele ξ * poissonVariable E β a) h k)
+      fun ξ hξ ↦ Ne.isUnit fun hξ_zero ↦ hξ (by simp [hξ_zero, h_zero])
+  have h_true := h_units true
+  rw [poissonVariable_true] at h_true
+  rw [h_true, h_units false]
+  exact tsum_lineValue_poisson_all A X hn a
 
 variable (ν) in
 /-- The integrand of Tate's integral `𝒵(x)` at `p = ((a, h), k)`, for an idele `a`, a point `h` of
@@ -501,22 +516,24 @@ theorem integral_coneKernel (hv : IsSchwartzVector v) {x : ℝ} (hx : 0 < x) :
   exact integral_congr_ae (.of_forall fun h ↦ (stdKernelForm 𝔠 W V σ y g h).integral_comp_comm
     (integrable_coneIntegrand A X μ β hx hv).1)
 
-/-- For a Schwartz vector the integral of the cone kernel is continuous in the exponent `x` on every
-interval `[1, x₁]`. -/
-theorem continuousOn_integral_coneKernel (hv : IsSchwartzVector v) {x₁ : ℝ} (hx₁ : 1 ≤ x₁) :
-    ContinuousOn
+/-- For a Schwartz vector the integral of the cone kernel is real-analytic in the positive
+exponent `x`. -/
+theorem analyticOnNhd_integral_coneKernel (hv : IsSchwartzVector v) :
+    AnalyticOnNhd ℝ
       (fun x : ℝ ↦ ∫ p : G E t × maxCompact E t' × (InfinitePlace E → ℂ)ˣ,
         coneKernel 𝔠 A X σ v y g β x p ∂V.quotMeasure.prod (haar.prod haar))
-      (Icc 1 x₁) := by
-  -- In `x` the integral is a Mellin transform that converges at both ends of the interval.
+      (Ioi 0) := by
+  -- The positive exponents `x / 2` and `x + 1` bracket `x`.
   have h_int {x : ℝ} (hx : 0 < x) :
       Integrable (coneKernel 𝔠 A X σ v y g β x) (V.quotMeasure.prod (haar.prod haar)) :=
     integrable_coneKernel A X y g β hv hx
   simp only [funext (coneKernel_eq A X y g β _)] at h_int ⊢
-  obtain ⟨-, h_cont, -⟩ := analyticOnNhd_integral_mul_rpow (fun _ ↦ ideleAbs_pos)
+  intro x hx
+  have hx_pos : 0 < x := hx
+  obtain ⟨-, -, h_an⟩ := analyticOnNhd_integral_mul_rpow (fun _ ↦ ideleAbs_pos)
     (continuous_ideleAbs_realIdele.measurable.comp measurable_snd.snd)
-    (h_int one_pos).hasFiniteIntegral (h_int (one_pos.trans_le hx₁))
-  exact h_cont
+    (h_int (half_pos hx_pos)).hasFiniteIntegral (h_int (add_pos hx_pos one_pos))
+  exact h_an x ⟨half_lt_self hx_pos, lt_add_one x⟩
 
 end
 section
@@ -640,7 +657,8 @@ theorem integral_zetaIntegrand_of_one_le
   have h_L : ContinuousOn (𝔠.character.L 𝔠.ramifiedPlaces) (Icc 1 (x + 1)) :=
     (continuousOn_L 𝔠).mono Icc_subset_Ici_self
   have h_right : ContinuousOn rhs (Icc 1 (x + 1)) :=
-    (continuousOn_integral_coneKernel A X y g β hv (by linarith)).mul
+    ((analyticOnNhd_integral_coneKernel A X y g β hv).continuousOn.mono
+      (t := Icc 1 (x + 1)) fun _ hz ↦ one_pos.trans_le hz.1).mul
       ((continuous_const.mul h_pow).continuousOn.mul (h_L.mul_const _))
   have h_left : Continuous tate :=
     h_cont.comp (by cases β <;> simp only [Bool.cond_false, Bool.cond_true] <;> fun_prop)
