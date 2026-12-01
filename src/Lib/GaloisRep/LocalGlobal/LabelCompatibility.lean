@@ -182,8 +182,8 @@ lemma exists_isTameExponent [IsFaithfulMulChar K T] (hA : IsPlaceOver A w) (f : 
   obtain ⟨ρ, hρ_cen, hρ_int⟩ := exists_ringHom_centrePrime_le_ker (K := K) hA
   obtain ⟨π, z, hπz⟩ := hA.exists_isPrimitiveRoot_tameGenerator_smul_div hN_val
   obtain ⟨hπ, hz, hζ⟩ := hπz
-  have hρζ : IsPrimitiveRoot (ρ hζ.toInteger) N := isRoot_cyclotomic_iff.1 <|
-    map_cyclotomic N ρ ▸ (isRoot_cyclotomic_iff.2 hζ.toInteger_isPrimitiveRoot).map ρ
+  have hρζ : IsPrimitiveRoot (ρ hζ.toInteger) N :=
+    hζ.toInteger_isPrimitiveRoot.map_of_neZero_natCast ρ
   obtain ⟨j, -, hj, hTj⟩ :
       ∃ j < N, j.Coprime N ∧ T (ρ hζ.toInteger) ^ j = Complex.exp (2 * Real.pi * Complex.I / N) :=
     (hρζ.map_of_injective IsFaithfulMulChar.injective).isPrimitiveRoot_iff.1
@@ -238,7 +238,7 @@ section LabelCompatibility
 open NumberField Polynomial Ideal Finset Function Module Fin New QZChar
 
 /-- Mapping `y ↦ X - C (g y)` over the roots in `K` of `∏ i, (X - C (α i)) ^ e i`. -/
-private lemma prod_map_aroots_prod_X_sub_C_pow {ι k K L : Type*} [Fintype ι] [Field k] [Field K]
+lemma Polynomial.prod_map_aroots_prod_X_sub_C_pow {ι k K L : Type*} [Fintype ι] [Field k] [Field K]
     [Algebra k K] [CommRing L] (α : ι → k) (e : ι → ℕ) (g : K → L) :
     (((∏ i : ι, (X - C (α i)) ^ e i).aroots K).map fun y ↦ X - C (g y)).prod =
       ∏ i : ι, (X - C (g (algebraMap k K (α i)))) ^ e i := by

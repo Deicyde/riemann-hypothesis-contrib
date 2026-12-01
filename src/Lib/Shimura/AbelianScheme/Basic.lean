@@ -129,15 +129,15 @@ universal pair of points, the two projections `fst A A` and `snd A A` of `A ⊗ 
 lemma isAdditive_of_universal (h_univ : (fst A A + snd A A) ≫ f = fst A A ≫ f + snd A A ≫ f) :
     IsAdditive f := by
   constructor
-  · -- At the point `(0, 0)` of `A ⊗ A`, `h_univ` reads `f 0 = f 0 + f 0`, so `f 0 = 0`.
-    have h_at_zero : (0 : 𝟙_ (Over S) ⟶ A) ≫ f = 0 ≫ f + 0 ≫ f := by
-      have h0 := lift (0 : 𝟙_ (Over S) ⟶ A) 0 ≫= h_univ
-      rw [comp_add_assoc, comp_add, lift_fst, lift_snd, _root_.add_zero, ← Category.assoc, lift_fst,
-        ← Category.assoc, lift_snd] at h0
-      exact h0
-    have h0 : (0 : 𝟙_ (Over S) ⟶ A) ≫ f = 0 :=
-      add_left_cancel (a := (0 : 𝟙_ (Over S) ⟶ A) ≫ f)
-        (by rw [_root_.add_zero]; exact h_at_zero.symm)
+  · -- The universal pair shows that composition with `f` is additive on sections,
+    -- so the induced additive homomorphism preserves zero.
+    let onSections : (𝟙_ (Over S) ⟶ A) →+ (𝟙_ (Over S) ⟶ B) :=
+      AddMonoidHom.mk' (fun z ↦ z ≫ f) fun x y ↦ by
+        have h := lift x y ≫= h_univ
+        rw [comp_add_assoc, comp_add, lift_fst, lift_snd, ← Category.assoc, lift_fst,
+          ← Category.assoc, lift_snd] at h
+        exact h
+    have h0 : (0 : 𝟙_ (Over S) ⟶ A) ≫ f = 0 := onSections.map_zero
     have h_toUnit : toUnit (𝟙_ (Over S)) = 𝟙 (𝟙_ (Over S)) := toUnit_unique _ _
     rw [Hom.zero_def, Hom.zero_def, h_toUnit, Category.id_comp, Category.id_comp] at h0
     exact h0
@@ -305,6 +305,11 @@ lemma pullSection_comp (z : 𝟙_ (Over S) ⟶ A) : (h.pullSection z).left ≫ p
   rw [Over.comp_left, Over.toUnit_left, Over.map_obj_hom, Over.tensorUnit_hom]
   exact congrArg (fun g : S' ⟶ S ↦ g ≫ z.left) (Category.id_comp b)
 
+/-- The equivalence of points under base change commutes with precomposition. -/
+lemma pointEquiv_precomp {T U : Over S'} (t : T ⟶ U) (u : U ⟶ A') :
+    h.pointEquiv (t ≫ u) = (Over.map b).map t ≫ h.pointEquiv u := by
+  rw [h.pointEquiv_apply, h.pointEquiv_apply, CategoryTheory.Functor.map_comp, Category.assoc]
+
 /-- For a base change p : A' → A, a line bundle N on A and a T-point x of A', the pull-back of
 the class of p*N along x equals the pull-back of the class of N along the point p∘x of A. -/
 lemma atPoint_picClass_pull {T : Over S'} {ι : Type} {N : LineBundle A.left ι} (x : T ⟶ A') :
@@ -336,9 +341,9 @@ lemma translation_comp (h : IsGroupBaseChange (A := A) (B := A') b p) (z : 𝟙_
       toUnit ((Over.map b).obj (𝟙_ (Over S'))) ≫ z :=
     h.pointEquiv.apply_symm_apply _
   have h_comm : (map b).map (New.translation (h.pullSection z)) ≫ p = p ≫ New.translation z := by
-    rw [New.translation, New.translation, comp_add, Category.comp_id, h.linear.map_add,
-      CategoryTheory.Functor.map_id, Category.id_comp, CategoryTheory.Functor.map_comp,
-      Category.assoc, ← h.pointEquiv_apply, h_sec, ← Category.assoc,
+    rw [← h.pointEquiv_apply, New.translation, New.translation, comp_add, Category.comp_id,
+      h.pointEquiv.map_add, h.pointEquiv_precomp, h_sec, h.pointEquiv_apply,
+      CategoryTheory.Functor.map_id, Category.id_comp, ← Category.assoc,
       toUnit_unique ((map b).map (toUnit A') ≫ toUnit _) (p ≫ toUnit A), Category.assoc]
   exact Over.left_comp_left_eq_of_map_comp_eq h_comm
 
@@ -361,8 +366,7 @@ lemma exists_hom_baseChange (h : IsGroupBaseChange (A := A) (B := A') b p) {c : 
   -- (a), by naturality of `F`
   have hψ {T : Over S'} (u : T ⟶ A') :
       hB.pointEquiv (u ≫ ψ) = F.app T ≫ h.pointEquiv u ≫ χ := by
-    rw [hB.pointEquiv_apply, CategoryTheory.Functor.map_comp, Category.assoc,
-      ← hB.pointEquiv_apply, h_def, NatTrans.naturality_assoc, h.pointEquiv_apply, Category.assoc]
+    rw [hB.pointEquiv_precomp, h_def, NatTrans.naturality_assoc, h.pointEquiv_apply, Category.assoc]
   have h_universal : (fst A' A' + snd A' A') ≫ ψ = fst A' A' ≫ ψ + snd A' A' ≫ ψ := by
     apply hB.pointEquiv.injective
     rw [LinearEquiv.map_add, hψ, hψ, hψ, LinearEquiv.map_add, add_comp, comp_add]
