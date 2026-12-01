@@ -229,12 +229,13 @@ section Projector
 
 variable {n F : Type} [Fintype n] [DecidableEq n] [Field F]
 
-/-- In characteristic zero an element of the radical of `ε` is conjugate to its square, by the
-matrix `1 + ε`, which is `2` on the image of `ε` and `1` on its kernel. -/
-lemma isConj_mul_self_of_mem_range_radicalHom [CharZero F] {ε : Matrix n n F}
+/-- Over a field where `2 ≠ 0`, an element of the radical of `ε` is conjugate to its square by
+`1 + ε`, which is `2` on the image of `ε` and `1` on its kernel. -/
+lemma isConj_mul_self_of_mem_range_radicalHom [NeZero (2 : F)] {ε : Matrix n n F}
     (hε : IsIdempotentElem ε) {m : GL n F} (hm : m ∈ (radicalHom hε).range) : IsConj m (m * m) := by
   have h_inv : (1 + ε) * (1 - (2⁻¹ : F) • ε) = 1 := by
-    simp [mul_sub, add_mul, hε.eq, ← two_smul F, smul_smul]
+    simp [mul_sub, add_mul, hε.eq, ← two_smul F, smul_smul,
+      inv_mul_cancel₀ (NeZero.ne (2 : F))]
   have h_mem : m.val - 1 ∈ upperBlocks ε := (mem_range_radicalHom hε).1 hm
   obtain ⟨h_left, h_right⟩ := mem_upperBlocks_iff.mp h_mem
   have h_sq : (m.1 - 1) * (m.1 - 1) = 0 := mul_eq_zero_of_mem_upperBlocks h_mem h_left
@@ -390,7 +391,7 @@ end Projector
 
 section Topology
 
-variable {n F : Type} [Fintype n] [DecidableEq n]
+variable {n F : Type*} [Fintype n] [DecidableEq n]
 
 /-- Over a Hausdorff topological ring the matrices with a given characteristic polynomial form a
 closed set. -/
@@ -399,22 +400,20 @@ lemma isClosed_setOf_charpoly_eq [CommRing F] [TopologicalSpace F] [IsTopologica
   simp only [AddMonoidAlgebra.ext_iff, Finsupp.ext_iff, Set.ofPred_forall]
   exact isClosed_iInter fun i ↦ isClosed_eq (Matrix.continuous_charpoly_coeff i) continuous_const
 
-variable [NormedField F]
-
 open scoped Matrix.Norms.Operator in
-/-- Over a complete normed field `GL_n` is open in the space of matrices. -/
-lemma isOpenEmbedding_coe_generalLinearGroup [CompleteSpace F] :
+/-- Over a complete normed ring `GL_n` is open in the space of matrices. -/
+lemma isOpenEmbedding_coe_generalLinearGroup [NormedRing F] [CompleteSpace F] :
     IsOpenEmbedding fun g : GL n F ↦ g.val := by
   -- `Units.isOpenEmbedding_val` asks for completeness in the uniform structure of the norm.
   let _ : UniformSpace (Matrix n n F) := PseudoMetricSpace.toUniformSpace
   have : CompleteSpace (Matrix n n F) := Pi.complete _
   exact Units.isOpenEmbedding_val
 
-/-- Over a complete normed field, let the idempotent matrices `e y` tend to the idempotent `e₀`
-along a filter, and let `O` be a neighbourhood of `1` in `GL_n(F)`. Then eventually `e y` is
+/-- Over a complete normed ring, let the idempotent matrices `e y` tend to the idempotent `e₀`
+along a filter `l`, and let `O` be a neighbourhood of `1` in `GL_n(F)`. Then eventually `e y` is
 `g e₀ g⁻¹` for some `g ∈ O`. -/
-lemma eventually_exists_semiconjBy_of_isIdempotentElem [CompleteSpace F] {Y : Type} {l : Filter Y}
-    {e : Y → Matrix n n F} {e₀ : Matrix n n F} (h_lim : Tendsto e l (𝓝 e₀))
+lemma eventually_exists_semiconjBy_of_isIdempotentElem [NormedRing F] [CompleteSpace F] {Y : Type*}
+    {l : Filter Y} {e : Y → Matrix n n F} {e₀ : Matrix n n F} (h_lim : Tendsto e l (𝓝 e₀))
     (h_idem₀ : IsIdempotentElem e₀) (h_idem : ∀ᶠ y : Y in l, IsIdempotentElem (e y))
     {O : Set (GL n F)} (hO : O ∈ 𝓝 (1 : GL n F)) :
     ∀ᶠ y : Y in l, ∃ g ∈ O, SemiconjBy g.val e₀ (e y) := by
