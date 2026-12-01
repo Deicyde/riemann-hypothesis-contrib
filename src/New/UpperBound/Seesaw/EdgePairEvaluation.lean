@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Ring.IsFormallyReal
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 public import Lib.Weil.DualPair.TwoEdges
 public import Lib.Weil.MixedModel.AdaptedSplitting
 public import New.UpperBound.Objects.Rows
@@ -125,8 +126,7 @@ lemma exists_zeroTermFin_ne_zero (D : V.Splitting V₀ p) :
   have h_value : zeroTermFin D (V.ω (1, g.2) V.vacElem) = c • V₀.vacElem := by
     rw [zeroTermFin_eq D hg_def, rep_apply_apply, ← slice_zero]
     simp [mk_one_one, hc, vacuumFn]
-  have h_vac : V₀.vacElem = 0 := (smul_eq_zero.1 (h_value.symm.trans h_zero)).resolve_left hc_ne
-  simpa [h_vac] using V₀.dataInner_vacElem_vacElem
+  exact (smul_ne_zero hc_ne V₀.vacElem_ne_zero) (h_value.symm.trans h_zero)
 
 /-- Let `D` be a splitting of `V` over `V₀`, with isotropic frame `k` indexed by `p`. The finite
 part `zeroTermFin D : 𝒮 V → 𝒮 V₀` of the zero term along `k` sends `V.finitePart`, the span of the
@@ -517,17 +517,13 @@ lemma zeroTermLattice_eq_map_of_le (D : V.Splitting V₀ p) {g : Gf E n₀}
   le_antisymm (fun _ hw ↦ (mem_map_stdLattice_iff_selfDualAddChar g).2 fun x hx ↦
     (mem_zeroTermLattice_iff_selfDualAddChar D).1 hw x (h_le hx)) h_le
 
+omit [WeilData E] in
 /-- For `g` unitary and `Λ` the standard lattice, `g Λ ∩ Λ` has finite index in `g Λ`. -/
 lemma relIndex_map_stdLattice_ne_zero (g : Gf E n) :
     (stdLattice E n).relIndex
-      ((stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g)) ≠ 0 := by
-  -- The index is the squared norm of the nonzero number `finMultiplier g`.
-  intro h_zero
-  have h_norm : ‖finMultiplier g‖ ^ 2 = (stdLattice E n).relIndex
-      ((stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g)) := by
-    rw [norm_finMultiplier_sq, AddSubgroup.relIndex_comap]
-    rfl
-  simp [h_zero, finMultiplier_ne_zero] at h_norm
+      ((stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g)) ≠ 0 :=
+  AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact isOpen_stdLattice
+    (isCompact_stdLattice.image (continuous_const_smul g))
 
 /-- Let `D` be a splitting of `V` over `V₀`, with embedding `i = D.iFin` and isotropic frame
 `k = D.isotropicBasisFin`. Let `L' = zeroTermLattice D` be the lattice of the `w` with
