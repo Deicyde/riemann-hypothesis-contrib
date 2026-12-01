@@ -267,12 +267,11 @@ lemma weylGauge_le_one_iff_forall_rep [IsLevel K] {p : ℕ} [Fact p.Prime] [Padi
     weylGauge_embFin, weylGauge_le_one_iff _ (hr_int c)]
   exact h c
 
-variable [HasFiniteType stdRatPoints K] [Fact (χ =ᶠ[nhds 1] 1)]
-
 /-- For a level K (an open subgroup of the stabiliser of the standard lattice) and χ with values of
 finite order, the delta form attached to χ, x, v (the form supported on the double coset of x that
 is made from the vector v) has, at every point g, gauge at ι at most the gauge of v at x. -/
-lemma Rows.weylGauge_deltaForm_le [hK : IsLevel K] (hχ : ∀ k : K, IsOfFinOrder (χ k)) {p : ℕ}
+lemma Rows.weylGauge_deltaForm_le [Fact (χ =ᶠ[nhds 1] 1)] [hK : IsLevel K]
+    (hχ : ∀ k : K, IsOfFinOrder (χ k)) {p : ℕ}
     [Fact p.Prime] [PadicPlace p] {x : Gf E n} {v : WeylIndex n κ → ℂ} {g : Gf E n} :
     weylGauge κ e g ((deltaForm stdEmbFin ((stdSpace E n).weightRep κ e) χ x v).val.val g) ≤
       weylGauge κ e x v := by
@@ -293,6 +292,8 @@ lemma Rows.weylGauge_deltaForm_le [hK : IsLevel K] (hχ : ∀ k : K, IsOfFinOrde
         _ = weylGauge κ e x v := weylGauge_embFin x γ⁻¹
     simp [weylGauge_smul, h_norm, h_gauge]
   · simp [weylGauge]
+
+variable [HasFiniteType stdRatPoints K] [Fact (χ =ᶠ[nhds 1] 1)]
 
 /-- Let `χ` be a character of the subgroup `K` with values of finite order, trivial near `1`, where
 `K` has finite type for the rational points (so there are finitely many double cosets of the
@@ -474,6 +475,10 @@ abbrev placeAt : P.ChosenIndex ⊕ P.TwistIndex → FinPlace E := P.chosenPlace 
 /-- The set of the chosen places and the places of the twist of `P`. -/
 abbrev places : Set (FinPlace E) := Set.range P.placeAt
 
+/-- The level places are disjoint from their complex conjugates. -/
+lemma isConjDisjoint_places : P.places.IsConjDisjoint := Set.disjoint_left.2
+  fun {_} ⟨i, hi⟩ ⟨j, hj⟩ ↦ P.apart.star_ne i j ((congrArg star hi).trans hj.symm)
+
 end
 
 section Defs
@@ -520,6 +525,7 @@ def _root_.New.Rows.evalForm (g : Gf E n) : S.LevelForm H χ κ e →ₗ[ℂ] We
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- Evaluates a level form `φ` at `g` as `Rows.evalForm g φ` by definition. -/
 lemma _root_.New.Rows.apply_eq_evalForm (g : Gf E n) : φ g = Rows.evalForm g φ := rfl
 
 /-- An algebraic form of level H on the standard definite space, viewed as a smooth form, that is, a
@@ -810,6 +816,7 @@ lemma map_valueMetric :
   ext i k
   simp [valueMetric, Matrix.one_apply, apply_ite (Rat.cast : ℚ → ℂ)]
 
+/-- Shows that the complexification of `valueMetric H κ` is positive definite. -/
 lemma posDef_valueMetric :
     ((valueMetric H κ).map (↑) : Matrix (ValueIndex H κ) (ValueIndex H κ) ℂ).PosDef := by
   classical

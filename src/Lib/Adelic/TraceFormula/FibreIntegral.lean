@@ -5,6 +5,7 @@ import Mathlib.Topology.LocallyConstant.Algebra
 import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Separation.Connected
 public import Lib.Adelic.TraceFormula.TestFunction
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.LocallyConstant.CompactSupport.OpenClosed
 
 /-!
@@ -71,10 +72,13 @@ variable {Y Z : Type} [TopologicalSpace Y] [TopologicalSpace Z]
 def TestFunction.eval (x : Y) : TestFunction Y →ₗ[ℂ] ℂ :=
   (LinearMap.proj x).comp (TestFunction Y).subtype
 
+/-- `TestFunction.eval x f` is the value `f.val x`. -/
 lemma TestFunction.eval_apply (x : Y) (f : TestFunction Y) : eval x f = f.val x := rfl
+/-- A test function is locally constant. -/
 lemma TestFunction.isLocallyConstant (f : TestFunction Y) : IsLocallyConstant f.val :=
   f.property.1
 
+/-- A test function has compact support. -/
 lemma TestFunction.hasCompactSupport (f : TestFunction Y) : HasCompactSupport f.val :=
   f.property.2.1
 
@@ -83,18 +87,14 @@ lemma TestFunction.integrable [MeasurableSpace Y] [OpensMeasurableSpace Y] (f : 
     (μ : Measure Y) [IsFiniteMeasureOnCompacts μ] : Integrable f.val μ :=
   (isLocallyConstant f).continuous.integrable_of_hasCompactSupport (hasCompactSupport f)
 
-variable [T2Space Y] [T2Space Z]
-
 /-- The product `(y, z) ↦ a y * b z` of two test functions. -/
 def TestFunction.tensor (a : TestFunction Y) (b : TestFunction Z) : TestFunction (Y × Z) :=
   ⟨fun p : Y × Z ↦ a.val p.1 * b.val p.2,
     ((isLocallyConstant a).comp_continuous continuous_fst).mul
       ((isLocallyConstant b).comp_continuous continuous_snd),
-    HasCompactSupport.intro ((hasCompactSupport a).isCompact.prod (hasCompactSupport b).isCompact)
-      fun p hp ↦ by
-      rcases not_and_or.1 hp with ha | hb
-      · rw [image_eq_zero_of_notMem_tsupport ha, zero_mul]
-      · rw [image_eq_zero_of_notMem_tsupport hb, mul_zero],
+    ((hasCompactSupport a).isCompact.prod (hasCompactSupport b).isCompact).of_isClosed_subset
+      (isClosed_tsupport _) (by
+        simpa only [smul_eq_mul, mul_comm] using TauCeti.tsupport_snd_smul_fst_subset b.val a.val),
     subset_univ _⟩
 
 /-- The product of the test functions `a` and `b` takes the value `a y * b z` at `(y, z)`. -/
@@ -103,8 +103,8 @@ lemma TestFunction.tensor_apply (a : TestFunction Y) (b : TestFunction Z) (y : Y
 
 /-- The test function `z ↦ Ψ (y, z)`. -/
 def TestFunction.partialApply (Ψ : TestFunction (Y × Z)) (y : Y) : TestFunction Z :=
-  ⟨fun z : Z ↦ Ψ.val (y, z),
-    schwartzBruhat.comp Ψ.2 Prod.snd (fun _ ↦ rfl) (mapsTo_univ _ _) (by fun_prop) continuous_snd⟩
+  ⟨fun z : Z ↦ Ψ.val (y, z), (isLocallyConstant Ψ).comp_continuous (.prodMk_right y),
+    by exact HasCompactSupport.comp_prodMk_right (hasCompactSupport Ψ) y, subset_univ _⟩
 
 /-- For a test function `Ψ` on `Y × Z`, the function `y ↦ Ψ (y, z)` is integrable for every measure
 that is finite on compact sets. -/
@@ -112,7 +112,10 @@ lemma TestFunction.integrable_prodMk_left [MeasurableSpace Y] [OpensMeasurableSp
     (Ψ : TestFunction (Y × Z)) (μ : Measure Y) [IsFiniteMeasureOnCompacts μ] (z : Z) :
     Integrable (fun y : Y ↦ Ψ.val (y, z)) μ :=
   TestFunction.integrable ⟨fun y : Y ↦ Ψ.val (y, z),
-    schwartzBruhat.comp Ψ.2 Prod.fst (fun _ ↦ rfl) (mapsTo_univ _ _) (by fun_prop) continuous_fst⟩ μ
+    (isLocallyConstant Ψ).comp_continuous (.prodMk_left z),
+    HasCompactSupport.comp_prodMk_left (hasCompactSupport Ψ) z, subset_univ _⟩ μ
+
+variable [T2Space Y] [T2Space Z]
 
 /-- The characteristic function of a compact open set. -/
 noncomputable def TestFunction.setIndicator {V : Set Y} (hV_open : IsOpen V)
@@ -190,9 +193,9 @@ end Mean
 section Haar
 
 variable {Γ : Type} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [T2Space Γ]
-  {Y : Type} [TopologicalSpace Y] [T2Space Y]
+  {Y : Type} [TopologicalSpace Y]
 
-omit [T2Space Γ] [T2Space Y] in
+omit [T2Space Γ] in
 /-- There is an open subgroup of `Γ` whose elements fix a given test function `Ψ` on `Γ × Y` under
 right translation in the first variable. -/
 lemma TestFunction.exists_isOpen_subgroup_forall_mul_right_eq (Ψ : TestFunction (Γ × Y)) :
@@ -347,9 +350,7 @@ lemma isLocallyConstant_fiberIntegral [IsTopologicalGroup G] [IsTopologicalGroup
 lemma mem_image_tsupport_of_fiberIntegral_ne_zero {g : Γ} {y : G}
     (h_ne : fiberIntegral j ν Ψ g y ≠ 0) :
     j g * y * (j g)⁻¹ ∈ (fun p : Γ × G ↦ j p.1 * p.2 * (j p.1)⁻¹) '' tsupport Ψ.val := by
-  obtain ⟨h, hΨ⟩ : ∃ h : H, Ψ.val (g * h, (j h)⁻¹ * y * j h) ≠ 0 := by
-    by_contra! h_all
-    exact h_ne (by simp only [fiberIntegral, h_all, integral_zero])
+  obtain ⟨h, hΨ⟩ := exists_ne_zero_of_integral_ne_zero h_ne
   exact ⟨(g * h, (j h)⁻¹ * y * j h), subset_tsupport _ hΨ, by simp [mul_assoc]⟩
 
 lemma IsImage.smul (hf : IsImage j ν X Ψ f) (c : ℂ) : IsImage j ν X (c • Ψ) (c • f) :=
