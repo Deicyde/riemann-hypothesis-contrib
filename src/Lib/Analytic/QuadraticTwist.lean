@@ -325,12 +325,14 @@ theorem eventually_rpow_lt_thetaTailIntegral (hδ : 0 < δ) (H : ℝ) :
 
 end ThreeLines
 
-lemma norm_jacobiSym_le_one (v : ℤ) (m : ℕ) : ‖(J(v | m) : ℂ)‖ ≤ 1 := by
+lemma norm_jacobiSym_le_one {R : Type*} [SeminormedRing R] [NormOneClass R] (v : ℤ) (m : ℕ) :
+    ‖(J(v | m) : R)‖ ≤ 1 := by
   obtain h | h | h := trichotomy v m <;> simp [h]
 
-lemma norm_mul_jacobiSym_le_one {α : ℕ → ℂ} (hα : ∀ n : ℕ, ‖α n‖ ≤ 1) (v n : ℕ) :
+lemma norm_mul_jacobiSym_le_one {R : Type*} [SeminormedRing R] [NormOneClass R] {α : ℕ → R}
+    (hα : ∀ n : ℕ, ‖α n‖ ≤ 1) (v n : ℕ) :
     ‖α n * J(-v | ordCompl[2] n)‖ ≤ 1 := by
-  grw [norm_mul, hα, norm_jacobiSym_le_one, mul_one]
+  grw [norm_mul_le, hα, norm_jacobiSym_le_one, mul_one]
 
 /-- For `b ≠ 0` the Jacobi symbol `(·/b)` is a Dirichlet character modulo `b`: it is built by
 twisting with one Legendre symbol at a time. -/
@@ -607,7 +609,7 @@ lemma sum_thetaTailIntegral_le (j : Fin 2) {δ : ℝ} (hδ : 0 < δ) :
 
 /-- The twist `quadTwist ψ d` of a primitive character `ψ` mod `M` by the Legendre symbol of an odd
 prime `d` that does not divide `M` is primitive. -/
-lemma isPrimitive_quadTwist {M d : ℕ} [NeZero M] [Fact d.Prime] {ψ : DirichletCharacter ℂ M}
+lemma isPrimitive_quadTwist {M d : ℕ} [Fact d.Prime] {ψ : DirichletCharacter ℂ M}
     (hψ : ψ.IsPrimitive) (h2 : d ≠ 2) (hM : M.Coprime d) : (quadTwist ψ d).IsPrimitive := by
   change (quadTwist ψ d).conductor = M * d
   rw [conductor_quadTwist ψ d h2 (hM.of_dvd_left ψ.conductor_dvd_level), hψ]
