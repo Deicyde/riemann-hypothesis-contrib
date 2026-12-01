@@ -5,6 +5,7 @@ import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Tactic.Linter.Style
+public import Lib.LocalGL.Green.FaithfulCharacter
 public import Lib.LocalGL.Green.HallAlgebra
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.LocalGL.Green.CuspidalFunctions
@@ -22,8 +23,8 @@ orthonormal and do not depend on the chosen root.
 
 ## Main definitions and results
 
-* `New.faithfulChar`, `New.thetaChar`: a faithful character `T` of the algebraic closure, and the
-  power `θ_x` of `T` attached to an element `x` of the subfield with `Q` elements.
+* `New.thetaChar` raises a faithful character `T` of the algebraic closure to the power attached
+  to an element `x` of the subfield with `Q` elements.
 * `New.greenTau`, `New.labelChar`: the function `τ_P` of an irreducible `P`, and the product `Ξ_c`
   of the `τ_P` over the irreducible factors of `c`.
 * `New.IsLabel`: labels of degree `r`, which are monic squarefree polynomials with nonzero constant
@@ -87,19 +88,6 @@ variable (k : Type*) [Field k] [Finite k]
 def monicsOfDegree : Finset k[X] :=
   @Set.toFinset k[X] {c : k[X] | c.Monic ∧ c.natDegree = r}
     (Fintype.ofEquiv (Fin r → k) ((monicEquivDegreeLT r).trans (degreeLTEquiv k r).toEquiv).symm)
-
-/-- A chosen injective multiplicative character from the algebraic closure of `k` to `ℂ`
-(arbitrary if there is none). For finite `k` one exists (`New.exists_injective_mulChar`), so the
-chosen character is injective (the instance `New.faithfulChar_injective`). -/
-def faithfulChar : MulChar (AlgebraicClosure k) ℂ :=
-  Classical.epsilon fun T : MulChar (AlgebraicClosure k) ℂ ↦ Injective T
-
-/-- The field K is algebraically closed and the multiplicative character T : K → ℂ is injective,
-so it embeds K^× in ℂ^×. -/
-class IsFaithfulMulChar (K : Type*) [Field K] (T : outParam (MulChar K ℂ)) :
-    Prop extends IsAlgClosed K where
-  /-- The character T is injective. -/
-  injective : Injective T
 
 variable {k}
 
@@ -166,6 +154,21 @@ def IsLabel : Prop := c.Monic ∧ Squarefree c ∧ c.natDegree = r ∧ c.coeff 0
 /-- The class function χ∘det on endomorphisms of every dimension, written through the constant
 term of the characteristic polynomial. -/
 def detChar : Hall k := fun c : SimClass k ↦ χ ((-1) ^ c.dim * c.charpoly.coeff 0)
+
+open Matrix in
+/-- The group of the invertible matrices `1 + v λ`, for a given row `λ = l` and all columns `v`. -/
+def hyperplaneGroup {k r : Type*} [Field k] [Fintype r] [DecidableEq r]
+    (l : r → k) : Subgroup (GL r k) where
+  carrier := {s : GL r k | ∃ v : r → k, s.val = 1 + vecMulVec v l}
+  one_mem' := ⟨0, by simp⟩
+  mul_mem' := by
+    rintro s t ⟨v, hv⟩ ⟨v', hv'⟩
+    refine ⟨v + s.val *ᵥ v', ?_⟩
+    rw [Units.val_mul, hv', mul_add, mul_one, mul_vecMulVec, add_vecMulVec, ← add_assoc, ← hv]
+  inv_mem' := by
+    rintro s ⟨v, hv⟩
+    refine ⟨-(s⁻¹.val *ᵥ v), ?_⟩
+    rw [neg_vecMulVec, ← mul_vecMulVec, eq_add_neg_iff_add_eq, ← s.inv_mul, hv, mul_add, mul_one]
 
 open scoped Classical in
 /-- For a vector `l : n → k`, the element ∑ χ(det h)⁻¹ h of ℂ[GL_n(k)], summed over the invertible
@@ -513,6 +516,67 @@ private lemma rankInner_greenCuspidal_mulMoebius_one {L : Type*} [Field L] [Alge
 
 open scoped Classical in
 /-- Let `T` be a faithful multiplicative character of the algebraically closed field `K ⊇ k`
+(`IsFaithfulMulChar`), let `L` be a finite field extension of `k` embedded in `K`, and let `P` and
+`S` be monic irreducible polynomials over `k` with `S.coeff 0 ≠ 0` and `S.natDegree = finrank k L`.
+Let `χ` and `ξ` be multiplicative characters of `L` whose names `charName T χ` and `charName T ξ`
+map into `K` as roots of `P` and `S`, and suppose that for every multiplicative character `η` of
+`L`, the mean over `z : Lˣ` of `conj (χ z) * η z` is `1` if
+`algebraMap L K (charName T χ).val = algebraMap L K (charName T η).val` and `0` otherwise. Writing
+`θ = thetaChar T (Nat.card L) (algebraMap L K (charName T χ).val)`, the rank-`finrank k L` inner
+product of `(-1 : ℂ) ^ finrank k L • rankPart (finrank k L) (greenCuspidal k θ)` with
+`greenTau T S` is `1` if `P = S` and `0` otherwise. -/
+private lemma rankInner_greenTau_eq_ite_of_roots {L : Type*} [Field L] [Finite L] [Algebra k L]
+    [Algebra L K] [IsScalarTower k L K] {S : k[X]} (hP : Irreducible P) (hm : P.Monic)
+    (hS : Irreducible S) (hS0 : S.coeff 0 ≠ 0) (hSm : S.Monic)
+    (hS_deg : S.natDegree = finrank k L) {χ ξ : MulChar L ℂ}
+    (hχ : P.aeval (algebraMap L K (charName T χ).val) = 0)
+    (hξ : S.aeval (algebraMap L K (charName T ξ).val) = 0)
+    (h_orth : ∀ η : MulChar L ℂ, finMean (fun z : Lˣ ↦ conj (χ z) * η z) =
+      if algebraMap L K (charName T χ).val = algebraMap L K (charName T η).val then 1 else 0) :
+    rankInner (finrank k L)
+        ((-1 : ℂ) ^ finrank k L • rankPart (finrank k L)
+          (greenCuspidal k (thetaChar T (Nat.card L) (algebraMap L K (charName T χ).val))))
+        (greenTau T S) =
+      if P = S then 1 else 0 := by
+  let j (η : MulChar L ℂ) : K := algebraMap L K (charName T η).val
+  let θ (η : MulChar L ℂ) : MulChar K ℂ := thetaChar T (Nat.card L) (j η)
+  -- The eigenvalues of multiplication by `u` are the conjugates of `u`.
+  have h_eigen (u : L) : (mulLeft k u).charpoly.aroots K =
+      .map (fun i : ℕ ↦ algebraMap L K u ^ Nat.card k ^ i) (.range (finrank k L)) :=
+    aroots_charpoly_mulLeft (IsScalarTower.toAlgHom k L K) u
+  -- Take `B = brauerLift k (θ ξ)` in `rankInner_greenCuspidal_mulMoebius_one`. It vanishes in rank
+  -- `0`, so the second term drops; in the first, `θ χ` and `θ ξ` restrict to `χ` and `ξ` on `L`
+  -- (`thetaChar_charName`), and `h_eigen`, `h_orth` give the number of `i` with
+  -- `j χ = j ξ ^ q ^ i`, `q = Nat.card k`.
+  rw [← count_aroots_eq_ite hP hm hχ hS hSm, greenTau_eq hS hS0 hξ]
+  -- The two signs `(-1) ^ deg P` cancel.
+  have h_left :
+      rankInner (finrank k L)
+          ((-1 : ℂ) ^ finrank k L • rankPart (finrank k L) (greenCuspidal k (θ χ)))
+          ((-1 : ℂ) ^ S.natDegree • rankPart S.natDegree
+            (greenCuspidal k (thetaChar T (Nat.card k ^ S.natDegree) (j ξ)))) =
+        rankInner (finrank k L) (greenCuspidal k (θ χ))
+          ((brauerLift k (θ ξ)).mulMoebius * constOne) := by
+    have h_sign : (-1 : ℂ) ^ finrank k L * (-1) ^ finrank k L = 1 := by simp [← mul_pow]
+    simp [hS_deg, ← natCard_eq_pow_finrank, rankInner, θ, greenCuspidal, ← mul_assoc,
+      mul_right_comm ((-1 : ℂ) ^ finrank k L) _ ((-1 : ℂ) ^ finrank k L), h_sign]
+  have h_second : rankInner 0 constOne (brauerLift k (θ ξ)).mulMoebius = 0 := by
+    simp [mulMoebius, brauerLift, rankInner, charpoly_monic, eq_one_of_monic_natDegree_zero,
+      charpoly_natDegree]
+  -- the mean counts the `i < deg S` with `j χ = j ξ ^ q ^ i`: the roots of `S` equal to `j χ`
+  have h_first :
+      finMean (fun z : Lˣ ↦ conj (θ χ (algebraMap L K z)) *
+          brauerLift k (θ ξ) (simClassOf (mulLeft k z.val))) =
+        count (j χ) (S.aroots K) := by
+    simp [h_eigen, aroots_eq_frobenius_orbit hS hξ, hS_deg, h_orth, brauerLift, j, θ, mul_sum,
+      ← range_val, finMean_sum, ← ξ.pow_apply_coe, count_map, thetaChar_charName,
+      Finset.card_def, Finset.filter_val]
+  have h_rank_zero : rankInner 0 (constOne : Hall k) constOne = 1 := by simp [rankInner]
+  rw [h_left, rankInner_greenCuspidal_mulMoebius_one (L := L) (θ χ), h_first, h_second,
+    h_rank_zero, mul_one, zero_mul, add_zero]
+
+open scoped Classical in
+/-- Let `T` be a faithful multiplicative character of the algebraically closed field `K ⊇ k`
 (`IsFaithfulMulChar`), and let `P` be monic irreducible with `P(0) ≠ 0`. Let `τ_P = greenTau T P` be
 Green's class function: `(-1)^d` times the rank `d = deg P` part of `greenCuspidal k θ_x`, where `x`
 is a chosen root of `P` in `K`. (a) For `S` monic irreducible with `S(0) ≠ 0`, the inner product of
@@ -560,38 +624,7 @@ lemma rankInner_greenTau (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) (hm : P.Mon
     · -- `greenTau T S` lives in another rank.
       simp [ne_of_apply_ne natDegree (h_deg.trans_ne hS_deg.symm), hS_deg.symm, greenTau, rankInner]
     obtain ⟨ξ, hξ⟩ := h_root hS hS0 hS_deg
-    -- The eigenvalues of multiplication by `u` are the conjugates of `u`.
-    have h_eigen (u : L) : (mulLeft k u).charpoly.aroots K =
-        .map (fun i : ℕ ↦ algebraMap L K u ^ Nat.card k ^ i) (.range (finrank k L)) :=
-      aroots_charpoly_mulLeft (lift : L →ₐ[k] K) u
-    -- Take `B = brauerLift k (θ ξ)` in `h_pair`. It vanishes in rank `0`, so the second term drops;
-    -- in the first, `θ χ` and `θ ξ` restrict to `χ` and `ξ` on `L` (`thetaChar_charName`), and
-    -- `h_eigen`, `h_orth` give the number of `i` with `j χ = j ξ ^ q ^ i`, `q = Nat.card k`.
-    rw [← count_aroots_eq_ite hP hm hχ hS hSm, greenTau_eq hS hS0 hξ]
-    -- The two signs `(-1) ^ deg P` cancel.
-    have h_left :
-        rankInner (finrank k L)
-            ((-1 : ℂ) ^ finrank k L • rankPart (finrank k L) (greenCuspidal k (θ χ)))
-            ((-1 : ℂ) ^ S.natDegree • rankPart S.natDegree
-              (greenCuspidal k (thetaChar T (Nat.card k ^ S.natDegree) (j ξ)))) =
-          rankInner (finrank k L) (greenCuspidal k (θ χ))
-            ((brauerLift k (θ ξ)).mulMoebius * constOne) := by
-      have h_sign : (-1 : ℂ) ^ finrank k L * (-1) ^ finrank k L = 1 := by simp [← mul_pow]
-      simp [hS_deg, ← natCard_eq_pow_finrank, rankInner, θ, greenCuspidal, ← mul_assoc,
-        mul_right_comm ((-1 : ℂ) ^ finrank k L) _ ((-1 : ℂ) ^ finrank k L), h_sign]
-    have h_second : rankInner 0 constOne (brauerLift k (θ ξ)).mulMoebius = 0 := by
-      simp [mulMoebius, brauerLift, rankInner, charpoly_monic, eq_one_of_monic_natDegree_zero,
-        charpoly_natDegree]
-    -- the mean counts the `i < deg S` with `j χ = j ξ ^ q ^ i`: the roots of `S` equal to `j χ`
-    have h_first :
-        finMean (fun z : Lˣ ↦ conj (θ χ (algebraMap L K z)) *
-            brauerLift k (θ ξ) (simClassOf (mulLeft k z.val))) =
-          count (j χ) (S.aroots K) := by
-      simp [h_eigen, aroots_eq_frobenius_orbit hS hξ, hS_deg, h_orth, brauerLift, j, θ, mul_sum,
-        ← range_val, finMean_sum, ← ξ.pow_apply_coe, count_map, thetaChar_charName,
-        Finset.card_def, Finset.filter_val]
-    have h_rank_zero : rankInner 0 (constOne : Hall k) constOne = 1 := by simp [rankInner]
-    rw [h_left, h_pair, h_first, h_second, h_rank_zero, mul_one, zero_mul, add_zero]
+    exact rankInner_greenTau_eq_ite_of_roots hP hm hS hS0 hSm hS_deg hχ hξ h_orth
   · -- For `B = constOne` the left side of `h_pair` vanishes by `moebius_mul_constOne`, and so does
     -- the mean of `χ`, which is not trivial since `P` does not vanish at `1`.
     have h_ne : j χ ≠ j 1 := fun h_eq ↦ h1 (by simpa [h_eq, j, aeval_def] using hχ)
