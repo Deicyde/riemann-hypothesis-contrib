@@ -78,22 +78,6 @@ cosets in `K0 t K0 / K0`, the factor in `New.heckeFun_iwahoriDoubleCoset_eq_iwah
 def iwahoriDegree (t : Fin N → (LocField w)ˣ) : ℂ :=
   ∏ p : Fin N × Fin N with p.1 < p.2, ‖(t p.2 / t p.1).val‖
 
-/-- Multiplying on the left by an upper unitriangular `u` keeps the difference of the entries
-`(i, l)` of two matrices whose columns `l` agree below row `i`. -/
-lemma mul_apply_sub_mul_apply_of_unitriangular {u : GL (Fin N) (LocField w)}
-    (hu : u ∈ unitriangular id (LocField w)) {A B : Matrix (Fin N) (Fin N) (LocField w)}
-    {i l : Fin N} (h_below : ∀ a : Fin N, i < a → A a l = B a l) :
-    (u.val * A) i l - (u.val * B) i l = A i l - B i l := by
-  have h_entry (a : Fin N) (ha : a ≤ i) :
-      u.val i a = (1 : Matrix (Fin N) (Fin N) (LocField w)) i a :=
-    mem_agreeWithOneOn.mp hu i a ha
-  rw [Matrix.mul_apply, Matrix.mul_apply, ← sum_sub_distrib, sum_eq_single i _ (by simp)]
-  · simp [h_entry i le_rfl]
-  · intro a _ ha
-    obtain ha | ha := ha.lt_or_gt
-    · simp [h_entry a ha.le, ha.ne']
-    · simp [h_below a ha]
-
 /-- Let `t` be a torus element and `x` be fixed by `K = proIwahori`. If the `r c * t`, for `c` in a
 finite type `C` and `r c ∈ K`, represent each coset of `K t K / K` exactly once, then the operator
 of the double coset `K t K` sends `x` to `#C` times the mean over `K` of `ρ t x`. -/
@@ -747,6 +731,29 @@ lemma partialHecke_hyperplane_count (hϖ : v ϖ.val = exp (-1)) {x : V}
   -- apply the invariance to `k⁻¹ ∈ proIwahori` and the vector `ρ k z`
   simpa using (hψ k h_diag (inv_mem hk) (ρ k z)).symm
 
+/-- Let `ϖ` be a uniformiser with `v ϖ = exp (-1)` and `t` the diagonal with `ϖ` at the index `i`
+and `1` elsewhere. For `b < a`, either `v (t b) ≤ v (t a)`, or
+`a + 1 - (i + 1) ≤ b + 1 - (i + 1)` (truncated subtraction) and `v (t b) ≤ v (t a) * exp 1`. -/
+private lemma valuation_mulSingle_le_or (hϖ : v ϖ.val = exp (-1)) {i : ℕ} (hi : i < N)
+    {a b : Fin N} (hba : b < a) :
+    v ((mulSingle ⟨i, hi⟩ ϖ : Fin N → (LocField w)ˣ) b).val ≤
+        v ((mulSingle ⟨i, hi⟩ ϖ : Fin N → (LocField w)ˣ) a).val ∨
+      a.val + 1 - (i + 1) ≤ b.val + 1 - (i + 1) ∧
+        v ((mulSingle ⟨i, hi⟩ ϖ : Fin N → (LocField w)ˣ) b).val ≤
+          v ((mulSingle ⟨i, hi⟩ ϖ : Fin N → (LocField w)ˣ) a).val * exp 1 := by
+  by_cases hb : b = ⟨i, hi⟩
+  · left
+    have ha : a ≠ ⟨i, hi⟩ := by rintro rfl; exact hba.ne hb
+    rw [hb, mulSingle_eq_same, mulSingle_eq_of_ne ha, hϖ, Units.val_one, map_one, ← exp_zero]
+    exact exp_le_exp.mpr (by decide)
+  · by_cases ha : a = ⟨i, hi⟩
+    · right
+      refine ⟨by rw [ha, Fin.val_mk, Nat.sub_self]; exact Nat.zero_le _, ?_⟩
+      rw [ha, mulSingle_eq_same, mulSingle_eq_of_ne hb, hϖ, Units.val_one, map_one,
+        ← exp_add, neg_add_cancel, exp_zero]
+    · left
+      rw [mulSingle_eq_of_ne ha, mulSingle_eq_of_ne hb]
+
 open Multiset in
 /-- Satake's formula, in stages. Let `ρ` be a smooth representation of `GL_N` over the completion at
 `w`, `ϖ` a uniformiser (`v ϖ = exp (-1)`), `q = w.q`, `x` fixed by `GL_N(𝒪_w)` (`localIntGL`),
@@ -773,23 +780,8 @@ lemma IsExponent.apply_partialHecke (hϖ : v ϖ.val = exp (-1)) {x : V}
     -- the valuations of the entries of `t`, against the levels `i + 1 - (r + 1)` of the
     -- parahoric subgroup that fixes `partialHecke ρ (r + 1) j x`
     have h_levels : ∀ a b : Fin N, b < a → v (t b).val ≤ v (t a).val ∨
-        a.val + 1 - (r + 1) ≤ b.val + 1 - (r + 1) ∧ v (t b).val ≤ v (t a).val * exp 1 := by
-      intro a b hba
-      by_cases hb : b = ⟨r, hr⟩
-      · left
-        have ha : a ≠ ⟨r, hr⟩ := by rintro rfl; exact hba.ne hb
-        dsimp only [t]
-        rw [hb, mulSingle_eq_same, mulSingle_eq_of_ne ha, hϖ, Units.val_one, map_one, ← exp_zero]
-        exact exp_le_exp.mpr (by decide)
-      · by_cases ha : a = ⟨r, hr⟩
-        · right
-          refine ⟨by rw [ha, Fin.val_mk, Nat.sub_self]; exact Nat.zero_le _, ?_⟩
-          dsimp only [t]
-          rw [ha, mulSingle_eq_same, mulSingle_eq_of_ne hb, hϖ, Units.val_one, map_one,
-            ← exp_add, neg_add_cancel, exp_zero]
-        · left
-          dsimp only [t]
-          rw [mulSingle_eq_of_ne ha, mulSingle_eq_of_ne hb]
+        a.val + 1 - (r + 1) ≤ b.val + 1 - (r + 1) ∧ v (t b).val ≤ v (t a).val * exp 1 :=
+      fun a b hba ↦ valuation_mulSingle_le_or hϖ hr hba
     -- the eigenvalue of the diagonal matrix with `ϖ` at `r`, on a vector fixed by the parahoric
     have h_eigen : l (ρ (diagGL t) (partialHecke ρ (r + 1) j x)) =
         θ ⟨r, hr⟩ ϖ / w.q ^ (N - (r + 1)) * l (partialHecke ρ (r + 1) j x) := by
