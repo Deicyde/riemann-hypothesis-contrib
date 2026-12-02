@@ -8,18 +8,23 @@ import New.Reduction.MainInequality
 import New.Reduction.Zeros.Criterion
 import New.Reduction.Zeros.PrimeNumberTheorem
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.ZeroReflection -- shake: keep (`New.Main` uses it)
+import TauCeti.Data.Nat.ModEq
 
 /-!
 # The one-sided bound, and the theorem in half-plane form
 
-For admissible data at an integer `x`, the main inequality and the prime number theorem at a much
-larger cut-off `x₁` give the bound `R_{q₀}(x) ≤ (128 φ(q₀) + 32) x ^ (-1/2 + ε)` for large `x`.
-The one-sided criterion gives non-vanishing of Dirichlet `L`-functions in `re s > 1/2`.
+For `0 < δ < 1/100` and all sufficiently large integers `x`, choose admissible data with
+`log b ≤ 2 x ^ δ` and `m ≥ √x`. The term `log⁶ b / m` from the main inequality
+then gives the exponent `-1/2 + 6 δ`. The prime number theorem bounds both remainders at the
+larger cut-off `x₁` by `x ^ (-2)` in absolute value. Together these estimates give
+`R_{q₀}(x) ≤ (64 φ(q₀) + 3) x ^ (-1/2 + 6 δ)`.
 
-The exponent `-1/2 + 6 ε` comes from the term `log⁶ b / m`: choose `log b ≤ 2 x^ε` and
-`m ≥ √x`. The auxiliary cutoff is large enough for the prime number theorem to bound both
-remainders there by `x^(-2)`. The passage to real `x` and the choice of a smaller `ε` preserve
-the resulting exponent bound.
+Given `ε > 0`, choose `0 < δ < 1/100` with `6 δ ≤ ε`.
+For real `y ≥ 2`, compare `R_{q₀}(y)` with `R_{q₀}(⌊y⌋)`, allowing an error of `26 / y`
+and a factor of two in the bound for the power of the floor. This gives
+`R_{q₀}(y) ≤ (128 φ(q₀) + 32) y ^ (-1/2 + ε)` for all large real `y`. The one-sided criterion
+then gives non-vanishing of Dirichlet `L`-functions in `re s > 1/2`, with the pole of the
+principal character at `s = 1` excluded.
 
 Notions from other files:
 * `Parameters`: a multiple `q₀ = P.q₀` of `18480` and a prime `d = P.d ≡ q₀ / 2 - 1` modulo `q₀`.
@@ -39,7 +44,7 @@ namespace New
 /-- Let `q₀ = P.q₀` and `d = P.d` be the modulus and the prime of the parameters `P`. Let
 `R_q(y) = primeRemainder d q y = ∑_{n ≤ y} λ(n) (1/n - 1/y) - log y / φ(q) - c_q`. Admissible data
 `D` for `P` include scales `x = D.x`, `x₁ = D.x₁` and `b` (`D.logB = log b`) with
-`(log b) ^ 100 ≤ x`, `x ^ 10⁶ ≤ x₁`, `x₁ ^ 10⁶ ≤ b` and `log log b ≥ 10¹² P.constantBound`, and an
+`(log b) ^ 100 ≤ x`, `x ^ 1000 ≤ x₁`, `x₁ ^ 100 ≤ b` and `log log b ≥ 100 P.constantBound`, and an
 integer `m = D.m` in `[√x, 2 √x]`. Then `R_{q₀}(x) ≤ φ(q₀) log⁶ b / m + |R_{q₀}(x₁)| + log
 b · |R₁(x₁)|`. -/
 lemma Data.primeRemainder_le {P : Parameters} (D : Data P) :
@@ -79,7 +84,7 @@ lemma Data.primeRemainder_le {P : Parameters} (D : Data P) :
           D.logB * |primeRemainder P.d 1 D.x₁| := by grw [h_ratio, ← pow_succ']
 
 /-- Let `0 < ε < 1/100`. A term `D : Data P` (admissible data) bundles all the choices that the main
-inequality needs, among them integer scales `x`, `x₁`, `b` with `x ^ 10⁶ ≤ x₁` and `x₁ ^ 10⁶ ≤ b`
+inequality needs, among them integer scales `x`, `x₁`, `b` with `x ^ 1000 ≤ x₁` and `x₁ ^ 100 ≤ b`
 (`D.logX₁ = log x₁`, `D.logB = log b`) and a power of two `m = D.m` in `[√x, 2 √x]`. For every large
 integer `x` such data exist with `D.x = x`, `log b ≤ 2 x ^ ε`, `√x ≤ m` and
 `x ^ (ε / 12) ≤ log x₁`. -/
@@ -195,16 +200,8 @@ lemma natFloor_rpow_le_two_mul_rpow {y t : ℝ} (hy : 2 ≤ y) (ht_ge : -1 ≤ t
 /-- If `q₀ > 0` is even and `d ≡ q₀ / 2 - 1` modulo `q₀`, then `q₀` divides `2 (d + 1)` but not
 `d + 1`. This is the form of the congruence in `Parameters`. -/
 lemma dvd_two_mul_succ_and_not_dvd_succ {q₀ d : ℕ} (hq₀_pos : 0 < q₀) (hq₀_even : 2 ∣ q₀)
-    (hd : d ≡ q₀ / 2 - 1 [MOD q₀]) : q₀ ∣ 2 * (d + 1) ∧ ¬q₀ ∣ d + 1 := by
-  obtain ⟨q, rfl⟩ := hq₀_even
-  have h_half : 2 * q / 2 - 1 + 1 = q := by omega
-  have hd_succ : ((d + 1 : ℕ) : ZMod (2 * q)) = q := by
-    rw [natCast_eq_natCast_iff]
-    simpa only [h_half] using hd.add_right 1
-  constructor
-  · rw [← natCast_eq_zero_iff, Nat.cast_mul, hd_succ, ← Nat.cast_mul, natCast_self]
-  · rw [← natCast_eq_zero_iff, hd_succ, natCast_eq_zero_iff]
-    exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega)
+    (hd : d ≡ q₀ / 2 - 1 [MOD q₀]) : q₀ ∣ 2 * (d + 1) ∧ ¬q₀ ∣ d + 1 :=
+  (Nat.modEq_div_two_sub_one_iff (even_iff_two_dvd.2 hq₀_even) hq₀_pos.ne').1 hd
 
 /-- **One-sided bound.** Let `q₀ > 0` be a multiple of `18480`, let `d ≡ q₀ / 2 - 1` modulo `q₀` be
 a prime, and let `ε > 0`. Then `R = primeRemainder d q₀` satisfies
