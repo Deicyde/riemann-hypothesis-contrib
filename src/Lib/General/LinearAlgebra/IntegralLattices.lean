@@ -377,25 +377,35 @@ variable {R M N}
 /-- The index of M ∩ M' in M', as additive groups (0 if infinite). -/
 abbrev submoduleIndex (M M' : Submodule R (m → A)) : ℕ := M.toAddSubgroup.relIndex M'.toAddSubgroup
 
+namespace IsIntMatrix
+
+/-- If the entries of a matrix over `A` lie in the subring `R`, it is the image of a matrix over
+`R` under the inclusion of coefficients. -/
+lemma exists_integral_lift (hM : IsIntMatrix R M) :
+    ∃ M₀ : Matrix m n R, M₀.map Subtype.val = M :=
+  ⟨of fun i j ↦ ⟨M i j, hM i j⟩, rfl⟩
+
 /-- The sum of two matrices with integral entries has integral entries. -/
-lemma IsIntMatrix.add (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M + N) :=
+lemma add (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M + N) :=
   fun i j ↦ R.add_mem (hM i j) (hN i j)
 
 /-- The difference of two matrices with integral entries has integral entries. -/
-lemma IsIntMatrix.sub (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M - N) :=
+lemma sub (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M - N) :=
   fun i j ↦ R.sub_mem (hM i j) (hN i j)
 
 /-- A matrix with integral entries, multiplied by an element of `R`, has integral entries. -/
-lemma IsIntMatrix.smul {a : A} (ha : a ∈ R) (hM : IsIntMatrix R M) : IsIntMatrix R (a • M) :=
+lemma smul {a : A} (ha : a ∈ R) (hM : IsIntMatrix R M) : IsIntMatrix R (a • M) :=
   fun i j ↦ R.mul_mem ha (hM i j)
 
 /-- The transpose of a matrix with integral entries has integral entries. -/
-lemma IsIntMatrix.transpose (hM : IsIntMatrix R M) : IsIntMatrix R Mᵀ :=
+lemma transpose (hM : IsIntMatrix R M) : IsIntMatrix R Mᵀ :=
   fun i j ↦ hM j i
 
 /-- The identity matrix has integral entries. -/
-lemma IsIntMatrix.one [DecidableEq n] : IsIntMatrix R (1 : Matrix n n A) :=
+lemma one [DecidableEq n] : IsIntMatrix R (1 : Matrix n n A) :=
   fun i j ↦ by by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
+
+end IsIntMatrix
 
 /-- Let `R` be a subring of the commutative ring `A` and `g` a unit of `A`. An element `x` of `A` is
 an `R`-multiple of `g` if and only if `g⁻¹ * x` lies in `R`. -/
@@ -409,6 +419,11 @@ in `R`. -/
 lemma IsIntMatrix.mulVec {v : n → A} (hM : IsIntMatrix R M) (hv : v ∈ intVectors R n) :
     M *ᵥ v ∈ intVectors R m :=
   fun i ↦ R.sum_mem fun j _ ↦ R.mul_mem (hM i j) (hv j)
+
+/-- An integral row multiplied on the right by a matrix with entries in `R` has entries in `R`. -/
+lemma IsIntMatrix.vecMul {M : Matrix n m A} {v : n → A} (hM : IsIntMatrix R M)
+    (hv : v ∈ intVectors R n) : v ᵥ* M ∈ intVectors R m := by
+  simpa only [mulVec_transpose] using hM.transpose.mulVec hv
 
 /-- The product of two matrices with integral entries has integral entries. -/
 lemma IsIntMatrix.mul {N : Matrix n l A} (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) :
@@ -586,6 +601,12 @@ lemma _root_.Membership.mem.isIntMatrix_inv (hk : k ∈ intGL n R) : IsIntMatrix
 lemma mulVec_mem_intVectors_iff (hk : k ∈ intGL n R) {w : n → A} :
     k *ᵥ w ∈ intVectors R n ↔ w ∈ intVectors R n :=
   ⟨fun hw ↦ by simpa using hk.isIntMatrix_inv.mulVec hw, hk.isIntMatrix.mulVec⟩
+
+/-- If `k` and its inverse have entries in `R`, the row `w k` is integral if and only if `w` is. -/
+lemma vecMul_mem_intVectors_iff (hk : k ∈ intGL n R) {w : n → A} :
+    w ᵥ* k.val ∈ intVectors R n ↔ w ∈ intVectors R n := by
+  rw [← mulVec_transpose k.val w]
+  exact mulVec_mem_intVectors_iff ((transposeGL_mem_intGL_iff k).2 hk)
 
 variable {u : Aˣ} [StarRing A] {J : Matrix n n A} {T : 𝔰.Form A} {x : U J}
 
@@ -769,8 +790,7 @@ lemma liftIntegralFn_mul {B : Type*} [CommRing B] (π : R →+* B) [Fintype m] [
       liftIntegralFn π (fun S : Matrix m n B ↦ f ((b.map π).val * S * (a.map π).val)) M := by
   by_cases hM : IsIntMatrix R M
   · -- An integral `M` comes from a matrix over `R`, and both `R.subtype` and `π` respect products.
-    obtain ⟨M₀, rfl⟩ : ∃ M₀ : Matrix m n R, M = M₀.map R.subtype :=
-      ⟨of fun i j ↦ ⟨M i j, hM i j⟩, rfl⟩
+    obtain ⟨M₀, rfl⟩ : ∃ M₀ : Matrix m n R, M₀.map R.subtype = M := hM.exists_integral_lift
     simp only [GeneralLinearGroup.val_map_apply, ← Matrix.map_mul, liftIntegralFn_map_subtype]
   · -- If `M` is not integral, neither is `b M a`, so both sides are `0`.
     rw [liftIntegralFn_of_not_isIntMatrix π _ hM, liftIntegralFn_of_not_isIntMatrix π _]

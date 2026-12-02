@@ -268,8 +268,12 @@ lemma IsLabel.isIrreducibleChar_labelChar (hc : IsLabel (Fintype.card n) c) :
     isClassFunction_evalGL (h_norm.trans_ne one_ne_zero) h_norm h_degree
     fun χ hχ _ _ ↦ hχ.exists_classInner_eq h_virtual
 
+variable (hc : IsLabel r c)
+
+include hc
+
 /-- Green's function with label `c` is a character of `GL n k` for every `n`. -/
-lemma IsLabel.isChar_labelChar (hc : IsLabel r c) : IsChar ((labelChar T c).evalGL (n := n)) := by
+lemma IsLabel.isChar_labelChar : IsChar ((labelChar T c).evalGL (n := n)) := by
   -- `labelChar T c` is an irreducible character in dimension `r` and vanishes in the others.
   obtain rfl | h_card_ne := eq_or_ne (Fintype.card n) r
   · exact (hc.isIrreducibleChar_labelChar (n := n) T).isChar
@@ -282,14 +286,14 @@ lemma IsLabel.isChar_labelChar (hc : IsLabel r c) : IsChar ((labelChar T c).eval
 /-- Green's function with label `c` lifts to itself over `ℕ` along the trivial extension `k/k`. This
 is `IsLabel.isChar_labelChar` in terms of `Lift`: for each m, Ξ_c on GL_m(k) is an ℕ-combination of
 characters. -/
-lemma lift_labelChar_self (hc : IsLabel r c) : Lift ℕ (labelChar T c) (labelChar T c) := by
+lemma lift_labelChar_self : Lift ℕ (labelChar T c) (labelChar T c) := by
   intro m
   exact hasCommonLift_of_gal_trivial Subsingleton.eq_one
     (hc.isChar_labelChar (n := Fin m) T).mem_virtualChars fun g ↦ by simp
 
 /-- If x_χ = `New.charName` T χ is not a root of the label c, then the skewing operator of the
 character χ of GL_1(k) kills Ξ_c. -/
-lemma skew_detChar_labelChar_eq_zero (hc : IsLabel r c) {χ : MulChar k ℂ}
+lemma skew_detChar_labelChar_eq_zero {χ : MulChar k ℂ}
     (h_not_root : c.eval (charName T χ : k) ≠ 0) :
     skew 1 ((detChar χ).rankPart 1) (labelChar T c) = 0 := by
   -- `(detChar χ).rankPart 1` is `greenTau T P` for the linear `P = X - charName T χ`.
@@ -587,7 +591,7 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
     intro h_dvd_pow
     have h_three_dvd_b : 3 ∣ b := by lia
     obtain rfl : 3 = l := prime_eq_prime_of_dvd_pow prime_three hl (h_three_dvd_b.trans h_dvd_pow)
-    obtain ⟨i, hi_le, hb_eq⟩ : ∃ i ≤ a, b = 3 ^ i := (dvd_prime_pow hl).mp h_dvd_pow
+    obtain ⟨i, -, hb_eq⟩ : ∃ i ≤ a, b = 3 ^ i := (dvd_prime_pow hl).mp h_dvd_pow
     -- `b ≥ 3`, `b = 3` would force `s = 0`, and `9` divides `3 ^ (i + 2)` but not `b`.
     rcases i with _ | _ | i <;> grind [one_lt_pow]
   have h_period : minimalPeriod (fun x : K ↦ x ^ Nat.card k) (ξ ^ l ^ a) = 3 ^ (e + 1) := by
@@ -625,13 +629,13 @@ private lemma labelChar_scaleRoots_of_irreducible [Algebra k K] {P : k[X]} {y : 
     greenCuspidal k (thetaChar T (.card k ^ P.natDegree) (algebraMap k K a * y)) (simClassOf f) =
       w (simClassOf f) * greenCuspidal k (thetaChar T (.card k ^ P.natDegree) y) (simClassOf f) by
     -- Both sides vanish unless `m = P.natDegree`, where `h_cusp` applies.
-    by_cases hm : m = P.natDegree <;> simp_all [mul_comm (w (simClassOf f)), mul_assoc]
+    by_cases m = P.natDegree <;> simp_all [mul_comm (w (simClassOf f)), mul_assoc]
   -- By `greenCuspidal_simClassOf_eq_mul`, compare the two characters at `z` when the eigenvalues
   -- of `f` are the `z ^ q ^ i`, `i < deg P`, `q = |k|`. Then `w (simClassOf f)` is `θ` at the
   -- norm of `z`, which is the value at `z` of the character named by `a` for `q ^ deg P`
   -- (`thetaChar_eq_apply_norm_pow`).
   refine fun hm ↦ greenCuspidal_simClassOf_eq_mul _ _ fun z ↦ ?_
-  by_cases hz : z = 0
+  by_cases z = 0
   · -- At `z = 0` both sides vanish.
     simp_all [w, θ, ← range_val, MulChar.map_zero, prod_pow_eq_pow_sum]
   · simp_all [w, θ, thetaChar_mul, root_pow_card_pow_pred_eq_one hP_irred hP_coeff hy,
