@@ -157,7 +157,8 @@ private lemma prod_riemannPhase_intAction (ht : ∑ l : K, star (a l) • μ l =
   simp only [← mul_sum] at hm
   simp only [← exp_sum, ← mul_sum, hm, h_int]
 
-variable {p} in
+variable {p}
+
 /-- For a Riemann tuple `p` (`hp`), the twisted translation (`New.RealComplexForm.thetaShift`) by
 `u` for `D.paddedNorm • x.automorphyForm` of `x.thetaProduct p μ w` at `z` equals the product over
 `l` of the twisted translation by `x.intAction (p l).1 u` for `x.automorphyForm` of
@@ -192,7 +193,7 @@ translation (`New.RealComplexForm.thetaShift`) by `a_k u` sends `θ_{μ_k}` to
 sends `x.thetaProduct p μ w` to `χ(u)^r e(⟨y, t⟩)` times `x.thetaProduct p μ' w`. Here `χ` is
 `x.multiplier`, and `e(⟨y, s⟩)` (`riemannPhase`) is `exp(2πi E(y, ·))` of the chosen lift of `s`,
 with `E` the Riemann form of `B = x.automorphyForm`, and `r` is `D.paddedNorm`. -/
-lemma thetaShift_thetaProduct {p : K → 𝓞 E × 𝓞 E} (hp : IsRiemannTuple p D)
+lemma thetaShift_thetaProduct (hp : IsRiemannTuple p D)
     (ht : ∑ k : K, star (p k).1 • μ k = t) {u y : V} (hy_mem : y ∈ x.latticeOver D.dualTorsion)
     (h_shift : ∀ k : K, x.automorphyForm.thetaShift (x.intAction (p k).1 u) (x.thetaCoord (μ k)) =
       (x.multiplier (x.intAction (p k).1 u) * x.automorphyForm.riemannPhase (x.intAction (p k).1 y)
@@ -214,8 +215,8 @@ is `x.multiplier`, `β = D.rescaledBeta ∈ 𝓞 E`, for which `β u` lies in
 `x.latticeOver D.dualTorsion`, `p k = (a_k, b_k)`, `r = D.paddedNorm` and
 `B = x.automorphyForm`. -/
 lemma thetaShift_periodPoint_thetaProduct {y : D.Index → E}
-    (hy : frameTorsionClass g y ∈ D.dualTorsion)
-    {p : K → 𝓞 E × 𝓞 E} (hp : IsRiemannTuple p D) (μ : K → D.dualTorsion) (z : V) :
+    (hy : frameTorsionClass g y ∈ D.dualTorsion) (hp : IsRiemannTuple p D)
+    (μ : K → D.dualTorsion) (z : V) :
     (D.paddedNorm • x.automorphyForm).thetaShift (x.periodPoint y) (x.thetaProduct p μ w) z =
       x.multiplier (x.periodPoint y) ^ D.paddedNorm *
         x.automorphyForm.riemannPhase (x.intAction D.rescaledBeta (x.periodPoint y))
@@ -240,7 +241,7 @@ lemma thetaShift_periodPoint_thetaProduct {y : D.Index → E}
 `x.thetaProduct p μ w` belongs to the theta space of degree `D.paddedNorm` for the lattice
 `x.latticeOver D.rTorsion`, with multiplier `x.multiplier ^ D.paddedNorm` twisted by the Riemann
 phase of `x.torsionLift t`. -/
-private lemma thetaProduct_mem_thetaSpace {p : K → 𝓞 E × 𝓞 E} (hp : IsRiemannTuple p D)
+private lemma thetaProduct_mem_thetaSpace (hp : IsRiemannTuple p D)
     (hμ : ∑ k : K, star (p k).1 • μ k = t) :
     x.thetaProduct p μ w ∈
       (D.paddedNorm • x.automorphyForm).thetaSpace (L := x.latticeOver D.rTorsion) fun l ↦
@@ -267,8 +268,8 @@ private lemma thetaProduct_mem_thetaSpace {p : K → 𝓞 E × 𝓞 E} (hp : IsR
 /-- Multiplying the `-x.torsionLift s` and `x.torsionLift s` twisted translates of two Riemann
 theta products with the same weighted index sum `t` cancels the canonical multiplier and phase
 factors, leaving the product with `μ k` shifted by `-(p k).1 • s` and `μ' k` by `(q k).1 • s`. -/
-private lemma thetaShift_neg_mul_thetaShift_thetaProduct {p : K → 𝓞 E × 𝓞 E}
-    (hp : IsRiemannTuple p D) (ht : ∑ k : K, star (p k).1 • μ k = t) {q : K → 𝓞 E × 𝓞 E}
+private lemma thetaShift_neg_mul_thetaShift_thetaProduct (hp : IsRiemannTuple p D)
+    (ht : ∑ k : K, star (p k).1 • μ k = t) {q : K → 𝓞 E × 𝓞 E}
     (hq : IsRiemannTuple q D) (ht' : ∑ k : K, star (q k).1 • μ' k = t) (s : D.dualTorsion)
     (z₀ z : V) :
     (D.paddedNorm • x.automorphyForm).thetaShift (-x.torsionLift s) (x.thetaProduct p μ w) z₀ *
@@ -376,7 +377,7 @@ values in 𝓞 E, `x.thetaProduct p μ w` is P(μ; z) = ∏_k θ_{μ_k}(a_k z + 
 Let p = (a, b) satisfy ∑ ā a = r, ∑ ā b = 0 (`hp`) and ∑ ā μ = t. Let q = (a', b') satisfy the same
 with μ' in place of μ, and write P' for the product attached to q. Then |T| P'(μ'; 0) P(μ; z) = √[T
 : T[r]] ∑_{s ∈ T} P(μ − a s; 0) P'(μ' + a' s; z), with both products taken at the same point w. -/
-lemma riemann_relation {p : K → 𝓞 E × 𝓞 E} (hp : IsRiemannTuple p D)
+lemma riemann_relation (hp : IsRiemannTuple p D)
     (ht : ∑ k : K, star (p k).1 • μ k = t) {q : K → 𝓞 E × 𝓞 E} (hq : IsRiemannTuple q D)
     (ht' : ∑ k : K, star (q k).1 • μ' k = t) [Fintype D.dualTorsion] (z : V) :
     Fintype.card D.dualTorsion * x.thetaProduct q μ' w 0 * x.thetaProduct p μ w z =
@@ -462,7 +463,7 @@ private lemma valuation_card_mul_thetaCoord_le [Fintype D.dualTorsion] {s o u : 
 
 /-- The bound on the values of the size function in the proof of
 `exists_forall_valuation_thetaCoord_zero_le`. Let `r = D.paddedNorm = k + 3` and `v |T| = 1` (`hv`),
-let `θ_o(0) ≠ 0` have the largest valuation `top` among the theta constants (`ho`), and let `u`
+let `θ_o(0)` have the largest valuation `top` among the theta constants (`ho`), and let `u`
 maximise `min (v θ_{s-t}(0)) (v θ_{-t}(0))` over `t`, with maximum `best` (`hu`). If every
 `v θ_t(z)` is at most `v (exp (B(z, z) / 2)) ρ` (`h_le`), `ρ` the norm of `θ_0`, then at each
 torsion point `z` the product of the sizes (`New.ThetaTori.LatticeForm.sizeAt`) of `θ_s`,
@@ -473,7 +474,6 @@ private lemma mul_sizeAt_le_inf_mul_thetaNorm_pow [Fintype D.dualTorsion] {s o u
     (ho : ∀ t : D.dualTorsion, v (x.thetaCoord t 0) ≤ v (x.thetaCoord o 0))
     (hu : ∀ t : D.dualTorsion, v (x.thetaCoord (s - t) 0) ⊓ v (x.thetaCoord (-t) 0) ≤
       v (x.thetaCoord (s - u) 0) ⊓ v (x.thetaCoord (-u) 0))
-    (h_top : x.thetaCoord o 0 ≠ 0)
     (h_le : ∀ (t : D.dualTorsion) (z : torsionPoints x.periodLattice),
       v (x.thetaCoord t z) ≤ v (exp (x.automorphyForm z z / 2)) * x.automorphyForm.thetaNorm v
         (x.thetaCoord 0))
@@ -484,6 +484,8 @@ private lemma mul_sizeAt_le_inf_mul_thetaNorm_pow [Fintype D.dualTorsion] {s o u
           ((k + 1) • x.automorphyForm).sizeAt v (x.thetaCoord 0 ^ (k + 1))) z ≤
       (v (x.thetaCoord (s - u) 0) ⊓ v (x.thetaCoord (-u) 0)) *
         x.automorphyForm.thetaNorm v (x.thetaCoord 0) ^ D.paddedNorm := by
+  rcases eq_or_ne (x.thetaCoord o 0) 0 with h_top | h_top
+  · simp [h_top]
   set top : ℝ≥0 := v (x.thetaCoord o 0)
   set best : ℝ≥0 := v (x.thetaCoord (s - u) 0) ⊓ v (x.thetaCoord (-u) 0)
   set ρ : ℝ≥0 := x.automorphyForm.thetaNorm v (x.thetaCoord 0)
@@ -539,11 +541,9 @@ lemma exists_forall_valuation_thetaCoord_zero_le
   set top : ℝ≥0 := v (x.thetaCoord o 0)
   set best : ℝ≥0 := v (x.thetaCoord (s - u) 0) ⊓ v (x.thetaCoord (-u) 0)
   suffices h_best : top ≤ best from ⟨u, x.valuation_thetaCoord_le_of_le_inf ho h_best⟩
-  -- All `x.thetaCoord t` have the same norm `ρ > 0`, and they do not all vanish at `0`.
+  -- All `x.thetaCoord t` have the same norm `ρ > 0`.
   set ρ : ℝ≥0 := x.automorphyForm.thetaNorm v (x.thetaCoord 0)
   have hρ : 0 < ρ := h_good.thetaNorm_pos (x.thetaCoord_mem_thetaSpace 0) (x.thetaCoord_ne_zero 0)
-  have h_top : x.thetaCoord o 0 ≠ 0 := fun h_zero ↦ x.thetaCoord_vector_ne_zero 0 <|
-    funext fun t ↦ by simpa [top, h_zero] using ho t
   have h_size_mem (t : D.dualTorsion) : x.automorphyForm.sizeAt v (x.thetaCoord t) ∈
       x.automorphyForm.sizes v :=
     .of_mem_thetaSpace h_good.toIsAmpleType (x.thetaCoord_mem_thetaSpace t)
@@ -568,7 +568,7 @@ lemma exists_forall_valuation_thetaCoord_zero_le
   suffices h_value : ∀ z : torsionPoints x.periodLattice, top * φ z ≤ best * ρ ^ D.paddedNorm by
     exact le_of_mul_le_mul_right (by simpa [h_norm] using mul_iSup_le h_value)
       (pow_pos hρ D.paddedNorm)
-  exact x.mul_sizeAt_le_inf_mul_thetaNorm_pow hr_eq (by simpa using hv) ho hu h_top h_le
+  exact x.mul_sizeAt_le_inf_mul_thetaNorm_pow hr_eq (by simpa using hv) ho hu h_le
 
 /-- Along a surjective ring map `φ : A →+* B`, every form of degree `d` over `B` is the image of a
 form of degree `d` over `A`: mapping coefficients by `φ` is surjective on homogeneous

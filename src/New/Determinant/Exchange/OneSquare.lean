@@ -396,6 +396,22 @@ lemma integrable_downIntegrand (h𝔪 : Nonempty 𝔪.places) (hf₁ : f₁ ∈ 
     exists_integrable_kernel_bound (A := A') hf₁ hf₂ ν₀ (K := K) h_le fun v ↦ by fun_prop
   exact (h_bound w (hw N)).left
 
+/-- Let `μ` and `ν` be s-finite measures on `X` and `Y`, with functions `F₁ : X → ℂ` and
+`F₂ : Y → ℂ`. Suppose a kernel `K : X → Y → ℂ` factors as `K x y = K₁ x * K₂ y`, where
+`K₁ : X → ℂ` and `K₂ : Y → ℂ`. The integral of `F₁ x * F₂ y * K x y` against `μ.prod ν` is
+`(∫ x, K₁ x * F₁ x ∂μ) * (∫ y, K₂ y * F₂ y ∂ν)`. -/
+private lemma integral_prod_mul_of_kernel_eq_mul {X Y : Type*}
+    [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} [SFinite μ] [SFinite ν]
+    (F₁ : X → ℂ) (F₂ : Y → ℂ)
+    {K : X → Y → ℂ} {K₁ : X → ℂ} {K₂ : Y → ℂ} (hK : ∀ x y, K x y = K₁ x * K₂ y) :
+    ∫ g : X × Y, F₁ g.1 * F₂ g.2 * K g.1 g.2 ∂μ.prod ν =
+      (∫ x, K₁ x * F₁ x ∂μ) * (∫ y, K₂ y * F₂ y ∂ν) := by
+  rw [← integral_prod_mul]
+  refine integral_congr_ae (.of_forall fun ⟨x, y⟩ ↦ ?_)
+  dsimp only
+  rw [hK]
+  ac_rfl
+
 /-- Let `b₂ * ν₀ = b₁`, let `x` be a matrix modulo `𝔪` and let `P₁`, `P₂` be polynomials on the
 pairs `(U₁, A)`, `(U₂, A)`. `upIntegrand` is `f₁ g₁ * f₂ g₂ * ν₀ (det g₂)` times the theta kernel of
 `(U₁ ⊕ U₂, A)`. Here it is taken for the point datum at `x`, the Fock vector of `P₁ P₂` and the
@@ -418,14 +434,10 @@ lemma integral_upIntegrand {a₁ a₂ b₁ b₂ : AutChar E} (hb : b₂ * ν₀ 
         lift (pairThetaKer U₂ A a₂ b₂)
           (modDatum U₂ A 𝔪 (Pi.single x.toCols₂ 1) (polyVector (realSigns E (homSigns s₂ s')) P₂))
           f₂ h ∂A.quotMeasure := by
-  simp_rw [integral_prod_symm _ h_int, lift, ← integral_prod_mul]
-  refine integral_congr_ae (.of_forall fun h ↦ integral_congr_ae (.of_forall fun g ↦ ?_))
+  rw [integral_prod_symm _ h_int]
   -- `modKernel` is by definition the theta kernel at the datum of a polynomial.
-  change f₁ g.1 * f₂ g.2 * (ν₀.val g.2.det * modKernel (U₁.sum U₂) A (a₁ * a₂) b₁ 𝔪 (Pi.single x 1)
-      (renameRowsCols id Sum.inl P₁ * renameRowsCols id Sum.inr P₂) (G.sum g) h) =
-    (modKernel U₁ A a₁ b₁ 𝔪 (Pi.single x.toCols₁ 1) P₁ g.1 h * f₁ g.1) *
-      (modKernel U₂ A a₂ b₂ 𝔪 (Pi.single x.toCols₂ 1) P₂ g.2 h * f₂ g.2)
-  linear_combination (f₁ g.1 * f₂ g.2) * modKernel_single_sum_left A U₁ U₂ ν₀ hb x P₁ P₂ g.1 g.2 h
+  exact integral_congr_ae (.of_forall fun h ↦ integral_prod_mul_of_kernel_eq_mul f₁ f₂
+    (fun g₁ g₂ ↦ modKernel_single_sum_left A U₁ U₂ ν₀ hb x P₁ P₂ g₁ g₂ h))
 
 /-- Let `b₂ = b₁ ν₀`, let `y` be a matrix modulo `𝔪` and let `P₁`, `P₂` be polynomials on the pairs
 `(A', U₁)`, `(A', U₂)` of spaces. Suppose `downIntegrand` is integrable for `y` and the Fock vector
@@ -449,14 +461,10 @@ lemma integral_downIntegrand {a₁ a₂ b₁ b₂ : AutChar E} (hb : b₁ * ν�
         lift (pairThetaKer A' U₂ b₂ a₂).swap
           (modDatum A' U₂ 𝔪 (Pi.single y.toRows₂ 1) (polyVector (realSigns E (homSigns s s₂)) P₂))
           f₂ h ∂A'.quotMeasure := by
-  simp_rw [integral_prod_symm _ h_int, lift, ← integral_prod_mul]
-  refine integral_congr_ae (.of_forall fun h ↦ integral_congr_ae (.of_forall fun g ↦ ?_))
+  rw [integral_prod_symm _ h_int]
   -- `modKernel` is by definition the theta kernel at the datum of a polynomial.
-  change f₁ g.1 * f₂ g.2 * (ν₀.val g.2.det * modKernel A' (U₁.sum U₂) b₁ (a₁ * a₂) 𝔪 (Pi.single y 1)
-      (renameRowsCols Sum.inl id P₁ * renameRowsCols Sum.inr id P₂) h (G.sum g)) =
-    (modKernel A' U₁ b₁ a₁ 𝔪 (Pi.single y.toRows₁ 1) P₁ h g.1 * f₁ g.1) *
-      (modKernel A' U₂ b₂ a₂ 𝔪 (Pi.single y.toRows₂ 1) P₂ h g.2 * f₂ g.2)
-  linear_combination (f₁ g.1 * f₂ g.2) * modKernel_single_sum_right A' U₁ U₂ ν₀ hb y P₁ P₂ h g.1 g.2
+  exact integral_congr_ae (.of_forall fun h ↦ integral_prod_mul_of_kernel_eq_mul f₁ f₂
+    (fun g₁ g₂ ↦ modKernel_single_sum_right A' U₁ U₂ ν₀ hb y P₁ P₂ h g₁ g₂))
 
 /-- Suppose that at `g = (g₁, g₂)` the theta integral `thetaIntegral` of `(U₁ ⊕ U₂, A)` with the
 datum `modDatum` of `Ψ` and `w` is `c` times the integral over `A'` of the theta kernel `pairTheta`
@@ -956,11 +964,8 @@ number `c` with `‖c‖ ^ 2 = C * lValueProd S (ν i) t ≠ 0`, such that
 dividing `𝔪 i`, and `lValueProd S ν t = ∏_{w ∈ S} q_w ^ (t ^ 2) ∏_{1 ≤ z ≤ t} |L^S(z, ν)| ^ 2`, with
 `q_w` the residue cardinality and `L^S(z, ν)` the Euler product of the base change of `ν` outside
 `S ∪ S̄`. -/
-theorem equivariant_and_exists_sum_eq_of_areMatched {E n n' n₁ n₂ : Type} [Field E] [CMType E]
-    [WeilData E] [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
-    [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
-    {s : n → ℤˣ} {s' : n' → ℤˣ} {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ}
-    (A' : Space E n s) (A : Space E n' s') (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂) {I : Type*}
+theorem equivariant_and_exists_sum_eq_of_areMatched (A' : Space E n s) (A : Space E n' s')
+    (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂) {I : Type*}
     {e : GInf E s' → ℂ} {e' : GInf E s → ℂ} {e₁ : GInf E s₁ → ℂ} {e₂ : GInf E s₂ → ℂ}
     {a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' : I → AutChar E}
     {P₁ : MvPolynomial (InfinitePlace E × n' × n₁) ℂ}
