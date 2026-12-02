@@ -278,7 +278,7 @@ namespace New.Variety
 
 /-- For a homomorphism `Φ` from a finite group `G`, `n` times the number of elements of the fibre
 of `Φ` over `a` is `n * |G| / |Φ.range|` if `a` is in the range of `Φ`, and `0` otherwise. -/
-lemma mul_card_preimage_singleton {G H : Type} [AddCommGroup G] [AddCommGroup H] [Finite G]
+lemma mul_card_preimage_singleton {G H : Type} [AddGroup G] [AddGroup H] [Finite G]
     (Φ : G →+ H) (n : ℕ) (a : H) [Decidable (a ∈ Φ.range)] :
     n * Nat.card (Φ ⁻¹' {a}) = if a ∈ Φ.range then n * Nat.card G / Nat.card Φ.range else 0 := by
   split_ifs with ha
@@ -984,7 +984,6 @@ lemma New.Variety.UniversalFamily.exists_ne_bot_factorsThrough_sup {E k : Type} 
         (fun A : Submodule (ResField w.val) (D.Index → ResField w.val) ↦
           specMap ((iterateFrobenius k l (m A)).comp π) ≫ α A)
         (fun A : Submodule (ResField w.val) (D.Index → ResField w.val) ↦ A ⊔ W) := by
-  classical
   -- Let `y` and `y' B` be the objects over `V` behind the points `s` and `α B`; `x₀` and `x B` are
   -- their reductions to `k`, the latter twisted by Frobenius. The isogeny `ψ B` from `y` to `y' B`
   -- reduces to an isogeny `g B` from `x₀` to `x B`. Its kernel depends only on the reduction of the
