@@ -414,7 +414,8 @@ theorem integral_conj_theta_mul_theta (h_rank : 2 * card n < card m) (a b : AutC
         rw [← graphSplitting_lagrangian_injective.tsum_eq h_support, ← e.tsum_eq]
         exact congrArg _ (tsum_congr (zeroTerm_graphSplitting_doubleDatum b f f' g g'))
 
-open ContinuousLinearMap in
+open ContinuousLinearMap
+
 /-- Let the rank of `T` exceed twice that of `S`. There is a finite constant `C` such that, with
 absolute values inside, both sides of the doubling identity (the integral of the product of two
 theta kernels over `[U(T)]` and the sum of matrix coefficients over the rational points of `U(S)`)
@@ -454,7 +455,6 @@ lemma exists_doubling_bound (h_rank : 2 * card n < card m) : ∃ C : ENNReal, C 
           exact congrArg eNorm (zeroTerm_graphSplitting_doubleDatum b f f' g g' δ).symm
       _ ≤ _ := by grw [hd, mul_assoc, ← le_add_self]
 
-open ContinuousLinearMap in
 /-- Let the rank of `T` exceed twice that of `S`. For any data `f`, `f'`, both sides of the doubling
 identity, with absolute values inside (the integral over `[U(T)]` and the sum over the rational
 points of `U(S)`), are at most a finite constant times a common power of the heights `S.height`
@@ -499,9 +499,8 @@ lemma measurePreserving_quotMeasure_unfold (S : Space E n s) :
     MeasurePreserving (fun p : (G E s × G E s) × S.Γ ↦ (p.1.1, p.1.1⁻¹ * (p.2 * p.1.2)))
       ((S.quotMeasure.prod S.quotMeasure).prod .count) (S.quotMeasure.prod volume) :=
   -- Reassociate, map `(g, γ)` to `γ * g`, then translate the second component by `g'⁻¹`.
-  (measurePreserving_prod_inv_mul S.quotMeasure volume).comp <|
-    ((MeasurePreserving.id S.quotMeasure).prod measurePreserving_orbitMeasure).comp
-      (measurePreserving_prodAssoc S.quotMeasure S.quotMeasure Measure.count)
+  (measurePreserving_prod_inv_mul S.quotMeasure volume).comp
+    (measurePreserving_prod_orbitMeasure (ν := Measure.count (α := S.Γ)) S.quotMeasure)
 
 omit [WeilData E] in
 /-- If `‖y g‖ * height g ^ l ≤ B` and `‖y' g‖ * height g ^ l ≤ B'` for all `g`, then a constant `C`
@@ -516,7 +515,7 @@ lemma enorm_mul_height_pow_le {y y' : G E s → ℂ} {l : ℕ} {B B' : ℝ}
         ring
     _ ≤ C * (.ofReal B' * .ofReal B) := by grw [hB, hB']
 
-open ContinuousLinearMap Continuous in
+open Continuous in
 /-- The inner product formula before the choice of a sharp datum. Let `2 n < m` for the ranks of
 `S`, `T`, let `f` be clean (`IsClean`) and `f'` any datum (by default `f`); `a`, `b` are the
 characters that twist the Weil representation `ω`. For automorphic `y`, `y'` of rapid decay
@@ -606,7 +605,7 @@ lemma weilMatrixCoeff_mul {A : Set (FinPlace E)} (b : AutChar E) {f : 𝒮 (S.ho
   -- a multiple of `u`.
   set u : 𝒮 (S.hom T) := pairWeil S T 1 b (g, 1) f with hu
   have hu_vac : projOn (S.hom T) A u = u :=
-    projOn_pairWeil hf (g, 1) fun w hw ↦ onHom_atPlace_mem (hg w hw) (by simp)
+    projOn_pairWeil hf (g, 1) (onHom_mem_localLevel hg (one_mem _))
   have h_char : pairChar (s' := t) 1 b ((γ : G E s), 1) = (b.val (detFin 1 γ) : ℂ)⁻¹ := by
     -- The determinant of a finite point does not depend on the signs.
     have h_det : detFin 1 γ = detFin s γ := by ext <;> simp

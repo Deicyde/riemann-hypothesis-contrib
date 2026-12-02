@@ -5,12 +5,12 @@ import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
-import TauCeti.RingTheory.Valuation.Pair
 import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import Lib.Adelic.Hecke.Basic
 public import Lib.General.Groups.BesselGroups
+public import TauCeti.RingTheory.Valuation.Pair
 
 /-!
 # Integral matrices over subrings: Smith normal form, Gelfand's condition and lattices
@@ -54,7 +54,9 @@ Notions from other files:
 Known result: Commutativity of the spherical Hecke algebra of GL_n. This file proves the case that
 is used, by Gelfand's trick: over a valuation subring of a field the Hecke operators commute on
 fixed vectors of a representation. Source: J. Tits, Reductive groups over local fields, Corvallis
-1979, 3.3.3; T. Tamagawa, On the zeta functions of a division algebra, Ann. Math. 77 (1963).
+1979, 3.3.3; T. Tamagawa, On the zeta functions of a division algebra, Ann. Math. 77 (1963)
+387–405, §1, Lemma 10 and Thm 2 (pp. 392–393), commutativity stated at the start of §2 (p. 395);
+there over a p-adic field or division algebra, and by induction on n rather than Gelfand's trick.
 
 Part of a known result: the valuation pairs and integral matrices of this file are groundwork for
 Witt's extension theorem for unimodular hermitian lattices and for the Iwasawa decomposition (see
@@ -136,16 +138,21 @@ variable {A : Type*} [CommRing A] (R : Subring A) {n : Type*} [Fintype n] [Decid
 abbrev IsValuationPair : Prop :=
   ∀ a b : A, ∃ e : R, e.val * e = e ∧ R ∙ a ⊔ R ∙ b ≤ R ∙ (a - e * (a - b))
 
+variable {R} in
+/-- The ambient-ring idempotence condition is equivalent to idempotence inside the subring. -/
+lemma isValuationPair_iff : IsValuationPair R ↔ R.IsValuationPair := by
+  simp only [IsValuationPair, Subring.isValuationPair_iff, IsIdempotentElem, Subtype.ext_iff,
+    Subring.coe_mul]
+
 /-- A valuation subring `O` of a field `F` satisfies `New.IsValuationPair`: of two elements of `F`
 one is an `O`-multiple of the other. -/
 lemma isValuationPair_valuationSubring {F : Type*} [Field F] (O : ValuationSubring F) :
-    IsValuationPair O.toSubring := by
-  simpa only [IsValuationPair, Subring.isValuationPair_iff, IsIdempotentElem, Subtype.ext_iff,
-    Subring.coe_mul] using O.isValuationPair_toSubring
+    IsValuationPair O.toSubring :=
+  isValuationPair_iff.mpr O.isValuationPair_toSubring
 
 /-- If `R ⊆ A` satisfies `New.IsValuationPair`, so does `R` as a subring of itself. -/
-lemma IsValuationPair.top : IsValuationPair R → IsValuationPair (⊤ : Subring R) := by
-  simp_all [Subtype.ext_iff, IsValuationPair]
+lemma IsValuationPair.top : IsValuationPair R → IsValuationPair (⊤ : Subring R) :=
+  fun hR ↦ isValuationPair_iff.mpr (isValuationPair_iff.mp hR).top_subring
 
 /-- For a self-adjoint idempotent e of A, the endomorphism g ↦ e·g + (1−e)·1 of the unitary group of
 the identity form, the g in GL_n(A) with gᴴg = 1. -/
@@ -174,11 +181,8 @@ have entries in `R`. No divisibility among the entries of `d` is stated. -/
 lemma New.IsValuationPair.smith_normal_form {A n : Type*} [CommRing A] {R : Subring A} [Fintype n]
     [DecidableEq n] (hR : IsValuationPair R) (y : Matrix n n A) :
     ∃ k ∈ intGL n R, ∃ k' ∈ intGL n R, ∃ d : n → A, y = k.val * diagonal d * k'.val := by
-  have hR' : R.IsValuationPair := by
-    simpa only [New.IsValuationPair, Subring.isValuationPair_iff, IsIdempotentElem, Subtype.ext_iff,
-      Subring.coe_mul] using hR
   simpa only [intGL, MonoidHom.mem_range, exists_exists_eq_and]
-    using hR'.exists_eq_mul_diagonal_mul y
+    using (isValuationPair_iff.mp hR).exists_eq_mul_diagonal_mul y
 
 end Smith
 
@@ -373,21 +377,35 @@ variable {R M N}
 /-- The index of M ∩ M' in M', as additive groups (0 if infinite). -/
 abbrev submoduleIndex (M M' : Submodule R (m → A)) : ℕ := M.toAddSubgroup.relIndex M'.toAddSubgroup
 
+namespace IsIntMatrix
+
+/-- If the entries of a matrix over `A` lie in the subring `R`, it is the image of a matrix over
+`R` under the inclusion of coefficients. -/
+lemma exists_integral_lift (hM : IsIntMatrix R M) :
+    ∃ M₀ : Matrix m n R, M₀.map Subtype.val = M :=
+  ⟨of fun i j ↦ ⟨M i j, hM i j⟩, rfl⟩
+
 /-- The sum of two matrices with integral entries has integral entries. -/
-lemma IsIntMatrix.add (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M + N) :=
+lemma add (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M + N) :=
   fun i j ↦ R.add_mem (hM i j) (hN i j)
 
-lemma IsIntMatrix.sub (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M - N) :=
+/-- The difference of two matrices with integral entries has integral entries. -/
+lemma sub (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M - N) :=
   fun i j ↦ R.sub_mem (hM i j) (hN i j)
 
-lemma IsIntMatrix.smul {a : A} (ha : a ∈ R) (hM : IsIntMatrix R M) : IsIntMatrix R (a • M) :=
+/-- A matrix with integral entries, multiplied by an element of `R`, has integral entries. -/
+lemma smul {a : A} (ha : a ∈ R) (hM : IsIntMatrix R M) : IsIntMatrix R (a • M) :=
   fun i j ↦ R.mul_mem ha (hM i j)
 
-lemma IsIntMatrix.transpose (hM : IsIntMatrix R M) : IsIntMatrix R Mᵀ :=
+/-- The transpose of a matrix with integral entries has integral entries. -/
+lemma transpose (hM : IsIntMatrix R M) : IsIntMatrix R Mᵀ :=
   fun i j ↦ hM j i
 
-lemma IsIntMatrix.one [DecidableEq n] : IsIntMatrix R (1 : Matrix n n A) :=
+/-- The identity matrix has integral entries. -/
+lemma one [DecidableEq n] : IsIntMatrix R (1 : Matrix n n A) :=
   fun i j ↦ by by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
+
+end IsIntMatrix
 
 /-- Let `R` be a subring of the commutative ring `A` and `g` a unit of `A`. An element `x` of `A` is
 an `R`-multiple of `g` if and only if `g⁻¹ * x` lies in `R`. -/
@@ -396,10 +414,13 @@ lemma Filling.mem_span_unit_iff {g : Aˣ} {x : A} : x ∈ R ∙ g.val ↔ g⁻¹
 
 variable [Fintype n]
 
+/-- A matrix with integral entries sends a vector with entries in `R` to a vector with entries
+in `R`. -/
 lemma IsIntMatrix.mulVec {v : n → A} (hM : IsIntMatrix R M) (hv : v ∈ intVectors R n) :
     M *ᵥ v ∈ intVectors R m :=
   fun i ↦ R.sum_mem fun j _ ↦ R.mul_mem (hM i j) (hv j)
 
+/-- The product of two matrices with integral entries has integral entries. -/
 lemma IsIntMatrix.mul {N : Matrix n l A} (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) :
     IsIntMatrix R (M * N) :=
   fun i j ↦ R.sum_mem fun k _ ↦ R.mul_mem (hM i k) (hN k j)
@@ -512,6 +533,12 @@ lemma hasLeftInv_map_iff_of_surjective {S : Type*} [CommRing S] [Fintype k]
 /-- The submodule of R^n spanned by the columns of the matrix X. -/
 abbrev colSpan [Fintype k] : Submodule R (n → R) := X.mulVecLin.range
 
+/-- If `v` has a left inverse, the number of its columns is the dimension of their span. -/
+lemma HasLeftInv.card_eq_finrank_colSpan {E : Type} [Field E] {σ τ : Type} [Fintype τ]
+    [DecidableEq τ] [Fintype σ] {v : Matrix σ τ E} (h : HasLeftInv v) :
+    Fintype.card τ = Module.finrank E (colSpan v) := by
+  simp [v.mulVecLin.finrank_range_of_inj h.injective_mulVec]
+
 /-- The product of two rectangular matrices with left inverses has a left inverse. -/
 lemma HasLeftInv.mul {m : Type*} [Fintype k] [DecidableEq m] {X : Matrix n k R}
     {Y : Matrix k m R} (hX : HasLeftInv X) (hY : HasLeftInv Y) : HasLeftInv (X * Y) := by
@@ -557,9 +584,11 @@ open Matrix BesselIndex
 variable {A l n μ : Type*} [CommRing A] {R : Subring A} {M : Matrix l μ A}
   [Fintype n] [DecidableEq n] {𝔰 : Shape} {k : GL n A}
 
+/-- An element of GL_n(R) has integral entries as a matrix. -/
 lemma _root_.Membership.mem.isIntMatrix (hk : k ∈ intGL n R) : IsIntMatrix R k.val :=
   (mem_intGL.1 hk).1
 
+/-- The inverse of an element of GL_n(R) has integral entries as a matrix. -/
 lemma _root_.Membership.mem.isIntMatrix_inv (hk : k ∈ intGL n R) : IsIntMatrix R k⁻¹.val :=
   (inv_mem hk).isIntMatrix
 
@@ -608,6 +637,7 @@ section
 
 omit [StarRing A]
 
+/-- The negative of a matrix with integral entries has integral entries. -/
 lemma IsIntMatrix.neg (hM : IsIntMatrix R M) : IsIntMatrix R (-M) :=
   fun i j ↦ R.neg_mem (hM i j)
 
@@ -615,9 +645,7 @@ lemma IsIntMatrix.neg (hM : IsIntMatrix R M) : IsIntMatrix R (-M) :=
 `T'.splitGram` is a right inverse of `T.splitGram`. -/
 lemma splitGram_mul_splitGram_eq_one {T' : 𝔰.Form A} (h_inv : T * T' = 1) :
     T.splitGram * T'.splitGram = 1 := by
-  -- Multiply block by block: the hyperbolic blocks swap twice, the middle block is `T * T'`.
-  aesop (add simp [splitGram, fromBlocks_multiply, fromCols_mul_fromRows, fromCols_mul_fromBlocks,
-    fromBlocks_mul_fromRows, Matrix.one_apply])
+  simp [splitGram, Floors.hyperbolicGram_mul, h_inv]
 
 /-- If the Gram matrix `T` of the middle space has entries in `R`, then so has the Gram matrix
 `T.splitGram` with `ϱ` hyperbolic planes added: its entries are `0`, `1` or entries of `T`. -/
@@ -635,6 +663,7 @@ lemma unitaryLevel_one : unitaryLevel R 1 J = (intGL n R).subgroupOf (U J) := by
 
 namespace IsUnimodular
 
+/-- A unimodular matrix has entries in `R`. -/
 lemma isIntMatrix (hJ : IsUnimodular R J) : IsIntMatrix R J := by
   obtain ⟨-, g, hg, rfl⟩ := hJ
   exact hg.isIntMatrix
@@ -655,12 +684,10 @@ lemma mem_unitaryLevel [IsStarStable R] (hJ : IsUnimodular R J) (hu : u.val ∈ 
   obtain ⟨hJ_det, hJ_inv⟩ := hJ.isUnit_det_and_isIntMatrix_inv
   have hx_int : IsIntMatrix R (x.val : Matrix n n A) := by
     simpa [← Units.smul_def] using (h_cong.smul hu).add .one
-  -- Since `x` is an isometry, its inverse is a product of integral matrices.
-  have hx_inv_eq : (x.val⁻¹).val = J⁻¹ * ((x.val : Matrix n n A)ᴴ * J) := by
-    simp [← U.form_mul_inv_eq, hJ_det]
   refine mem_unitaryLevel_def.2 ⟨mem_intGL.2 ⟨hx_int, ?_⟩, h_cong⟩
-  rw [hx_inv_eq]
-  exact hJ_inv.mul (hx_int.conjTranspose.mul hJ.isIntMatrix)
+  -- Since `x` is an isometry, its inverse is a product of integral matrices.
+  rw [val_inv_of_mem_unitaryGroupOf ((isUnit_iff_isUnit_det J).2 hJ_det) x.property]
+  exact (hJ_inv.mul hx_int.conjTranspose).mul hJ.isIntMatrix
 
 /-- If the Gram matrix T of the middle space is unimodular (hermitian and invertible over the
 subring R), then so is the Gram matrix `T.splitGram` of the space obtained by adding ϱ hyperbolic
@@ -752,17 +779,18 @@ lemma liftIntegralFn_mul {B : Type*} [CommRing B] (π : R →+* B) [Fintype m] [
       liftIntegralFn π (fun S : Matrix m n B ↦ f ((b.map π).val * S * (a.map π).val)) M := by
   by_cases hM : IsIntMatrix R M
   · -- An integral `M` comes from a matrix over `R`, and both `R.subtype` and `π` respect products.
-    obtain ⟨M₀, rfl⟩ : ∃ M₀ : Matrix m n R, M = M₀.map R.subtype :=
-      ⟨of fun i j ↦ ⟨M i j, hM i j⟩, rfl⟩
+    obtain ⟨M₀, rfl⟩ : ∃ M₀ : Matrix m n R, M₀.map R.subtype = M := hM.exists_integral_lift
     simp only [GeneralLinearGroup.val_map_apply, ← Matrix.map_mul, liftIntegralFn_map_subtype]
   · -- If `M` is not integral, neither is `b M a`, so both sides are `0`.
     rw [liftIntegralFn_of_not_isIntMatrix π _ hM, liftIntegralFn_of_not_isIntMatrix π _]
     exact fun h_int ↦ hM (h_int.of_intGL_mul_mul ⟨a, rfl⟩ ⟨b, rfl⟩)
 
 omit [Fintype n] in
+/-- The standard basis vector `Pi.single j 1` has entries in `R`. -/
 lemma single_mem_intVectors (j : n) : Pi.single j 1 ∈ intVectors R n :=
   fun i ↦ by by_cases hij : i = j <;> simp [hij]
 
+/-- Each column of `M` lies in the column lattice of `M`. -/
 lemma col_mem_colLattice (j : n) : M.col j ∈ colLattice R M :=
   ⟨Pi.single j 1, single_mem_intVectors j, by simp⟩
 

@@ -37,9 +37,11 @@ open Finset Fintype
 
 namespace New.Exchange
 
-variable {Φ n : Type} [Fintype Φ] [Fintype n]
+variable {Φ n : Type} [Fintype Φ] [Fintype n] {l : Φ → n → ℤ}
 
-private lemma isHCParam_iff {κ : Φ → ℕ → ℕ} {e : Φ → ℤ} {l : Φ → n → ℤ} :
+/-- Characterize `IsHCParam κ e l` at every place `w : Φ` by the
+doubled Harish-Chandra parameter condition `TauCeti.IsDoubledHCParameter`. -/
+private lemma isHCParam_iff {κ : Φ → ℕ → ℕ} {e : Φ → ℤ} :
     IsHCParam κ e l ↔ ∀ w, TauCeti.IsDoubledHCParameter (κ w) (e w) (l w) := by
   simp only [IsHCParam, TauCeti.isDoubledHCParameter_iff, TauCeti.doubledHCParameter_eq,
     hcParameter, diagramWeight_apply, Nat.cast_sum]
@@ -47,7 +49,7 @@ private lemma isHCParam_iff {κ : Φ → ℕ → ℕ} {e : Φ → ℤ} {l : Φ �
 /-- If `l` lists twice the Harish-Chandra parameter of the weight `(κ, e)` (`IsHCParam`), where
 `κ w h` is the number of columns of height `h` at the place `w : Φ`, and `|l w i| ≤ β` for all `w`
 and `i`, then `κ` has at most `card Φ * card n * β` boxes in columns of height below `card n`. -/
-lemma boxes_le_card_mul_of_isHCParam {κ : Φ → ℕ → ℕ} {e : Φ → ℤ} {l : Φ → n → ℤ}
+lemma boxes_le_card_mul_of_isHCParam {κ : Φ → ℕ → ℕ} {e : Φ → ℤ}
     (hl : IsHCParam κ e l) {β : ℕ} (hβ : ∀ (w : Φ) (i : n), |l w i| ≤ β) :
     boxes κ (Fintype.card n) ≤ Fintype.card Φ * Fintype.card n * β := by
   simpa only [TauCeti.boxesBelow_def] using
@@ -55,7 +57,7 @@ lemma boxes_le_card_mul_of_isHCParam {κ : Φ → ℕ → ℕ} {e : Φ → ℤ} 
 
 /-- Let `n` be nonempty. If `l` is twice the Harish-Chandra parameter of the weight `(κ, e)` and
 `|l w i| ≤ β` for all `i`, then the power of the determinant at `w` satisfies `|e w| ≤ β`. -/
-lemma natAbs_le_of_isHCParam [Nonempty n] {κ : Φ → ℕ → ℕ} {e : Φ → ℤ} {l : Φ → n → ℤ}
+lemma natAbs_le_of_isHCParam [Nonempty n] {κ : Φ → ℕ → ℕ} {e : Φ → ℤ}
     (hl : IsHCParam κ e l) {β : ℕ} {w : Φ} (hβ : ∀ i : n, |l w i| ≤ β) : (e w).natAbs ≤ β := by
   rw [← Nat.cast_le (α := ℤ), Int.natCast_natAbs]
   exact (isHCParam_iff.mp hl w).abs_le hβ
@@ -65,15 +67,17 @@ lemma natAbs_le_of_isHCParam [Nonempty n] {κ : Φ → ℕ → ℕ} {e : Φ → 
 parameter of a weight with column multiplicities `f` and determinant power `e w + f w (card n)`. The
 parameter sees only the columns of height below `card n` and the determinant power, so above that
 height `f` can be prescribed, as `κ`. -/
-lemma exists_isHCParam_of_le {s : n → ℤˣ} (κ : Φ → ℕ → ℕ) {e : Φ → ℤ} {c : ℕ} {l : Φ → n → ℤ}
+lemma exists_isHCParam_of_le {s : n → ℤˣ} (κ : Φ → ℕ → ℕ) {e : Φ → ℤ} {c : ℕ}
     (hc : ∀ w : Φ, (toHCParam s (l w)).HasGap c)
     (he_le : ∀ (w : Φ) (i : n), e w ≤ l w i / 2 + Fintype.card n / 2) :
     ∃ f : Φ → ℕ → ℕ,
       IsHCParam f (fun w : Φ ↦ e w + f w (Fintype.card n)) l ∧
       ∀ w : Φ, ∀ k > Fintype.card n, f w k = κ w k := by
+  -- Combine the upper bound on `e w` with the parity constraint on `l w i` and `card n`.
   have he (w : Φ) (i : n) : 2 * e w + 1 - Fintype.card n ≤ l w i := by
-    have := he_le w i
-    have : (l w i + Fintype.card n - 1) % 2 = 0 := Int.even_iff.mp ((hc w).parity i)
+    have h_bound := he_le w i
+    have h_even : (l w i + Fintype.card n - 1) % 2 = 0 :=
+      Int.even_iff.mp ((hc w).parity i)
     omega
   choose f h_high hf using fun w ↦
     TauCeti.exists_isDoubledHCParameter_of_le (hc w).injective (hc w).parity (he w) (κ w)
@@ -82,7 +86,7 @@ lemma exists_isHCParam_of_le {s : n → ℤˣ} (κ : Φ → ℕ → ℕ) {e : Φ
 /-- If every `l w` is a parameter of gap `c` for the signs `s` (in particular, its entries are
 distinct and have the parity of `card n - 1`), then `l` is twice the Harish-Chandra parameter of
 some weight `(κ, e)`. -/
-lemma exists_isHCParam_of_hasGap {s : n → ℤˣ} {c : ℕ} {l : Φ → n → ℤ}
+lemma exists_isHCParam_of_hasGap {s : n → ℤˣ} {c : ℕ}
     (hc : ∀ w : Φ, (toHCParam s (l w)).HasGap c) :
     ∃ (κ : Φ → ℕ → ℕ) (e : Φ → ℤ), IsHCParam κ e l := by
   choose κ e he using fun w ↦ TauCeti.exists_isDoubledHCParameter (hc w).injective (hc w).parity

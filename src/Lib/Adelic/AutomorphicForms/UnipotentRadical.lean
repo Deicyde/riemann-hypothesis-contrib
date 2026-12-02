@@ -3,8 +3,10 @@ module
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+public import Lib.Adelic.Unitary.GramMatrix
 public import Lib.Adelic.AutomorphicForms.RealConvolution
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.DiscreteSeries.CuspKernel
@@ -76,16 +78,6 @@ noncomputable def unipotentRadical {E n : Type*} [Field E] [CMType E] [Fintype n
 
 section Radical
 
-/-- The pairing `xᴴ (stdForm E s) y` of two adelic matrices, read at an infinite place `w`, is the
-pairing of their components at `w` for the diagonal matrix of the signs `s`. -/
-theorem conjTranspose_map_evalInf_mul_signMatrix_mul {E n : Type*} {s : n → ℤˣ} [Field E] [CMType E]
-    [Fintype n] [DecidableEq n] (w : InfinitePlace E) (x y : Matrix n n (𝔸 E)) :
-    (x.map (evalInf w))ᴴ * (signMatrix s * y.map (evalInf w)) =
-      (xᴴ * (stdForm E s * y)).map (evalInf w) := by
-  have h_form : (stdForm E s).map (evalInf w) = signMatrix s := by simp [stdForm, signMatrix]
-  have h_star : xᴴ.map (evalInf w) = (x.map (evalInf w))ᴴ := rfl
-  rw [Matrix.map_mul, Matrix.map_mul, h_form, h_star]
-
 variable {E n : Type*} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {a : Matrix n n (𝔸 E)}
 
@@ -140,17 +132,13 @@ variable {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {A : Matrix n 
 theorem coe_uSign_mul_ne_zero (hA : A ≠ 0) (z : USign s) : (z : Matrix n n ℂ) * A ≠ 0 :=
   mt (z : GL n ℂ).mul_right_eq_zero.1 hA
 
-/-- If right translation by `y` increases a positive function by at most a factor `C y` and
-`C y⁻¹ = C y`, the logarithm of the function changes by at most `C y`. -/
+/-- If right translation by `y` increases a positive function by at most a factor `C y`
+and `C y⁻¹ = C y`, its logarithm changes by at most `log (C y)`. -/
 lemma abs_log_sub_le_of_mul_le {G : Type*} [Group G] {N C : G → ℝ}
     (h_pos : ∀ x, 0 < N x) (h_mul : ∀ x y, N (x * y) ≤ N x * C y)
-    (h_inv : ∀ y, C y⁻¹ = C y) (a b : G) : |log (N (a * b)) - log (N a)| ≤ C b := by
-  have h_le (x y : G) : log (N (x * y)) - log (N x) ≤ C y :=
-    calc _ = log (N (x * y) / N x) := (log_div (h_pos _).ne' (h_pos _).ne').symm
-      _ ≤ N (x * y) / N x := log_le_self (div_nonneg (h_pos _).le (h_pos _).le)
-      _ ≤ C y := (div_le_iff₀' (h_pos x)).2 (h_mul x y)
-  refine abs_sub_le_iff.2 ⟨h_le a b, ?_⟩
-  simpa [h_inv] using h_le (a * b) b⁻¹
+    (h_inv : ∀ y, C y⁻¹ = C y) (a b : G) : |log (N (a * b)) - log (N a)| ≤ log (C b) := by
+  refine Real.abs_log_sub_log_le_log (h_pos _) (h_pos _) (by simpa [mul_comm] using h_mul a b) ?_
+  simpa [h_inv, mul_comm] using h_mul (a * b) b⁻¹
 
 /-- For a matrix `A ≠ 0`, the function `x ↦ log ‖x⁻¹ A‖` on the unitary group of signature `s`
 changes by at most `‖y‖` under right translation by `y` (operator norms). -/
@@ -159,8 +147,8 @@ theorem abs_log_norm_inv_mul_sub_le (hA : A ≠ 0) (x y : USign s) :
       log ‖((x⁻¹ : USign s) : Matrix n n ℂ) * A‖| ≤ ‖(y : Matrix n n ℂ)‖ := by
   let N (z : USign s) : ℝ := ‖((z⁻¹ : USign s) : Matrix n n ℂ) * A‖
   have N_pos (z : USign s) : 0 < N z := norm_pos_iff.2 (coe_uSign_mul_ne_zero hA z⁻¹)
-  refine abs_log_sub_le_of_mul_le N_pos (C := fun z : USign s ↦ ‖(z : Matrix n n ℂ)‖) ?_
-    U.norm_inv x y
+  refine (abs_log_sub_le_of_mul_le N_pos (C := fun z : USign s ↦ ‖(z : Matrix n n ℂ)‖) ?_
+    U.norm_inv x y).trans (log_le_self (norm_nonneg _))
   intro a b
   rw [mul_comm (N a), ← U.norm_inv b]
   simpa only [N, _root_.mul_inv_rev, Subgroup.coe_mul, Units.val_mul, mul_assoc] using
@@ -191,7 +179,7 @@ left invariant under each `r` whose components `r w` fix the columns of `A w` an
 A case of Harish-Chandra's theorem that the K-finite coefficients of a discrete series have
 vanishing constant terms. -/
 theorem IsCuspKernel.integral_mul_eq_zero {E n : Type} {s : n → ℤˣ} [Field E] [CMType E]
-    [Fintype n] [DecidableEq n] [Nonempty n] {B : ℕ} {e : GInf E s → ℂ} (he : IsCuspKernel B e)
+    [Fintype n] [DecidableEq n] {B : ℕ} {e : GInf E s → ℂ} (he : IsCuspKernel B e)
     {A : InfinitePlace E → Matrix n n ℂ}
     (hA_iso : ∀ w : InfinitePlace E, (A w)ᴴ * (signMatrix s * A w) = 0)
     (hA_ne : ∀ w : InfinitePlace E, A w ≠ 0) (Ψ : BoundedContinuousFunction (GInf E s) ℂ)
@@ -204,6 +192,7 @@ theorem IsCuspKernel.integral_mul_eq_zero {E n : Type} {s : n → ℤˣ} [Field 
     ⨅ w : InfinitePlace E, (dilationGroup (A w)).comap (.prodMap (Pi.evalMonoidHom _ w) (.id _))
   have mem_P {r : GInf E s} {c : ℂˣ} : (r, c) ∈ P ↔ ∀ w, (r w, c) ∈ dilationGroup (A w) := mem_iInf
   obtain ⟨w₀⟩ : Nonempty (InfinitePlace E) := inferInstance
+  have : Nonempty n := (Function.ne_iff.1 (hA_ne w₀)).nonempty
   let H (x : GInf E s) : ℝ := log ‖(((x w₀)⁻¹ : USign s) : Matrix n n ℂ) * A w₀‖
   let size (x : GInf E s) : ℝ := ∏ w : InfinitePlace E, ‖(x w : Matrix n n ℂ)‖
   have H_cont : Continuous H := .log (by fun_prop) fun x ↦
@@ -229,7 +218,7 @@ theorem IsCuspKernel.integral_mul_eq_zero {E n : Type} {s : n → ℤˣ} [Field 
 
 namespace Space
 
-variable {E n : Type} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Nonempty n]
+variable {E n : Type} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   (W : Space E n s) {F : G E s → ℂ} {B : ℕ} {e : GInf E s → ℂ} {a : Matrix n n (𝔸 E)} {g : G E s}
   {C : ℝ}
 
@@ -280,7 +269,6 @@ theorem integral_unipotentRadical_eq_zero (he : IsCuspKernel B e)
       _ = Ψ x := (identDistrib_orbitMeasure_mul_right u
           (F := fun v : N ↦ F (g * ((v : G E s) * (x, 1)))) h_lattice (by fun_prop)).integral_eq
 
-omit [Nonempty n] in
 /-- Let `Γ` be the group of rational points of `W`. If the radical `N` of `a` lies in `(Γ ∩ N) K`
 with `K` compact, then `Γ ∩ N` has finite covolume in `N`. -/
 theorem isFiniteMeasure_quotMeasure_of_isCompact {K : Set (G E s)} (hK : IsCompact K)
@@ -291,7 +279,6 @@ theorem isFiniteMeasure_quotMeasure_of_isCompact {K : Set (G E s)} (hK : IsCompa
   obtain ⟨γ, ⟨hγΓ, hγN⟩, hγu⟩ := h_cover u u.property
   exact ⟨⟨γ, hγN⟩, hγΓ, hγu⟩
 
-omit [Nonempty n] in
 /-- Let `Γ` be the group of rational points of `W`, and let the radical `N` of `a` lie in
 `(Γ ∩ N) K` with `K` compact. If a continuous function `f`, left invariant under `Γ ∩ N`, has
 integral zero over `(Γ ∩ N) \ N` and stays within `D` of a number `c` on `K`, then `‖c‖ ≤ D`. -/
@@ -369,7 +356,7 @@ attribute [scoped simp] radicalElem
 /-- If `J` is hermitian and `aᴴ J w = 0`, then `aᴴ J w z = 0` and `wᴴ J a z = 0` for all `z`. -/
 lemma form_mul_eq_zero (hJ : Jᴴ = J) {w : Matrix n n R} (hw : aᴴ * (J * w) = 0)
     (z : Matrix n n R) : aᴴ * (J * (w * z)) = 0 ∧ wᴴ * (J * (a * z)) = 0 := by
-  have hw_adj : wᴴ * (J * a) = 0 := by simpa [hJ, mul_assoc] using congrArg conjTranspose hw
+  have hw_adj : wᴴ * (J * a) = 0 := gram_eq_zero_symm hJ hw
   simp [← mul_assoc, hw, hw_adj]
 
 /-- If `J` is hermitian and `aᴴ J a = aᴴ J w = 0`, then `radicalElem J (w aᴴ)` preserves `J`. -/
@@ -385,7 +372,7 @@ lemma gram_radicalElem (hJ : Jᴴ = J) (ha : aᴴ * (J * a) = 0) {w : Matrix n n
 lemma mem_dilationGroup_of_eq_radicalElem (hJ : Jᴴ = J) (ha : aᴴ * (J * a) = 0)
     {w : Matrix n n R} (hw : aᴴ * (J * w) = 0) {x : U J}
     (hx : (x : Matrix n n R) = radicalElem J (w * aᴴ)) : (x, 1) ∈ dilationGroup a := by
-  have hw_adj : wᴴ * (J * a) = 0 := by simpa using (form_mul_eq_zero hJ hw 1).2
+  have hw_adj : wᴴ * (J * a) = 0 := gram_eq_zero_symm hJ hw
   refine mk_one_mem_dilationGroup_iff.2 ⟨?_, fun v v' hv hv' ↦ ?_⟩
   · simp [hx, ha, hw_adj, mul_assoc, sub_mul, add_mul]
   · simp [hx, hv, form_mul_eq_zero hJ hv', mul_assoc, sub_mul, two_mul, add_mul, mul_add]

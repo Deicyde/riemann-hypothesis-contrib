@@ -71,9 +71,11 @@ open Complex ComplexConjugate Module Basis PeriodPair Submodule New AddSubgroup 
 
 variable (L : PeriodPair) {m : ℕ} {χ f g : ℂ → ℂ}
 
+namespace PeriodPair
+
 /-- Two entire functions `f` and `g` that agree off the translate `-t + L.lattice` of the lattice
 of `L` agree everywhere. -/
-lemma PeriodPair.eq_of_eq_off_lattice (t : ℂ) (hf_diff : Differentiable ℂ f)
+lemma eq_of_eq_off_lattice (t : ℂ) (hf_diff : Differentiable ℂ f)
     (hg_diff : Differentiable ℂ g) (h_eq : ∀ z : ℂ, z + t ∉ L.lattice → f z = g z) :
     ∀ z : ℂ, f z = g z := by
   -- The exceptional set is countable, so its complement is dense; the set where `f = g` is closed.
@@ -83,17 +85,19 @@ lemma PeriodPair.eq_of_eq_off_lattice (t : ℂ) (hf_diff : Differentiable ℂ f)
     h_eq z fun h_mem ↦ hz ⟨⟨z + t, h_mem⟩, add_sub_cancel_right z t⟩
 
 /-- The area of the period parallelogram spanned by `ω₁` and `ω₂`. -/
-def PeriodPair.area : ℝ := |(conj L.ω₁ * L.ω₂).im|
+def area : ℝ := |(conj L.ω₁ * L.ω₂).im|
 
 /-- The hermitian form (l, z) ↦ (π/A)·l̄·z on ℂ, A the area of the lattice of L, as a map
 real-linear in l and complex-linear in z. -/
-def PeriodPair.hermitianForm : ThetaTori.LatticeForm L.lattice :=
+def hermitianForm : ThetaTori.LatticeForm L.lattice :=
   (Real.pi / L.area) • (ContinuousLinearMap.mul ℂ ℂ).restrictScalars ℝ ∘L conjCLE
 
 /-- Multiplication by a maps the lattice of L into that of M, and a·ā·area(L) = N·area(M). For a ≠ 0
 this says that multiplication by a is an isogeny of degree N from L to M. -/
-@[simp] def PeriodPair.IsIsogeny (M : PeriodPair) (a : ℂ) (N : ℕ) : Prop :=
+@[simp] def IsIsogeny (M : PeriodPair) (a : ℂ) (N : ℕ) : Prop :=
   (∀ x ∈ L.lattice, a * x ∈ M.lattice) ∧ a * conj a * L.area = N * M.area
+
+end PeriodPair
 
 namespace New
 
@@ -102,6 +106,11 @@ namespace New
 lemma area_pos : 0 < L.area := by
   -- The area is the absolute value of the determinant of the basis `ω₁, ω₂` against `1, I`.
   simpa [area, det, toMatrix, Matrix.det_succ_column_zero] using basisOneI.isUnit_det L.basis
+
+/-- The degree of a lattice endomorphism is the squared absolute value of its multiplier. -/
+lemma _root_.PeriodPair.IsIsogeny.mul_conj_eq {L : PeriodPair} {a : ℂ} {N : ℕ}
+    (h : L.IsIsogeny L a N) : a * conj a = N :=
+  mul_right_cancel₀ (Complex.ofReal_ne_zero.2 (area_pos L).ne') h.2
 
 open scoped Classical in
 /-- The multiplier of the sigma function: `1` on twice the lattice, `-1` elsewhere. -/

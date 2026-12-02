@@ -7,6 +7,7 @@ import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.Topology.Algebra.Module.Compact
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
+import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.RingTheory.Length
 import TauCeti.Topology.Algebra.Valued.Integer
 public import Lib.General.Algebra.AdicCompletion
@@ -43,6 +44,12 @@ namespace New
 
 open PadicInt IsDiscreteValuationRing NeZero IsLocalRing Module IntermediateField Finite Nat
 
+/-- A natural number prime to `ℓ` is a unit in every `ℤ_[ℓ]`-algebra. -/
+lemma isUnit_natCast_of_not_dvd {ℓ n : ℕ} [Fact ℓ.Prime] {O : Type*} [Semiring O]
+    [Algebra ℤ_[ℓ] O] (hn : ¬ℓ ∣ n) : IsUnit (n : O) := by
+  simpa only [map_natCast] using
+    (PadicInt.isUnit_natCast_iff.mpr hn).map (algebraMap ℤ_[ℓ] O)
+
 variable {R X Y : Type*} [CommRing R]
 
 /-- The residue field of a discrete valuation ring with finite quotients is finite, as the quotient
@@ -53,10 +60,10 @@ instance [IsDomain R] [IsDiscreteValuationRing R] [Ring.HasFiniteQuotients R] :
 
 section LocalRingLength
 
-variable [IsLocalRing R] [Finite (ResidueField R)]
+variable [IsLocalRing R] [Finite (ResidueField R)] [AddCommGroup Y] [Module R Y]
 
 /-- Over a local ring `R` with finite residue field, an infinite module `Y` has infinite length. -/
-lemma length_eq_top_of_infinite [AddCommGroup Y] [Module R Y] [Infinite Y] : length R Y = ⊤ := by
+lemma length_eq_top_of_infinite [Infinite Y] : length R Y = ⊤ := by
   by_contra h_length
   -- the cardinality of `Y` would be a power of the size of the residue field, hence not `0`
   have h_card : Nat.card Y ≠ 0 := by
@@ -68,8 +75,8 @@ lemma length_eq_top_of_infinite [AddCommGroup Y] [Module R Y] [Infinite Y] : len
 /-- Let `R` be a local ring with finite residue field, and let `X` and `Y` be `R`-modules. If `X`
 is finite and `#X ≤ #Y`, then `length R X ≤ length R Y`. The inequality forces `Y` to be finite
 too, since `Nat.card X` is positive and `Nat.card` is `0` for an infinite type. -/
-lemma length_le_of_card_le [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
-    [Finite X] (h_card : Nat.card X ≤ Nat.card Y) : length R X ≤ length R Y := by
+lemma length_le_of_card_le [AddCommGroup X] [Module R X] [Finite X]
+    (h_card : Nat.card X ≤ Nat.card Y) : length R X ≤ length R Y := by
   have : Finite Y := Nat.finite_of_card_ne_zero (Nat.card_pos.trans_le h_card).ne'
   have : IsArtinian R X := isArtinian_of_finite
   have : IsNoetherian R X := isNoetherian_of_finite R X
@@ -87,8 +94,8 @@ lemma length_le_of_card_le [AddCommGroup X] [Module R X] [AddCommGroup Y] [Modul
 `Nat.card X` divides `Nat.card Y`, then `length R X ≤ length R Y`. Since `Nat.card` is `0` for an
 infinite type, the hypothesis says that either `Y` is infinite, or both modules are finite and
 `#X` divides `#Y`. -/
-lemma length_le_of_card_dvd [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
-    (h_card : Nat.card X ∣ Nat.card Y) : length R X ≤ length R Y := by
+lemma length_le_of_card_dvd [AddCommGroup X] [Module R X] (h_card : Nat.card X ∣ Nat.card Y) :
+    length R X ≤ length R Y := by
   cases finite_or_infinite Y
   · have : Finite X := Nat.finite_of_card_ne_zero (ne_zero_of_dvd_ne_zero Nat.card_pos.ne' h_card)
     exact length_le_of_card_le (Nat.le_of_dvd Nat.card_pos h_card)
@@ -161,6 +168,8 @@ lemma CoeffRing.dvd_iff_norm_le (x y : ↑O) : x ∣ y ↔ ‖y.val‖ ≤ ‖x.
     have h_zero (hx : x.val = 0) : y.val = 0 := by simpa [hx] using h_le
     exact ⟨⟨y.val / x.val, h_quot⟩, Subtype.ext (mul_div_cancel_of_imp' h_zero).symm⟩
 
+/-- In a coefficient ring `O`, an element `x` is a unit if and only if
+`‖x.val‖ = 1`. -/
 lemma CoeffRing.isUnit_iff_norm_eq_one (x : ↑O) : IsUnit x ↔ ‖x.val‖ = 1 := by
   simp [isUnit_iff_dvd_one, dvd_iff_norm_le, le_antisymm_iff]
 
