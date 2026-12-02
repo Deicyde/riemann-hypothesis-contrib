@@ -48,6 +48,8 @@ Notions from other files:
 
 @[expose] public section
 
+open Fintype NumberField
+
 /-!
 ## Continuity of the Bessel kernel and the bound of an amplitude
 
@@ -58,8 +60,6 @@ against the cutoffs `New.Filling.classCutoff`, is bounded by the integral of the
 -/
 
 section AmplitudeBounds
-
-open Fintype NumberField
 
 namespace New.Filling
 
@@ -141,7 +141,7 @@ section UnipotentCovolume
 
 namespace New.Filling
 
-open NumberField MeasureTheory Matrix Complex Finset RealPlace Sum ENNReal Function Fintype
+open MeasureTheory Matrix Complex Finset RealPlace Sum ENNReal Function
 
 /-- Additivity of an entry in the row of e_a, for x and u in the Bessel unipotent group of G₁. Let
 the column j be e*_a or free for the row (`IsFreeEntry`: e_b or e*_b with b > a, or a column of the
@@ -196,7 +196,6 @@ lemma besselU_mul_apply_eq_add {𝔰 : Shape} (x u : (𝔰.middleGram (1 : ℂ))
   · -- For c ≠ d one of the two entries is free, hence zero; for c = d the entry is real.
     have h_skew : starRingEnd ℂ (U' (inl c) (eStar d)) + U' (inl d) (eStar c) = 0 := by
       simpa [h_col] using h_unitary
-    have had : a < d := by simpa [BesselIndex.level] using hk
     suffices U' (inl d) (eStar c) = 0 by simpa
     grind [conj_eq_iff_im, IsFreeEntry]
   · simpa [h_col] using h_unitary
