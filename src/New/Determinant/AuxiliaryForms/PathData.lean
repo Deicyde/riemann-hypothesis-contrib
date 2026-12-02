@@ -133,6 +133,7 @@ abbrev reduceToTriangle (z : Bool) :
       NumberField.RingOfIntegers D.E ⧸ (triangleModulus z ϑ).ideal :=
   factor (gridModulus_ideal_le_triangleModulus_ideal ϑ z)
 
+/-- The generator `D.piM` divides `D.gridLevelGen`. -/
 lemma piM_dvd_gridLevelGen : D.piM ∣ D.gridLevelGen := dvd_pow_self _ (NeZero.ne _)
 
 end GridModuli
@@ -326,10 +327,13 @@ def transposedChain (z : Bool) (b : ℕ) : D.GridForm z 0 D.m →ₗ[ℂ] D.Grid
   else
     0
 
+/-- For `b < D.m`, the chain `transposedChain ϑ z b` is the transposed lift `pointTransposedLift ϑ z
+b` after `transposedChain ϑ z (b + 1)`. -/
 lemma transposedChain_of_lt (hb : b < D.m) :
     transposedChain ϑ z b = pointTransposedLift ϑ z b ∘ₗ transposedChain ϑ z (b + 1) := by
   rw [transposedChain, ite_eq_left hb]
 
+/-- The chain `transposedChain ϑ z D.m` is the identity. -/
 lemma transposedChain_self : transposedChain ϑ z D.m = LinearMap.id := by
   rw [transposedChain, ite_eq_right (lt_irrefl _), dite_eq_left rfl]
 
@@ -416,35 +420,33 @@ namespace New
 
 open Fintype Finset Function
 
-/-- `z` is a sum of at most `N` roots of unity. -/
-def IsSumOfRootsOfUnity (N : ℕ) (z : ℂ) : Prop :=
-  ∃ s : Multiset ℂ, s.card ≤ N ∧ (∀ c ∈ s, IsOfFinOrder c) ∧ s.sum = z
+/-- `z` is a sum of at most `N` roots of unity (elements of finite multiplicative order). -/
+def IsSumOfRootsOfUnity {R : Type*} [Semiring R] (N : ℕ) (z : R) : Prop :=
+  ∃ s : Multiset R, s.card ≤ N ∧ (∀ c ∈ s, IsOfFinOrder c) ∧ s.sum = z
 
 namespace IsSumOfRootsOfUnity
 
-variable {N N' : ℕ} {z u : ℂ}
+section
 
-lemma zero : IsSumOfRootsOfUnity N 0 := ⟨0, by simp, by simp, rfl⟩
+variable {R : Type*} [Semiring R] {N N' : ℕ} {z u : R}
 
+/-- Zero is a sum of at most `N` roots of unity. -/
+lemma zero : IsSumOfRootsOfUnity (R := R) N 0 := ⟨0, by simp, by simp, rfl⟩
+
+/-- An element of finite order is a sum of at most `1` root of unity. -/
 lemma of_isOfFinOrder (hu : IsOfFinOrder u) : IsSumOfRootsOfUnity 1 u :=
   ⟨{u}, by simp, by simpa using hu, by simp⟩
 
+/-- A sum of at most `N` roots of unity is a sum of at most `N'` roots of unity if `N ≤ N'`. -/
 lemma mono (hz : IsSumOfRootsOfUnity N z) (hN : N ≤ N') : IsSumOfRootsOfUnity N' z :=
   hz.imp fun _ hs ↦ ⟨hs.1.trans hN, hs.2⟩
 
-lemma mul_left (hz : IsSumOfRootsOfUnity N z) (hu : IsOfFinOrder u) :
-    IsSumOfRootsOfUnity N (u * z) := by
-  obtain ⟨s, h_card, h_root, rfl⟩ := hz
-  refine ⟨s.map (u * ·), by simpa using h_card, ?_, by
-    rw [Multiset.sum_map_mul_left, Multiset.map_id']⟩
-  simpa using fun d hd ↦ hu.mul (h_root d hd)
-
-/-- A sum over a finite type `X` of numbers that are sums of at most `N` roots of unity is a sum of
-at most `card X * N` roots of unity. -/
-lemma sum {X : Type*} [Fintype X] {f : X → ℂ} (hf : ∀ x : X, IsSumOfRootsOfUnity N (f x)) :
+/-- A sum over a finite type `X` of elements that are sums of at most `N` roots of unity is a sum
+of at most `card X * N` roots of unity. -/
+lemma sum {X : Type*} [Fintype X] {f : X → R} (hf : ∀ x : X, IsSumOfRootsOfUnity N (f x)) :
     IsSumOfRootsOfUnity (card X * N) (∑ x : X, f x) := by
   have h_exists : ∀ x : X,
-      ∃ s : Multiset ℂ, s.card ≤ N ∧ (∀ c ∈ s, IsOfFinOrder c) ∧ s.sum = f x := hf
+      ∃ s : Multiset R, s.card ≤ N ∧ (∀ c ∈ s, IsOfFinOrder c) ∧ s.sum = f x := hf
   choose s h_card h_root h_sum using h_exists
   refine ⟨∑ x : X, s x, ?_, fun c hc ↦ ?_, by simp [Multiset.sum_sum, h_sum]⟩
   · simpa [Multiset.card_sum] using sum_le_card_nsmul univ _ N fun x _ ↦ h_card x
@@ -454,17 +456,25 @@ lemma sum {X : Type*} [Fintype X] {f : X → ℂ} (hf : ∀ x : X, IsSumOfRootsO
 open Pointwise in
 /-- Let `z` be a sum of at most `N` roots of unity. If a set contains `0` and all multiples of `a`
 by roots of unity, then `z * a` is a sum of `N` of its elements. -/
-lemma mul_mem_nsmul (hz : IsSumOfRootsOfUnity N z) {a : ℂ} {A : Set ℂ} (h_zero : 0 ∈ A)
-    (ha : ∀ c : ℂ, IsOfFinOrder c → c * a ∈ A) : z * a ∈ N • A := by
+lemma mul_mem_nsmul (hz : IsSumOfRootsOfUnity N z) {a : R} {A : Set R} (h_zero : 0 ∈ A)
+    (ha : ∀ c : R, IsOfFinOrder c → c * a ∈ A) : z * a ∈ N • A := by
   obtain ⟨s, h_card, h_root, rfl⟩ := hz
-  have h_mem (t : Multiset ℂ) (ht : ∀ c ∈ t, IsOfFinOrder c) : t.sum * a ∈ t.card • A := by
-    induction t using Multiset.induction_on with
-    | empty => simp
-    | cons c t ih =>
-      obtain ⟨hc, ht'⟩ := Multiset.forall_mem_cons.1 ht
-      rw [Multiset.sum_cons, add_mul, Multiset.card_cons, succ_nsmul']
-      exact Set.add_mem_add (ha c hc) (ih ht')
-  exact Set.nsmul_subset_nsmul_right h_zero h_card (h_mem s h_root)
+  have h_mem : s.sum * a ∈ s.card • A := by
+    simpa [Multiset.sum_map_mul_right, Multiset.sum_replicate] using
+      Set.multiset_sum_mem_multiset_sum s (fun _ ↦ A) (· * a) fun c hc ↦ ha c (h_root c hc)
+  exact Set.nsmul_subset_nsmul_right h_zero h_card h_mem
+
+end
+
+/-- Multiplying a sum of at most `N` roots of unity by an element of finite order gives a sum of at
+most `N` roots of unity. -/
+lemma mul_left {R : Type*} [CommSemiring R] {N : ℕ} {z u : R} (hz : IsSumOfRootsOfUnity N z)
+    (hu : IsOfFinOrder u) :
+    IsSumOfRootsOfUnity N (u * z) := by
+  obtain ⟨s, h_card, h_root, rfl⟩ := hz
+  refine ⟨s.map (u * ·), by simpa using h_card, ?_, by
+    rw [Multiset.sum_map_mul_left, Multiset.map_id']⟩
+  simpa using fun d hd ↦ hu.mul (h_root d hd)
 
 end IsSumOfRootsOfUnity
 
@@ -548,6 +558,7 @@ structure IsPathDatum (N : ℕ) (w : Finset (GridNode × GridNode)) (Ψ : EdgeTu
   /-- (iii) The values of `Ψ` are sums of at most `N` roots of unity. -/
   isSumOfRootsOfUnity (S : EdgeTuple ϑ) : IsSumOfRootsOfUnity N (Ψ S)
 
+/-- A path datum with bound `N` is a path datum with any larger bound `N'`. -/
 lemma IsPathDatum.mono {N N' : ℕ} {Ψ : EdgeTuple ϑ → ℂ} (hΨ : IsPathDatum N w Ψ) (hN : N ≤ N') :
     IsPathDatum N' w Ψ :=
   { hΨ with isSumOfRootsOfUnity S := (hΨ.isSumOfRootsOfUnity S).mono hN }
@@ -560,6 +571,7 @@ lemma edgeCharProd_mul (g g' : NodeFamily ϑ) (w : Finset (GridNode × GridNode)
   refine prod_congr rfl fun e _ ↦ ?_
   simp only [Pi.mul_apply, MonoidHom.map_mul, mul_div_mul_comm, Units.val_mul]
 
+/-- The factor `New.Data.edgeCharProd` has finite order. -/
 lemma isOfFinOrder_edgeCharProd (g : NodeFamily ϑ) (w : Finset (GridNode × GridNode)) :
     IsOfFinOrder (edgeCharProd g w) :=
   (CommMonoid.torsion ℂ).prod_mem fun e _ ↦
@@ -572,10 +584,12 @@ lemma tupleAction_mul (g g' : NodeFamily ϑ) (S : EdgeTuple ϑ) :
   funext e
   simp [tupleAction, Matrix.mul_assoc]
 
+/-- The identity family acts trivially on tuples. -/
 lemma tupleAction_one (S : EdgeTuple ϑ) : tupleAction 1 S = S := by
   funext e
   simp [tupleAction]
 
+/-- A tuple lies in `tuplesOn ϑ w` if and only if it vanishes at every edge not in `w`. -/
 lemma mem_tuplesOn : S ∈ tuplesOn ϑ w ↔ ∀ e : GridNode × GridNode, e ∉ w → S e = 0 := by
   simp only [tuplesOn, mem_image, mem_univ, true_and]
   refine ⟨?_, fun hS ↦ ⟨fun e ↦ S e, funext fun e ↦ ?_⟩⟩
@@ -583,6 +597,7 @@ lemma mem_tuplesOn : S ∈ tuplesOn ϑ w ↔ ∀ e : GridNode × GridNode, e ∉
     simp [updateFinset, he]
   · by_cases he : e ∈ w <;> simp [updateFinset, he, hS e]
 
+/-- The only tuple supported on the empty set of edges is `0`. -/
 lemma tuplesOn_empty : tuplesOn ϑ ∅ = {0} := by
   ext S
   simp [mem_tuplesOn, funext_iff]
@@ -820,14 +835,8 @@ idele generating `𝔪 = gridModulus ϑ`. -/
       comparisonMap := ⟨fun x ↦ .reindex (D.gridDiagEquiv j)
         (D.sumElim_gridSigns_comp_gridDiagEquiv_symm h)
         (.sum (x, 1, (gridModulus ϑ).flipScalar ^ j)),
-        (G.continuous_reindex _ _).comp <| G.continuous_iff.2 <| continuous_pi fun i ↦
-          continuous_pi fun k ↦ by
-            simp only [G.adeleMatrix_sum]
-            rcases i with i | i <;> rcases k with k | k
-            · exact (continuous_apply k).comp ((continuous_apply i).comp G.continuous_adeleMatrix)
-            · exact continuous_const
-            · exact continuous_const
-            · exact continuous_const⟩
+        (G.continuous_reindex _ _).comp <| G.isClosedEmbedding_sum.continuous.comp <|
+          continuous_id.prodMk continuous_const⟩
       isModerate := ⟨1, 0, by simp⟩
       -- The added line is definite, so it leaves the height unchanged.
       height_le := ⟨1, fun x ↦ by

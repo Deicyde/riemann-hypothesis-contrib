@@ -5,6 +5,7 @@ public import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
+import TauCeti.RingTheory.Finiteness.Nakayama
 import TauCeti.RingTheory.MvPolynomial.IntegrallyClosed
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 public import Lib.Cohomology.Etale.Basic
@@ -72,9 +73,10 @@ lemma New.Variety.exists_etale_away_of_faithful {A S V : Type*} [CommRing A] [Is
   change IsUnit (algHom A S V (π (q.aeval P.x)))
   simpa [y, Polynomial.aeval_algHom_apply] using q_unit
 
-/-- The differentials of elements of `B` span the relative cotangent space at a `k`-point. -/
+/-- The differentials of elements of `B` span the relative cotangent space over a `B`-algebra
+`k`. -/
 lemma New.Variety.span_tmul_differential {R B : Type*} (k : Type*) [CommRing R] [CommRing B]
-    [Field k] [Algebra R B] [Algebra B k] :
+    [CommRing k] [Algebra R B] [Algebra B k] :
     Submodule.span k (Set.range (TensorProduct.mk B k Ω[B⁄R] 1 ∘ D R B)) = ⊤ := by
   simp [Set.range_comp, ← Submodule.baseChange_span, span_range_derivation]
 
@@ -105,24 +107,22 @@ lemma New.Variety.isUnramifiedAt_of_span_differentials {R A B k : Type*} {ι : S
     (hx : Submodule.span k
       (Set.range fun i : ι ↦ TensorProduct.mk B k Ω[B⁄R] 1 (D R B (algebraMap A B (x i)))) = ⊤) :
     IsUnramifiedAt A (PrimeSpectrum.comap (algebraMap B k) ⊥).asIdeal := by
-  set p : PrimeSpectrum B := PrimeSpectrum.comap (algebraMap B k) ⊥
-  -- `k` is an algebra over the residue field of `p`, as `p` is the kernel of `B → k`
-  let toK : p.asIdeal.ResidueField →ₐ[B] k :=
-    Ideal.ResidueField.liftₐ p.asIdeal (ofId B k) le_rfl fun _ ↦ .mk0 _
-  algebraize [toK.toRingHom]
-  refine unramifiedLocus_eq_compl_support.superset fun hp : p ∈ Module.support B Ω[B⁄A] ↦ ?_
-  -- then `k ⊗ Ω[B⁄A]` is non-zero, but it is the image of `k ⊗ Ω[B⁄R]` under the zero map
-  rw [mem_support_iff_nontrivial_residueField_tensorProduct] at hp
-  have : Nontrivial (k ⊗[B] Ω[B⁄A]) :=
-    (AlgebraTensorModule.cancelBaseChange B p.asIdeal.ResidueField k k Ω[B⁄A]).symm.nontrivial
+  -- The surjection onto the relative cotangent space over `A` kills the spanning differentials.
   let pr : k ⊗[B] Ω[B⁄R] →ₗ[k] k ⊗[B] Ω[B⁄A] := (KaehlerDifferential.map R A B B).baseChange k
-  have pr_zero : pr = 0 := ext_on_range hx (by simp [pr])
-  exact ne_zero_of_surjective (baseChange_surjective k (map_surjective R A B)) pr_zero
+  have h_pr_zero : pr = 0 := ext_on_range hx (by simp [pr])
+  have h_pr_surj : Function.Surjective pr := baseChange_surjective k (map_surjective R A B)
+  have h_fibre : Subsingleton (k ⊗[B] Ω[B⁄A]) :=
+    not_nontrivial_iff_subsingleton.mp fun _ ↦ ne_zero_of_surjective h_pr_surj h_pr_zero
+  -- Nakayama gives an annihilator of the relative differentials that is nonzero at the point.
+  obtain ⟨g, hg, h_ann⟩ := exists_algebraMap_ne_zero_and_smul_eq_zero h_fibre
+  refine unramifiedLocus_eq_compl_support.superset fun hp ↦ hg ?_
+  have h_mem := mem_support_iff_of_finite.mp hp (mem_annihilator.mpr h_ann)
+  simpa [PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot, Ideal.mem_comap] using h_mem
 
 /-- An algebra that is standard smooth of relative dimension `0` over the polynomial ring in `d`
 variables over `R` is standard smooth of relative dimension `d` over `R`. -/
 lemma New.Variety.isStandardSmoothOfRelativeDimension_of_mvPolynomial {R S : Type*} {d : ℕ}
-    [CommRing R] [Nontrivial R] [CommRing S] [Algebra R S] [Algebra (MvPolynomial (Fin d) R) S]
+    [CommRing R] [CommRing S] [Algebra R S] [Algebra (MvPolynomial (Fin d) R) S]
     [IsScalarTower R (MvPolynomial (Fin d) R) S]
     [Algebra.IsStandardSmoothOfRelativeDimension 0 (MvPolynomial (Fin d) R) S] :
     Algebra.IsStandardSmoothOfRelativeDimension d R S := by
@@ -240,15 +240,15 @@ lemma New.Variety.eq_zero_of_fderiv_ofSection_eq_zero {A : Type*} [CommRing A] {
   conv_lhs => rw [θ_eq]
   simp [specMap, Spec.map_comp]
 
-/-- Let `Q` be a polynomial over a ring embedded in `ℂ` by `u`, and `Z` a map that is strictly
-differentiable with surjective derivative at `b`. If `Q(Z w) = 0` for `w` near `b`, then
-`Q = 0`. -/
-lemma New.Variety.eq_zero_of_eventually_eval_eq_zero {R : Type*} [CommRing R] {d : ℕ}
-    {Z : (Fin d → ℂ) → Fin d → ℂ} {Z' : (Fin d → ℂ) →L[ℂ] Fin d → ℂ} {b : Fin d → ℂ} {u : R →+* ℂ}
-    (hu : Function.Injective u) (hZ : HasStrictFDerivAt Z Z' b) (hZ' : Z'.range = ⊤)
-    {Q : MvPolynomial (Fin d) R}
-    (hQ : ∀ᶠ w : Fin d → ℂ in nhds b, MvPolynomial.eval (Z w) (Q.map u) = 0) : Q = 0 := by
-  have poly_zero : ∀ y : Fin d → ℂ, MvPolynomial.eval y (Q.map u) = 0 :=
+/-- Let `Q` be a polynomial over a commutative semiring `R` embedded in `ℂ` by `u`, and `Z` a map
+from a complex Banach space `E` to `σ → ℂ` that is strictly differentiable with surjective
+derivative `Z'` at `b`. If `Q(Z w) = 0` for `w` near `b`, then `Q = 0`. -/
+lemma New.Variety.eq_zero_of_eventually_eval_eq_zero {R σ E : Type*} [CommSemiring R] [Fintype σ]
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {Z : E → σ → ℂ}
+    {Z' : E →L[ℂ] σ → ℂ} {b : E} {u : R →+* ℂ} (hu : Function.Injective u)
+    (hZ : HasStrictFDerivAt Z Z' b) (hZ' : Z'.range = ⊤) {Q : MvPolynomial σ R}
+    (hQ : ∀ᶠ w : E in nhds b, MvPolynomial.eval (Z w) (Q.map u) = 0) : Q = 0 := by
+  have poly_zero : ∀ y : σ → ℂ, MvPolynomial.eval y (Q.map u) = 0 :=
     eq_zero_of_submersion (.eval_mvPolynomial _) hZ hZ' hQ
   exact MvPolynomial.map_injective _ hu (MvPolynomial.funext (by simpa using poly_zero))
 

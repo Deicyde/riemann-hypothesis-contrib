@@ -102,9 +102,11 @@ lemma TestFunction.exists_isLevel_invariant {E n : Type} [Field E] [NumberField 
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Nonempty n] {s : n → ℤˣ}
 
-/-- An element of a real unitary group within distance `1` of the identity has norm at most `2`. -/
-lemma norm_le_two_of_norm_sub_one_le {z : USign s} (hz : ‖z.val.val - 1‖ ≤ 1) : ‖z.val.val‖ ≤ 2 :=
-  calc ‖z.val.val‖ ≤ ‖(1 : Matrix n n ℂ)‖ + ‖z.val.val - 1‖ := norm_le_norm_add_norm_sub' _ _
+/-- An element of a seminormed additive group with `‖1‖ = 1` within distance `1` of `1` has norm at
+most `2`. -/
+lemma norm_le_two_of_norm_sub_one_le {R : Type*} [SeminormedAddGroup R] [One R] [NormOneClass R]
+    {z : R} (hz : ‖z - 1‖ ≤ 1) : ‖z‖ ≤ 2 :=
+  calc ‖z‖ ≤ ‖(1 : R)‖ + ‖z - 1‖ := norm_le_norm_add_norm_sub' _ _
     _ ≤ 1 + 1 := add_le_add norm_one.le hz
     _ = 2 := one_add_one_eq_two
 
@@ -280,8 +282,6 @@ lemma majorant_le_mul_majorant_mul {φ : Gf E n → ℂ} {J : Subgroup (Gf E n)}
     _ = (2 ^ Core.numInfPlaces E) ^ A * majorant φ A (y * z) := by
         rw [majorant, Prod.snd_mul, h_invariant _ hz_fin, mul_left_comm]
 
--- Sealed so that definitional checks do not unfold the products over the infinite places.
-seal Finset.univ in
 /-- The majorant `|φ(y_fin)| ‖y_∞‖ ^ (-A)` of a test function `φ` is integrable for the volume on
 the adelic group as soon as its exponent `A` exceeds `8 n²`. -/
 lemma integrable_majorant (φ : TestFunction (Gf E n)) {A : ℕ} (hA : 8 * card n ^ 2 < A) :
@@ -289,8 +289,9 @@ lemma integrable_majorant (φ : TestFunction (Gf E n)) {A : ℕ} (hA : 8 * card 
   have h_place : Integrable fun z : USign s ↦ (‖z.val.val‖ ^ A)⁻¹ :=
     ((integrable_two_div_norm_pow (ε := s) hA).const_mul (2 ^ A)⁻¹).congr
       (.of_forall fun z ↦ by simp [div_eq_mul_inv, mul_pow])
+  -- `(… :)` elaborates the product lemma before it is unified with the stated integrand.
   have h_inf : Integrable fun z : GInf E s ↦ ∏ w : InfinitePlace E, (‖(z w).val.val‖ ^ A)⁻¹ :=
-    .fintype_prod fun _ ↦ h_place
+    (Integrable.fintype_prod fun _ : InfinitePlace E ↦ h_place :)
   obtain ⟨h_const, h_compact, -⟩ := φ.property
   have h_fin : Integrable φ.val := h_const.continuous.integrable_of_hasCompactSupport h_compact
   have h_eq (y : G E s) :
