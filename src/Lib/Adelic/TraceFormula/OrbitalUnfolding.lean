@@ -60,6 +60,11 @@ open NumberField Measure Matrix Polynomial Module Subgroup Complex MulAction New
   Equiv Real ConjAct ENNReal
 open scoped Norms.L2Operator InnerProductSpace ComplexOrder
 
+/-- A matrix with irreducible characteristic polynomial has positive dimension. -/
+lemma Matrix.nonempty_of_irreducible_charpoly {n F : Type*} [Field F] [Fintype n] [DecidableEq n]
+    {A : Matrix n n F} (h : Irreducible A.charpoly) : Nonempty n :=
+  card_pos_iff.mp (by simpa using h.natDegree_pos)
+
 namespace New
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
@@ -235,11 +240,11 @@ lemma inner_kernel_form {K : Subgroup (Gf E n)} [hK : IsLevel K] (he : IsCuspKer
     _ = volume.real (K : Set (Gf E n)) * v.val.val g := by
         rw [v.val.property.realConv_eq he.integrable, hχ, mul_comm]
 
-/-- The kernel for the characteristic function of the level: if `e` is a cusp kernel of order
-`B ≥ 13 n ^ 3`, `K` a level and `b` an orthonormal basis of the forms of type `e` and level `K`,
-then `∑_γ (e ⊗ 1_K)(g⁻¹ γ g') = vol K ∑_i b_i(g) conj(b_i(g'))`. -/
-theorem tsum_kernel_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel K] [Nonempty n]
-    (hB : 13 * card n ^ 3 ≤ B) (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
+/-- The kernel for the characteristic function of the level: if `e` is a cusp kernel, `K` a level
+and `b` an orthonormal basis of the forms of type `e` and level `K`, then
+`∑_γ (e ⊗ 1_K)(g⁻¹ γ g') = vol K ∑_i b_i(g) conj(b_i(g'))`. -/
+theorem tsum_kernel_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel K]
+    (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℂ (levelSpace (V.formRep e) K)) (g g' : G E s) :
     ∑' γ : V.Γ, e (g⁻¹ * γ * g').1 * Set.indicator K 1 (g⁻¹ * γ * g').2 =
       volume.real (K : Set (Gf E n)) *
@@ -247,7 +252,7 @@ theorem tsum_kernel_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel K] [Nonempty n]
   -- The conjugate of the left side is a form `F` in `g'`; expand it in the basis.
   obtain ⟨F, hF⟩ : ∃ F : levelSpace (V.formRep e) K, ∀ g' : G E s, starRingEnd ℂ (F.val.val g') =
       ∑' γ : V.Γ, e (g⁻¹ * γ * g').1 * Set.indicator K 1 (g⁻¹ * γ * g').2 :=
-    V.exists_kernel_form (eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB) he g⁻¹ K
+    V.exists_kernel_form he g⁻¹ K
   let ev : levelSpace (V.formRep e) K →ₗ[ℂ] ℂ :=
     { toFun v := v.val.val g', map_add' _ _ := rfl, map_smul' _ _ := rfl }
   have h_expand : ev F = ∑ i : ι, ⟪b i, F⟫_ℂ * ev (b i) := by
@@ -280,7 +285,7 @@ theorem partialKernel_convIndicator_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel
   | of h =>
     change V.partialKernel e (convIndicator hK.isOpen hK.isCompact _) .univ g g' = _
     simp only [MonoidAlgebra.of_apply, Representation.asAlgebraHom_single_one, formRep_apply]
-    rw [← V.tsum_kernel_eq_sum hB he b (g * (1, h)) g']
+    rw [← V.tsum_kernel_eq_sum he b (g * (1, h)) g']
     let i : U V.J ≃ V.Γ := (MonoidHom.ofInjective V.ratEmbed_injective).toEquiv
     have hi (γ : U V.J) : (i γ : G E s) = V.ratEmbed γ := rfl
     rw [← i.tsum_eq]
@@ -362,13 +367,14 @@ irreducible characteristic polynomial, then its term `(k ⊗ φ)(x⁻¹ γ x)` i
 modulo the rational centraliser. Moreover, its orbital integral equals the sum of the integrals over
 `Γ \ G` of the terms of the rational points `γ'` whose pair `(V.xFin, γ')` lies in the class of
 `(V.xFin, γ)`. Here `V.xFin` is the finite part of the frame of `V`. -/
-theorem orbitalIntegral_unfold [Nonempty n] (hB : 13 * card n ^ 3 ≤ B) (φ : TestFunction (Gf E n))
+theorem orbitalIntegral_unfold (hB : 13 * card n ^ 3 ≤ B) (φ : TestFunction (Gf E n))
     (hk : ∃ C : ℝ, ∀ g : GInf E s,
       ‖k g‖ * (∏ w : InfinitePlace E, ‖(g w : Matrix n n ℂ)‖) ^ B ≤ C)
     (hk_meas : Measurable k) {γ : U V.J} (hγ : Irreducible (γ : Matrix n n E).charpoly) :
     Integrable (V.orbitalIntegrand k φ γ) ((centralizer {γ}).map V.ratEmbed).quotMeasure ∧
     V.classIntegral k φ (γ : Matrix n n E).charpoly (frameClass (V.xFin, (γ : GL n E))) =
       V.orbitalIntegral k φ γ := by
+  have : Nonempty n := Matrix.nonempty_of_irreducible_charpoly hγ
   -- The fibre of `frameClass` through `γ` is its conjugacy class, an orbit of `ConjAct`.
   have h_equivariant (t : ConjAct (U V.J)) (δ : U V.J) (x : G E s) :
       V.polyTerm k φ {γ.val.val.charpoly} (t • δ) (V.ratEmbed (ofConjAct t) * x) =
@@ -420,8 +426,8 @@ lemma abs_log_norm_mul_sub_le {Q : Matrix n n ℂ} (hQ : Q ≠ 0) (w : InfiniteP
   let N (z : GInf E s) : ℝ := ‖Q * (z w : Matrix n n ℂ)‖
   have N_pos (z : GInf E s) : 0 < N z :=
     norm_pos_iff.2 ((z w).val.isUnit.mul_left_eq_zero.ne.2 hQ)
-  refine abs_log_sub_le_of_mul_le N_pos (C := fun z : GInf E s ↦ ‖(z w : Matrix n n ℂ)‖) ?_
-    (fun z ↦ U.norm_inv (z w)) a b
+  refine (abs_log_sub_le_of_mul_le N_pos (C := fun z : GInf E s ↦ ‖(z w : Matrix n n ℂ)‖) ?_
+    (fun z ↦ U.norm_inv (z w)) a b).trans (Real.log_le_self (norm_nonneg _))
   intro x y
   simpa [N, mul_assoc] using norm_mul_le (Q * (x w).val.val) (y w).val.val
 
@@ -510,7 +516,7 @@ norm being the product over the infinite places of the operator norms. Then `a` 
 taken modulo the rational centraliser of `γ`). Here `V.tripleKernel e φ γ` is the integrand of `I_γ`
 with `e` written as a triple convolution; its factor at infinity is
 `p(x, x y) p(x y, x y u) p(x y u, γ x)` for `p(a, b) = e(a⁻¹ b)`. -/
-lemma integrable_mul_tripleKernel [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
+lemma integrable_mul_tripleKernel (hB : 13 * card n ^ 3 ≤ B)
     (φ : TestFunction (Gf E n)) (he : IsCuspKernel B e) {γ : U V.J}
     (hγ : Irreducible (γ : Matrix n n E).charpoly) {a : G E s × GInf E s × GInf E s → ℝ}
     (ha_meas : Measurable a)
@@ -519,6 +525,7 @@ lemma integrable_mul_tripleKernel [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
         ∏ w : InfinitePlace E, ‖(u w : Matrix n n ℂ)‖) :
     Integrable (fun p : G E s × GInf E s × GInf E s ↦ a p * V.tripleKernel e φ γ p)
       (V.tripleMeasure γ) := by
+  have : Nonempty n := Matrix.nonempty_of_irreducible_charpoly hγ
   -- Compare with the integrand of `I_γ` for the kernel `‖·‖ ^ (-B)`, times the moments of order
   -- `B + 1` of `e` in `y` and in `u`.
   let N (y : GInf E s) : ℝ := ∏ w : InfinitePlace E, ‖(y w : Matrix n n ℂ)‖
