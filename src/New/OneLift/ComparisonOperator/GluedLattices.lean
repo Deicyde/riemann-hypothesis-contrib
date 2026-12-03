@@ -423,7 +423,7 @@ lemma DividedLattice.exists_reducedInverse_eq (C G : Matrix n n (Ô E))
     grind
   have h_support : γ ∈ supportedOn n (Set.range O.chosenPlace) := by
     simp +contextual [atPlace, γ, c, map_evalAt_cutGL, Units.ext_iff, evalAt_star_GL (star_star _),
-      places_levelModulus_false]
+      places_levelModulus_false, -IsIdempotentElem.star_cutGL]
   refine ⟨⟨γ, h_support, fun a b ↦ ?_⟩, ext fun a b ↦ reduction_congr _ fun w hw ↦ ?_⟩
   · rw [h_entry]
     simp (maxDischargeDepth := 5) [e, star_mem_Ô, O.genIntAdele.property, add_mem, mul_mem, sub_mem,
