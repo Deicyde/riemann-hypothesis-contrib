@@ -1,7 +1,7 @@
 module
 
 import TauCeti.LinearAlgebra.Determinant.Basic
-public import TauCeti.Algebra.Ring.QPochhammer
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 import TauCeti.LinearAlgebra.Submodule.CardFinrank
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
