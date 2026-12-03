@@ -1,5 +1,6 @@
 module
 
+import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.UpperBound.Objects.RowChain
@@ -183,9 +184,9 @@ lemma exists_continuousLinearMap_apply_eq_integral_theta_tripleWeil
               (tripleWeil a b (x, r, g) f) ∂(stdSpace E X').quotMeasure
         ∂(stdSpace E X).quotMeasure := by
   -- By Fubini it is the integral over the product of an integrable family of bounded functionals.
-  obtain ⟨A, hA⟩ := exists_continuousLinearMap_apply_eq_integral
-    ((stdSpace E X).quotMeasure.prod (stdSpace E X').quotMeasure)
-    (fun x ↦ algFormCoeff 1 t φ x.1 •
+  obtain ⟨A, hA⟩ := ContinuousLinearMap.exists_apply_eq_integral
+    (μ := (stdSpace E X).quotMeasure.prod (stdSpace E X').quotMeasure)
+    (F := fun x ↦ algFormCoeff 1 t φ x.1 •
       θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X''))) ∘L
         tripleWeil a b (x.1, x.2, g))
     (integrable_algFormCoeff_mul_theta_tripleWeil a b t φ g)
