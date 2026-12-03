@@ -62,8 +62,9 @@ section AbsoluteFrobenius
 
 open CategoryTheory AlgebraicGeometry CommRingCat LineBundle Spec
 
-/-- If `Spec B` maps to the spectrum of a field `k` of characteristic `l`, then `l = 0` in `B`. -/
-lemma natCast_eq_zero_of_over_charP {k : Type} [Field k] {l : ℕ} {B : CommRingCat} [CharP k l]
+/-- If `Spec B` maps to the spectrum of a commutative ring `k` of characteristic `l`, then `l = 0`
+in `B`. -/
+lemma natCast_eq_zero_of_over_charP {k : Type} [CommRing k] {l : ℕ} {B : CommRingCat} [CharP k l]
     (s : Spec B ⟶ Spec ⟨k⟩) : (l : B) = 0 := by
   rw [← map_natCast (preimage s).hom, CharP.cast_eq_zero, map_zero]
 
@@ -80,23 +81,15 @@ noncomputable def absFrobenius : X.left ⟶ X.left :=
 lemma comp_absFrobenius {B : CommRingCat} (t : Spec B ⟶ X.left) :
     t ≫ absFrobenius f X =
       specMap (frobPow (natCast_eq_zero_of_over_charP (B := B) (t ≫ X.hom)) f) ≫ t := by
-  have hB := natCast_eq_zero_of_over_charP (l := l) (t ≫ X.hom)
-  have hSpecB : (l : Γ(Spec B, ⊤)) = 0 := by
-    simpa using congr((Scheme.ΓSpecIso B).inv $hB)
+  rcases subsingleton_or_nontrivial B with _ | _
+  · have : IsEmpty (Spec B) := inferInstanceAs (IsEmpty (PrimeSpectrum B))
+    exact isInitialOfIsEmpty.hom_ext _ _
+  have : CharP B l := ((Spec.preimage (t ≫ X.hom)).hom.charP_iff_charP l).mp inferInstance
+  have hSpecB : (l : Γ(Spec B, ⊤)) = 0 := Scheme.natCast_spec_eq_zero B
   rw [absFrobenius, ← Scheme.iterateFrobenius_naturality hSpecB _]
   congr 1
-  -- On an affine spectrum, each Frobenius step comes from the p-th power map on its ring.
-  induction f with
-  | zero =>
-    rw [Scheme.iterateFrobenius_zero, ← Spec.map_id]
-    congr 1
-    ext x
-    simp [frobPow_apply]
-  | succ f ih =>
-    rw [Scheme.iterateFrobenius_succ, ih, ← Scheme.Spec_map_powRingHom B hB, ← Spec.map_comp]
-    congr 1
-    ext x
-    simp [frobPow_apply, TauCeti.powRingHom_apply, Nat.pow_succ', pow_mul]
+  refine (Scheme.Spec_map_iterateFrobenius B f).symm.trans ?_
+  exact congrArg specMap (RingHom.ext fun _ ↦ rfl)
 
 lemma absFrobenius_comm (g : X.left ⟶ Y.left) : absFrobenius f X ≫ g = g ≫ absFrobenius f Y :=
   Scheme.iterateFrobenius_naturality _ _ g f
@@ -138,11 +131,16 @@ lemma mul_mem_formSpan_succ {k F : Type*} {ι : Type} [CommRing k] [CommRing F] 
     f * x j ∈ formSpan k x (m + 1) :=
   mul_mem_mul hf (subset_span ⟨j, rfl⟩)
 
+section FormSpanSaturation
+
+variable {k F : Type*} {ι : Type} [CommRing k] [IsNoetherianRing k] [Finite ι] [CommRing F]
+  [Algebra k F] (x : ι → F) {r : ι} (hr : x r = 1)
+include hr
+
 /-- Cancellation: let `k` be a noetherian ring, `F` a commutative `k`-algebra and `x` a finite
 family in `F` with `x r = 1`. For all large `D`: if every `f * x j` is the value at `x` of a form of
 degree `D + 1`, then `f` is the value at `x` of a form of degree `D`. -/
-lemma eventually_mem_formSpan_of_mul {k F : Type*} {ι : Type} [CommRing k] [IsNoetherianRing k]
-    [Finite ι] [CommRing F] [Algebra k F] (x : ι → F) {r : ι} (hr : x r = 1) :
+lemma eventually_mem_formSpan_of_mul :
     ∀ᶠ D : ℕ in atTop, ∀ f : F,
       (∀ j : ι, f * x j ∈ formSpan k x (D + 1)) → f ∈ formSpan k x D := by
   -- Idea: the ideals `I c` of the polynomial ring defined below increase with `c`, hence stabilise
@@ -189,8 +187,7 @@ lemma eventually_mem_formSpan_of_mul {k F : Type*} {ι : Type} [CommRing k] [IsN
 /-- Saturation: let `k` be a noetherian ring, `F` a commutative `k`-algebra and `x` a finite family
 in `F` with `x r = 1`. For all large `D`: if for each `i` some `f * x i ^ N` is the value at
 `x` of a form of degree `D + N`, then `f` is the value at `x` of a form of degree `D`. -/
-lemma eventually_mem_formSpan_of_mul_pow {k F : Type*} {ι : Type} [CommRing k]
-    [IsNoetherianRing k] [Finite ι] [CommRing F] [Algebra k F] (x : ι → F) {r : ι} (hr : x r = 1) :
+lemma eventually_mem_formSpan_of_mul_pow :
     ∀ᶠ D : ℕ in atTop, ∀ f : F,
       (∀ i : ι, ∃ N : ℕ, f * x i ^ N ∈ formSpan k x (D + N)) → f ∈ formSpan k x D := by
   classical
@@ -213,6 +210,8 @@ lemma eventually_mem_formSpan_of_mul_pow {k F : Type*} {ι : Type} [CommRing k]
       exact hN i
     · rw [Function.update_of_ne hij, mul_right_comm, add_right_comm]
       exact mul_mem_formSpan_succ j (hN i)
+
+end FormSpanSaturation
 
 /-- The transition functions of the `m`-th power of `L` are products of `m` transition functions
 of `L`. -/

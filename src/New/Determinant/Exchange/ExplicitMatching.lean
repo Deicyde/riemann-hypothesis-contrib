@@ -3,6 +3,10 @@ module
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Topology.UniformSpace.Uniformizable
 public import New.OneLift.ComparisonOperator.DeterminantProducts
+public import Lib.Adelic.AutomorphicForms.PAdicGauge
+public import Lib.ClassField.HeckeCharacter.TameModulus
+public import Lib.General.LinearAlgebra.BlockEmbeddings
+import Lib.Weil.DualPair.ThetaLiftConvergence
 public import Lib.SiegelWeil.Tower.FiniteTateIntegral
 public import New.Determinant.Exchange.MatchingPartners
 import Lib.DiscreteSeries.Haar.TotalMass
@@ -171,13 +175,12 @@ abbrev posFockVector :
   polyVector (realSigns E (homSigns (n' := a) (blockSigns j) 1)) ∘ₗ
     (renameRowsCols id (j ∘ inl)).toLinearMap
 
-/-- For a linear form `L` on polynomials and exponents `w`, the value of `L` at `P` with each
-variable `x` multiplied by `s ^ w x` is differentiable in `s`. -/
-lemma differentiable_apply_bind₁_pow_smul {σ : Type} (L : MvPolynomial σ ℂ →ₗ[ℂ] ℂ) (w : σ → ℕ)
-    (P : MvPolynomial σ ℂ) :
+/-- For a `ℂ`-linear map `L` from polynomials to a normed `ℂ`-space `N` and exponents `w`, the
+value of `L` at `P` with each variable `x` multiplied by `s ^ w x` is differentiable in `s`. -/
+lemma differentiable_apply_bind₁_pow_smul {σ N : Type*} [NormedAddCommGroup N] [NormedSpace ℂ N]
+    (L : MvPolynomial σ ℂ →ₗ[ℂ] N) (w : σ → ℕ) (P : MvPolynomial σ ℂ) :
     Differentiable ℂ fun s : ℂ ↦ L (aeval (fun x : σ ↦ s ^ w x • X (R := ℂ) x) P) := by
-  simp only [aeval_def, eval₂_eq, algebraMap_eq, C_mul', smul_pow, prod_smul,
-    map_sum, map_smul, smul_eq_mul]
+  simp only [aeval_def, eval₂_eq, algebraMap_eq, C_mul', smul_pow, prod_smul, map_sum, map_smul]
   fun_prop
 
 /-- Fix `j : m ⊕ l ≃ n`, with signs `blockSigns j` equal to `+1` on `m` and `-1` on `l`, and fix
@@ -788,7 +791,7 @@ theorem exists_stdClassSum_eq_mul_integral_modKernel (j : m ⊕ l ≃ n) (W : Sp
   obtain ⟨C, hC, v, -, h_exch⟩ :=
     exchange_identity W (stdSpace E a) V' σ (by simp [negCount]) hd
       (μ := fun τ : InfinitePlace E ↦ card (ι τ) + s₀) (by omega) (fun τ ↦ by omega)
-      fun k : ℕ ↦ fockMoment_polyVector_ne_top k Q₀
+      (isSchwartzVector_polyVector Q₀)
   obtain ⟨c', hc'⟩ := h_transfer v
   refine ⟨C, hC, c', fun {𝔪 α χ} hα ↦ ?_⟩
   set ν : AutChar E := α / upsilonU1 ^ s₀ with hν

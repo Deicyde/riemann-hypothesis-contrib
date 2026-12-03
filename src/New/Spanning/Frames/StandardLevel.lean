@@ -324,8 +324,7 @@ omit [DecidableEq ι] in
 lemma IntegralPlace.isIntMatrix_vecMulVec_star_vecMul {J : Matrix ι ι A}
     (hJ : IsIntMatrix P.integers J) {v w : ι → A} (hv : v ∈ intVectors P.integers ι)
     (hw : w ∈ intVectors P.integers ι) : IsIntMatrix P.integers (vecMulVec v (star w ᵥ* J)) :=
-  fun i j ↦ mul_mem (hv i)
-    (sum_mem fun k _ ↦ mul_mem (isAdelic.toIsStarStable.star_mem (hw k)) (hJ k j))
+  fun i j ↦ mul_mem (hv i) (hJ.vecMul (fun k ↦ isAdelic.toIsStarStable.star_mem (hw k)) j)
 
 omit [DecidableEq ι] in
 /-- The flat chart `flatChart J β` of the quadric `h(v, v) = δ⁻¹ β` in a hyperbolic plane plus an
@@ -555,8 +554,7 @@ include h in
 theorem star_dotProduct_splitGram_mulVec_mem {v w : 𝔰.BesselIndex → A}
     (hv : v ∈ intVectors integers 𝔰.BesselIndex) (hw : w ∈ intVectors integers 𝔰.BesselIndex) :
     star v ⬝ᵥ T.splitGram *ᵥ w ∈ integers :=
-  sum_mem fun i _ ↦ mul_mem (isAdelic.toIsStarStable.star_mem (hv i))
-    (h.isUnimodular_splitGram.isIntMatrix.mulVec hw i)
+  star_dotProduct_mulVec_mem_integers h.isUnimodular_splitGram.isIntMatrix hv hw
 
 include h in
 /-- The quadrics of a block. The place datum has m + 1 further hyperbolic pairs, so a block has rank
