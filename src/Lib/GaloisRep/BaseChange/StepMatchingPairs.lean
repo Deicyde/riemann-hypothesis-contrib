@@ -181,7 +181,7 @@ lemma IsStep.isNormRoot_of_one_side {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsStep 
     change (a : Matrix n n (𝔸f E')).map (evalAt u) =
       aeval ((γ : Matrix n n (𝔸f E')).map (evalAt u)) (z.map (evalAt u))
     simpa [hB, mem_B, map_evalAt_idem_smul, hz, hT, hu, h_adj, placesAbove, star_idem, below_star,
-      ← Matrix.aeval_map] using ha_u
+      ← Matrix.aeval_map, -Matrix.conjTranspose_aeval] using ha_u
 
 /-- Let `u` be a split place of `E'` whose place `w` below is split, and let `g` be in
 `GL n (E_w)` with image `g'` in `GL n (E'_u)`. The base change of `ofSplitPlace hw g` and

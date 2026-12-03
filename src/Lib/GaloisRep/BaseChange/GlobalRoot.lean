@@ -312,7 +312,7 @@ lemma U.isRootQuotient_map {f : R →+* S} (hf : ∀ x : R, f (star x) = star (f
     congrArg (fun M : Matrix n n R ↦ M.map f) h_root
   change (a.val.val).map f * (aeval ((γ.val.val).map f) (z.map f))ᴴ =
     aeval ((γ.val.val).map f) (z.map f)
-  simpa [conjTranspose_map _ hf, ← Matrix.aeval_map] using h_map
+  simpa [conjTranspose_map _ hf, ← Matrix.aeval_map, -Matrix.conjTranspose_aeval] using h_map
 
 /-- If `z(γ)` is invertible, exactly one unitary `a` satisfies `a * z(γ)ᴴ = z(γ)`
 (`New.IsRootQuotient`), namely `z(γ) * (z(γ)ᴴ)⁻¹`. -/
@@ -323,7 +323,8 @@ lemma U.existsUnique_isRootQuotient (h_unit : IsUnit (aeval γ.val.val z)) :
   have h_unitary :
       (aeval γ.val.val z * ⅟(aeval γ.val.val z)ᴴ)ᴴ * 1 *
         (aeval γ.val.val z * ⅟(aeval γ.val.val z)ᴴ) = 1 := by
-    simp [commute_conjTranspose_aeval, Commute.left_comm, conjTranspose_nonsing_inv, mul_assoc]
+    simp [commute_conjTranspose_aeval, Commute.left_comm, conjTranspose_nonsing_inv, mul_assoc,
+      -Matrix.conjTranspose_aeval]
   refine ⟨of isUnit_one _ h_unitary,
     invOf_mul_cancel_right (aeval γ.val.val z) (aeval γ.val.val z)ᴴ, fun b hb ↦ ?_⟩
   exact Subtype.ext (Units.ext (mul_right_eq_iff_eq_mul_invOf.mp hb))

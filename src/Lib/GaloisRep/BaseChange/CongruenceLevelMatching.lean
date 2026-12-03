@@ -311,7 +311,8 @@ lemma New.exists_isNormRoot_and_mem_of_mem {O R n : Type} [CommRing O] [CommRing
     have h_mul : v • (a.val.val * (aeval γ.val.val (ι u • q (1 + m • z)))ᴴ) * W =
         v • aeval γ.val.val (ι u • q (1 + m • z)) * W := congrArg (fun x ↦ v • x * W) ha
     simpa [W, h_inv, huv, hu_star, ι, -algebraMap_smul, mul_comm v, ← map_mul, q, mul_assoc,
-      -map_add, -Polynomial.map_add, ← conjTranspose_mul, aeval_comp, smul_smul] using h_mul
+      -map_add, -Polynomial.map_add, ← conjTranspose_mul, aeval_comp, smul_smul,
+      -Matrix.conjTranspose_aeval] using h_mul
   refine (hL a).mpr ⟨u • (z.aeval (Y γ hγ_mem) + (1 + m • z).aeval (Y γ hγ_mem) *
     (z'.aeval (Y γ hγ_mem))ᴴ), ?_⟩
   rw [map_smul' (hf := map_mul ι), ← RingHom.mapMatrix_apply, map_add, map_mul]
