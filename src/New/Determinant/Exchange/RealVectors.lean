@@ -320,30 +320,31 @@ lemma isSchwartzVector_realBoxProd {ι ι₁ ι₂ : Type*} [Fintype ι] [Decida
 
 /-- Matrix inversion agrees, near a matrix `A₀` of nonzero determinant, with a function that is
 smooth on all matrices. -/
-lemma exists_contDiff_eventuallyEq_inv {A₀ : Matrix b b ℂ} (hdet : A₀.det ≠ 0) :
-    ∃ γ : Matrix b b ℂ → Matrix b b ℂ,
-      ContDiff ℝ ∞ γ ∧ γ =ᶠ[nhds A₀] fun A : Matrix b b ℂ ↦ A⁻¹ := by
+lemma exists_contDiff_eventuallyEq_inv {𝕜 : Type*} [RCLike 𝕜] {A₀ : Matrix b b 𝕜}
+    (hdet : A₀.det ≠ 0) :
+    ∃ γ : Matrix b b 𝕜 → Matrix b b 𝕜,
+      ContDiff ℝ ∞ γ ∧ γ =ᶠ[nhds A₀] fun A : Matrix b b 𝕜 ↦ A⁻¹ := by
   obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det A₀).2 hdet.isUnit
   apply exists_contDiff_eventuallyEq
   simp only [nonsing_inv_eq_ringInverse]
   -- Transport smoothness of ring inversion from the operator norm to the entrywise norm.
   open Norms.Operator in
   exact
-    let e : (b → b → ℂ) ≃L[ℝ] Matrix b b ℂ := .refl ..
-    let x : b → b → ℂ := (u : Matrix b b ℂ)
+    let e : (b → b → 𝕜) ≃L[ℝ] Matrix b b 𝕜 := .refl ..
+    let x : b → b → 𝕜 := (u : Matrix b b 𝕜)
     show ContDiffAt ℝ ω (e.symm ∘ Ring.inverse ∘ e) x from
       e.symm.contDiff.comp_contDiffAt x ((contDiffAt_ringInverse ℝ u).comp x e.contDiff.contDiffAt)
 
 /-- If `x * A` has an invertible Gram matrix for `J` and equals `g * x₀ * c` with `g` in the unitary
 group `U J`, then `x` has the same form `g * x₀ * c'`, and `c'` carries the Gram matrix of `x₀` to
 that of `x`. -/
-lemma exists_mul_mul_eq_and_gram_eq {J : Matrix m m ℂ} (g : U J) {x₀ x : Matrix m b ℂ}
-    {A c : Matrix b b ℂ}
-    (hc : (g : Matrix m m ℂ) * x₀ * c = x * A) (hdet : ((x * A)ᴴ * J * (x * A)).det ≠ 0) :
-    ∃ c' : Matrix b b ℂ,
-      (g : Matrix m m ℂ) * x₀ * c' = x ∧ c'ᴴ * (x₀ᴴ * J * x₀) * c' = xᴴ * J * x := by
+lemma exists_mul_mul_eq_and_gram_eq {K : Type*} [Field K] [StarRing K] {J : Matrix m m K}
+    (g : U J) {x₀ x : Matrix m b K} {A c : Matrix b b K}
+    (hc : (g : Matrix m m K) * x₀ * c = x * A) (hdet : ((x * A)ᴴ * J * (x * A)).det ≠ 0) :
+    ∃ c' : Matrix b b K,
+      (g : Matrix m m K) * x₀ * c' = x ∧ c'ᴴ * (x₀ᴴ * J * x₀) * c' = xᴴ * J * x := by
   rw [gram_mul, det_mul] at hdet
-  have hx : (g : Matrix m m ℂ) * x₀ * (c * A⁻¹) = x := by
+  have hx : (g : Matrix m m K) * x₀ * (c * A⁻¹) = x := by
     rw [← Matrix.mul_assoc, hc, Matrix.mul_assoc,
       mul_nonsing_inv _ (isUnit_iff_ne_zero.2 (right_ne_zero_of_mul hdet)), Matrix.mul_one]
   exact ⟨c * A⁻¹, hx, by conv_rhs => rw [← hx, gram_mul, U.gram_invariant]⟩
@@ -808,6 +809,14 @@ lemma gram_signMatrix_fromRows_one_zero (t' : b → ℤˣ) (s : n → ℤˣ) :
   simp [← signMatrix_sum, conjTranspose_fromRows_eq_fromCols_conjTranspose,
     fromCols_mul_fromBlocks, fromCols_mul_fromRows]
 
+namespace IsWittBump
+
+variable {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
+  {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
+  {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
+  (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ)
+include hW
+
 omit [WeilData E] in
 /-- Let `γ`, `k`, `σ` be smooth Witt data near `x₀ = fromRows 1 0` for the form with signs `t' ⊕ᵥ s`
 (`IsWittBump`): for each member `z` of a family of frames where the bump function `σ` is nonzero,
@@ -815,12 +824,7 @@ omit [WeilData E] in
 `y w = frameProjection γ (x w)` be the projection of `x₀` to the span of the frame `x w`, with `γ`
 in the place of the inverse Gram matrix. If `σ y ≠ 0`, then `x w = k (y w) * x₀ * c` for a matrix
 `c` that carries the form with signs `t'` to the Gram matrix of `x w`. -/
-lemma IsWittBump.exists_mul_fromRows_mul_eq_of_ne_zero
-    {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
-    {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
-    {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
-    (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ)
-    {x : InfinitePlace E → Matrix (b ⊕ n) b ℂ}
+lemma exists_mul_fromRows_mul_eq_of_ne_zero {x : InfinitePlace E → Matrix (b ⊕ n) b ℂ}
     (hx : σ (frameProjection (t' := t') (s := s) γ ∘ x) ≠ 0) (w : InfinitePlace E) :
     ∃ c : Matrix b b ℂ,
       (k (frameProjection (t' := t') (s := s) γ (x w)) : Matrix (b ⊕ n) (b ⊕ n) ℂ) *
@@ -837,11 +841,7 @@ at the constant family `x₀`. For `h` near `1` in `GInf`, the product of the un
 form over the infinite places, `σ` does not vanish at the family of projections `frameProjection γ`
 of `x₀` to the spans of the frames `(h w)⁻¹ * x₀`, formed with `γ` in the place of the inverse Gram
 matrix. -/
-lemma IsWittBump.eventually_bump_frameProjection_ne_zero
-    {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
-    {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
-    {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
-    (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ) :
+lemma eventually_bump_frameProjection_ne_zero :
     ∀ᶠ h : GInf E (t' ⊕ᵥ s) in nhds 1,
       σ (frameProjection (t' := t') (s := s) γ ∘ fun w : InfinitePlace E ↦
         (↑(h⁻¹ w) : Matrix (b ⊕ n) (b ⊕ n) ℂ) * (fromRows 1 0 : Matrix (b ⊕ n) b ℂ)) ≠ 0 := by
@@ -891,11 +891,7 @@ Here `z` is the idele with infinite part `det B` and finite part 1, `ρ h` is `�
 of `x₀` to the spans of `(h w)⁻¹ * x₀`, and the period `I₀` is the value at `1` of the theta
 integral `thetaLarge` over `U W₁` with real part `v₁` and, at the ramified places of `𝔠`, the
 function `stdColDatum`. -/
-lemma IsWittBump.isPeriodIdentity {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
-    {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
-    {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
-    (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ)
-    (D : X.Splitting W₁ b) [IsBaseAdapted D] {t : a → ℤˣ} {W : Space E a t}
+lemma isPeriodIdentity (D : X.Splitting W₁ b) [IsBaseAdapted D] {t : a → ℤˣ} {W : Space E a t}
     (D₁ : W₁.Splitting W Unit) [IsBaseAdapted D₁] (V' : Space E b t') {j : ℕ}
     (hj : Fintype.card n = 2 * j) {μ : InfinitePlace E → ℕ}
     (𝔠 : SplitTameChar E fun w : InfinitePlace E ↦ (μ w : ℤ)) {κ : ℂ} {v : PairFock E s t'}
@@ -964,6 +960,8 @@ lemma IsWittBump.isPeriodIdentity {t' : b → ℤˣ} {γ : Matrix b b ℂ → Ma
     real_smul, fromRows_mul, Matrix.one_mul, Matrix.zero_mul]
   push_cast
   ring
+
+end IsWittBump
 
 /-- Let `D` be an adapted Witt decomposition of the Hermitian space `X` (signs `r`) as `W₁` (signs
 `s`) plus `card b` hyperbolic planes, where `W₁` has even rank and an adapted splitting `D₁` along

@@ -156,6 +156,11 @@ lemma weilMatrixCoeff_integrated [b.HasWeight γ' ψ] (hF : F ∈ finitePart (S.
   rw [weilMatrixCoeff, pairWeil_integrated_all, dataInner_integrated, ← pairWeil_integrated_fin]
   simp [hF, realPairWeil, Prod.mk_one_one]
 
+namespace IsSharp
+
+variable (hF : IsSharp b S₀ F J c) [hb : b.HasWeight γ' ψ]
+include hF hb
+
 open scoped Classical in
 /-- The coefficient of a sharp datum. Let `F` be sharp for `J` off `S₀`, `v` a vector of the Fock
 space and `φ = v ⊗ F`. For a real point `x`, a finite point `u` supported on `S₀ᶜ` and its conjugate
@@ -163,7 +168,7 @@ and a finite point `g` integral off `S₀`, `⟨φ, ω(x u g) φ⟩` is the prod
 `⟨v, Ω(x) v⟩`, the coefficient of the vacuum at `u`, and `⟨F, F⟩` times the indicator of
 `J ⊓ stdLevel E n` at `g`. Here `Ω(x) = realPairWeil γ γ' (x, 1)`, with `γ'` the weight of `b` and
 any `γ`. -/
-theorem IsSharp.weilMatrixCoeff_integrated_mul (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ]
+theorem weilMatrixCoeff_integrated_mul
     (γ : NumberField.InfinitePlace E → ℤ) (v : PairFock E s t) (x : GInf E s) {u g : Gf E n}
     (hu : u ∈ Gf.supportedOn n S₀ᶜ) (hg : g ∈ localLevel n S₀ᶜ) :
     weilMatrixCoeff b (integrated (S.hom T) v F) (integrated (S.hom T) v F) (x, u * g) =
@@ -177,7 +182,7 @@ theorem IsSharp.weilMatrixCoeff_integrated_mul (hF : IsSharp b S₀ F J c) [b.Ha
 /-- Let `b` have weight `γ'` and tame part `ψ`, and let `F` be sharp for `J` off `S₀` (see
 `IsSharp`). Then `J` contains every point of `stdLevel E n`, the stabiliser in `G_f` of `Ô ^ n`,
 whose component is 1 at every place outside `S₀ᶜ` and the conjugate places of `S₀ᶜ`. -/
-lemma IsSharp.inf_supportedOn_le (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ] :
+lemma inf_supportedOn_le :
     stdLevel E n ⊓ Gf.supportedOn n S₀ᶜ ≤ J := by
   -- Compute the coefficient of `vac ⊗ F` at `k = k * 1 = 1 * k` in two ways.
   rintro k ⟨k_int, k_supp⟩
@@ -193,7 +198,7 @@ lemma IsSharp.inf_supportedOn_le (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ
 
 /-- Let `b` have a weight and a tame part. If `F` is sharp, a vacuum off `S₀`, then `b ∘ det` is
 trivial on the integral points supported on the places of `S₀ᶜ` and their conjugates. -/
-lemma IsSharp.isUnramifiedOn (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ] :
+lemma isUnramifiedOn :
     IsUnramifiedOn b n S₀ᶜ := by
   -- Compute the coefficient of `vac ⊗ F` at `k = k * 1 = 1 * k` in two ways.
   intro k hk
@@ -219,7 +224,7 @@ points. If `g ↦ ⟨φ, ω(x g) φ⟩ P(g)` is integrable, its integral is the 
 the points integral off `S₀`, of `c ⟨v, Ω(x) v⟩` times the coefficient of the vacuum and the value
 of `P` at `cosetRep q`, the representative of `q` supported on `S₀ᶜ` and its conjugate. Here
 `Ω(x) = realPairWeil γ γ' (x, 1)`, with `γ'` the weight of `b` and any `γ`. -/
-lemma IsSharp.hasSum_integral_weilMatrixCoeff_mul (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ]
+lemma hasSum_integral_weilMatrixCoeff_mul
     (γ : NumberField.InfinitePlace E → ℤ) (v : PairFock E s t) (x : GInf E s) {P : Gf E n → ℂ}
     (hP : ∀ k ∈ J, ∀ g : Gf E n, P (g * k) = P g)
     (h_int : Integrable fun g : Gf E n ↦
@@ -259,8 +264,7 @@ the finite points integral at `S₀ᶜ`, with `mc` the vacuum coefficient. Then 
 volume of `[U(T)]` times `c` times the absolutely convergent integral of `⟨v, Ω(x) v⟩ ⟨y', R(x) z⟩`
 over the real points `x` of `U(S)`. Here `R` is right translation and
 `Ω(x) = realPairWeil γ γ' (x, 1)`, with `γ'` the weight of `b` and `γ` arbitrary. -/
-theorem IsSharp.petersson_lift_eq_integral {S₀ : Set (FinPlace E)} {F : 𝒮 (S.hom T)}
-    {J : Subgroup (Gf E n)} {c : ℂ} (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ]
+theorem petersson_lift_eq_integral
     (h_rank : 2 * card n < card m) (a : AutChar E) (γ : NumberField.InfinitePlace E → ℤ)
     (v : PairFock E s t) {y y' : G E s → ℂ} (hy : y ∈ S.rapidFunctions)
     (hy' : y' ∈ S.rapidFunctions) (hJ : HasLevel y J) :
@@ -299,6 +303,8 @@ theorem IsSharp.petersson_lift_eq_integral {S₀ : Set (FinPlace E)} {F : 𝒮 (
     (h_int.integral_prod_left.congr h_finite), ?_⟩
   rw [h_adelic, Measure.volume_eq_prod, integral_prod _ h_int, integral_congr_ae h_finite,
     integral_const_mul, mul_assoc]
+
+end IsSharp
 
 /-! ### Partial integrals and injectivity by the dual datum -/
 
@@ -584,7 +590,7 @@ variable {S : Space E n s} {T : Space E m t} {b : AutChar E} {J : Subgroup (Gf E
 
 /-- If `Ψ` is sharp for `J`, then at a place of `𝔪` every matrix in the support of the lift of `Ψ`
 to finite adelic vectors is primitive: integral with an integral left inverse. -/
-lemma SiegelWeil.IsSharpFn.isPrimitiveMatrix (hΨ : IsSharpFn S T b 𝔪 J Ψ) {w : FinPlace E}
+lemma SiegelWeil.IsSharpFn.isPrimitiveMatrix (hΨ : IsSharpFn S T b 𝔪 J Ψ)
     (hw : w ∈ 𝔪.places) {x : m × n → 𝔸f E} (hx : 𝔪.liftFn (Ψ ∘ vecToMatrix) x ≠ 0) :
     IsPrimitiveMatrix (LocInt w).toSubring ((vecToMatrix x).map (evalAt w)) := by
   obtain ⟨A, hA⟩ := hΨ.exists_mul_eq
@@ -793,6 +799,8 @@ lemma mem_localIntGL_unit_iff (g : GL Unit (LocField w)) :
   cases j
   simpa only [Matrix.det_unique] using hv.le
 
+variable {l : InfinitePlace E → ℤ} {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
+
 /-- The vacuum coefficient in rank one at a split place `w`. Here `vacuumCoeff M b g = (b(det g) *
 finMultiplier g ^ M)⁻¹` is the factor by which `g` changes the matrix coefficient of a vacuum. Let
 `ν` have weight `l` and tame part `ψ`, trivial at `w` and `w̄`. Let `γ = ofSplitPlace (ϖ_w ^ z)` be
@@ -801,8 +809,7 @@ Write `υ` for the splitting character (`upsilonU1` on `U(1)`), and
 `ν̃(ϖ_u) = ν.baseChange.atUniformizer u` for the value of the base change of `ν`. Then
 `vacuumCoeff (2 k) (ν υ ^ k) γ` is `(ν̃(ϖ_u) / q_u ^ k) ^ |z|`, with `u = w̄` if `z ≥ 0` and `u = w`
 otherwise, where `q_u` is the norm of `u`. -/
-lemma vacuumCoeff_ofSplitPlace_uniformizer_zpow {l : InfinitePlace E → ℤ}
-    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} (hν : ν.HasWeight l ψ) (hw : w.IsSplit)
+lemma vacuumCoeff_ofSplitPlace_uniformizer_zpow (hν : ν.HasWeight l ψ) (hw : w.IsSplit)
     (hψ : ψ w = 1) (hψ_star : ψ (star w) = 1) (k : ℕ) (z : ℤ) :
     vacuumCoeff (2 * k) (ν * upsilonU1 ^ k)
         (ofSplitPlace hw (diagGL fun _ : Unit ↦ uniformizer w ^ z)) =
@@ -848,8 +855,7 @@ at `w`. Then `∑_z vacuumCoeff (2 k) (ν υ ^ k) γ_z` is the product over `u �
 `(1 - ε_u q_u ^ (-k)) / (1 - ν̃(ϖ_u)⁻¹ q_u ^ (-k))`. Here `υ` is the splitting character
 (`upsilonU1` on `U(1)`), `ε_u = placeSign u`, `q_u` is the norm of `u`, and
 `ν̃(ϖ_u) = ν.baseChange.atUniformizer u`. -/
-private lemma hasSum_vacuumCoeff_ofSplitPlace_uniformizer_zpow {l : InfinitePlace E → ℤ}
-    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} {k : ℕ} (hν : ν.HasWeight l ψ)
+private lemma hasSum_vacuumCoeff_ofSplitPlace_uniformizer_zpow {k : ℕ} (hν : ν.HasWeight l ψ)
     (hw : w.IsSplit) (hψ : ψ w = 1) (hψ_star : ψ (star w) = 1) (hk : 1 < k) :
     HasSum (fun z : ℤ ↦ vacuumCoeff (2 * k) (ν * upsilonU1 ^ k)
         (ofSplitPlace hw (diagGL fun _ : Unit ↦ uniformizer w ^ z)))
@@ -897,8 +903,7 @@ Here `ε = placeSign` is the sign that is `1` when `u = ū` (inert or ramified),
 place and `1` for the other of a split pair `u ≠ ū` (fixed by a well-ordering); `υ` is the splitting
 character, `upsilonU1` its restriction to `U(1)`, and `localLevel Unit {w}` consists of the points
 integral at `w`. -/
-lemma exists_hasSum_vacuumCoeff_at_place {l : InfinitePlace E → ℤ}
-    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} {k : ℕ} (hν : ν.HasWeight l ψ) (hψ : ψ w = 1)
+lemma exists_hasSum_vacuumCoeff_at_place {k : ℕ} (hν : ν.HasWeight l ψ) (hψ : ψ w = 1)
     (hψ_star : ψ (star w) = 1) (hk : 1 < k) :
     ∃ (ι : Type) (r : ι → supportedOn Unit {w}),
       (∀ g : Gf E Unit, ∃! γ : ι, (r γ).val⁻¹ * g ∈ localLevel Unit {w}) ∧
@@ -927,8 +932,6 @@ lemma exists_hasSum_vacuumCoeff_at_place {l : InfinitePlace E → ℤ}
   -- The sum over `ℤ` splits into two geometric series.
   rw [prod_pair (Ne.symm hw)]
   exact hasSum_vacuumCoeff_ofSplitPlace_uniformizer_zpow hν hw hψ hψ_star hk
-
-variable {l : InfinitePlace E → ℤ} {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
 
 open scoped Classical in
 /-- The sum of the vacuum coefficients at one place of the real subfield. Let `ν` have weight `l`

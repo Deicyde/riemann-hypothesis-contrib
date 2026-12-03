@@ -103,7 +103,6 @@ some indices but not for all, some entry in a row with `p` and a column without 
 lemma exists_ne_zero_of_irreducible_charpoly {F : Type*} [Field F] {A : Matrix n n F}
     (hA : Irreducible A.charpoly) {p : n → Prop} (h₁ : ∃ j : n, p j) (h₂ : ∃ i : n, ¬p i) :
     ∃ j i : n, p j ∧ ¬p i ∧ A j i ≠ 0 := by
-  classical
   let := Prop.linearOrder
   by_contra! h_zero
   have h_block : A.BlockTriangular p := by
@@ -352,7 +351,7 @@ lemma New.exists_retract_of_trace_map_piMatrixUnit_eq_one {k N n : Type} [Field 
 /-- If the image of `s` spans the product of matrix algebras `∏ M_{d i}(k)`, then every diagonal
 matrix lies in the span of the image of `s` under the block diagonal embedding, whose rows
 `Σ i, Fin (d i)` are renumbered as `Fin (∑ i, d i)`. -/
-lemma New.diagonal_mem_span_range_blockDiagonal {k G : Type} [Field k] [Monoid G] {b : ℕ}
+lemma New.diagonal_mem_span_range_blockDiagonal {k G : Type} [CommRing k] [Monoid G] {b : ℕ}
     {d : Fin b → ℕ} (s : G →* PiMatrix k d) (s_span : span k (Set.range s) = ⊤)
     (v : Fin (∑ i, d i) → k) :
     diagonal v ∈ span k (Set.range fun g : G ↦
@@ -367,11 +366,15 @@ lemma New.diagonal_mem_span_range_blockDiagonal {k G : Type} [Field k] [Monoid G
     Set.range_comp f'.toLinearMap s, span_image, s_span, ← h_block]
   exact mem_map_of_mem mem_top
 
+namespace New.GaloisRep
+
+variable {ℓ : ℕ} [ThePrime ℓ]
+
 /-- Let `ρ τ` be continuous representations of `Gal(Ω/E)` by matrices over `ℚ̄_ℓ = PadicAlgCl ℓ`
 (`(ρ τ).rep`, rows indexed by `(ρ τ).Index`), one for each index `τ` of a finite type. Some
 continuous representation `σ` with non-degenerate trace form has as trace the sum of the traces of
 the `ρ τ`; it acts on the rows `Σ τ, (ρ τ).Index` of their block diagonal sum. -/
-lemma New.GaloisRep.exists_continuous_isTraceNondeg_trace_eq_sum {ℓ : ℕ} [ThePrime ℓ]
+lemma exists_continuous_isTraceNondeg_trace_eq_sum
     {E ι : Type} [Field E] [EmbeddedNumberField E] [Fintype ι] [DecidableEq ι]
     (ρ : ι → PadicRep Gal(Ω/E) ℓ) (ρ_cont : ∀ τ : ι, Continuous (ρ τ).rep) :
     ∃ σ : GalRep ℓ E (Σ τ : ι, (ρ τ).Index),
@@ -397,7 +400,7 @@ in square matrices of size `∑ i, d i`. Suppose each `f' (piMatrixUnit i)` has 
 `piMatrixUnit i` is the matrix unit `E₀₀` in factor `i` and zero elsewhere. If `u` is not a
 Hodge–Tate jump at `γ` of the representation `f' ∘ s` restricted to the decomposition group of `A`,
 then it is not a jump at `γ` of `σ` restricted to that group. -/
-lemma New.GaloisRep.jump_eq_zero_of_jump_eq_zero_of_trace_eq_one {ℓ : ℕ} [ThePrime ℓ]
+lemma jump_eq_zero_of_jump_eq_zero_of_trace_eq_one
     {E m : Type} [Field E] [EmbeddedNumberField E] [Fintype m] [DecidableEq m] {b : ℕ}
     {d : Fin b → ℕ} [∀ i : Fin b, NeZero (d i)] {σ : GalRep ℓ E m}
     {s : Gal(Ω/E) →* PiMatrix (PadicAlgCl ℓ) d}
@@ -452,7 +455,7 @@ family `J : (E →+* ℂ) → Multiset ℤ`, a finite place `w` of `E`, and a po
 `P : (PadicAlgCl ℓ)[X]`, if `IsSphericalAbove (ρ τ).rep OccursIn (Set.indicator {τ} J) w P` holds
 for every embedding `τ : E →+* ℂ`, then `IsSphericalAbove (.toHomUnits (.comp f' s)) OccursIn J w P`
 holds as well. -/
-private lemma New.GaloisRep.isSphericalAbove_of_trace_eq_sum_retract {ℓ : ℕ} [ThePrime ℓ]
+private lemma isSphericalAbove_of_trace_eq_sum_retract
     [PadicIso ℓ] {E m : Type} [Field E] [EmbeddedNumberField E] [Fintype m] [DecidableEq m] {b : ℕ}
     {d : Fin b → ℕ} [∀ i : Fin b, NeZero (d i)] {ρ : (E →+* ℂ) → PadicRep Gal(Ω/E) ℓ}
     (ρ_cont : ∀ τ : E →+* ℂ, Continuous (ρ τ).rep) {σ : GalRep ℓ E m} (σ_cont : Continuous σ)
@@ -521,7 +524,7 @@ geometric Frobenius killed by `P w`. (`Set.indicator {τ} J` is `J τ` at `τ` a
 no condition, elsewhere.) Then there is one continuous `r` such that (a) every diagonal matrix is
 in the span of its image, and (b) the same conditions hold at `F`-almost all `w`, with the jumps
 `J τ` at all `τ` at once. -/
-lemma New.GaloisRep.exists_rep_span_diagonal {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {E : Type} [Field E]
+lemma exists_rep_span_diagonal [PadicIso ℓ] {E : Type} [Field E]
     [EmbeddedNumberField E] (F : Filter (FinPlace E)) (J : (E →+* ℂ) → Multiset ℤ)
     (P : FinPlace E → (PadicAlgCl ℓ)[X])
     (h_each : ∀ τ : E →+* ℂ, ∃ ρ : PadicRep Gal(Ω/E) ℓ,
@@ -564,6 +567,8 @@ lemma New.GaloisRep.exists_rep_span_diagonal {ℓ : ℕ} [ThePrime ℓ] [PadicIs
   filter_upwards [eventually_all.mpr hρ] with w h_spherical
   exact isSphericalAbove_of_trace_eq_sum_retract ρ_cont σ_cont σ_ss σ_trace f f' hf f'_trace
     h_proj_incl intertwine h_spherical
+
+end New.GaloisRep
 
 end MultiplicityFreeSum
 
