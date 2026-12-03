@@ -11,6 +11,7 @@ import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -136,10 +137,6 @@ variable (E : Type*) [Field E] [NumberField E]
 
 /-! ### The standard additive character and the mass of the integral adeles -/
 
-/-- The character `𝐞 t = exp (2πi t)` is trivial exactly at the integers. -/
-lemma fourierChar_eq_one_iff {t : ℝ} : 𝐞 t = 1 ↔ ∃ n : ℤ, t = n :=
-  Circle.exp_eq_one.trans (by field_simp)
-
 /-- The number 2^{r₂}/√|disc E|, where r₂ is the number of complex places of E. When E is totally
 complex and the infinite places carry Lebesgue measure, it is the volume of the integral finite
 adeles for which the quotient of the adeles by E has total mass one. -/
@@ -154,7 +151,7 @@ lemma mk_algebraMap_surjective :
 /-- For an algebraic integer `a` of `E`, the value `𝐞 (tr a) = exp (2πi Tr_{E/ℚ} a)` is one. -/
 lemma fourierChar_trace_eq_one {a : E} (ha : IsIntegral ℤ a) : 𝐞 (trace ℚ E a) = 1 :=
   -- the trace of an algebraic integer is an integer
-  fourierChar_eq_one_iff.mpr ⟨trace ℤ (𝓞 E) ⟨a, ha⟩, mod_cast (coe_trace_int ⟨a, ha⟩).symm⟩
+  Real.fourierChar_eq_one_iff.mpr ⟨trace ℤ (𝓞 E) ⟨a, ha⟩, mod_cast (coe_trace_int ⟨a, ha⟩).symm⟩
 
 /-- The standard additive character of the finite adeles: ψ_f(x) = exp(2πi Tr_{E/ℚ}(a)) for any
 a in E with x − a integral. -/
@@ -480,8 +477,10 @@ instance isCovolOneLattice_ratVectors : IsCovolOneLattice (ratVectors E n) := by
 a lattice of covolume one in the adelic `m × n` matrices. -/
 instance isCovolOneLattice_ratMatrices [Fintype m] : IsCovolOneLattice (ratMatrices E m n) := by
   obtain ⟨R, -, h_dom⟩ := exists_hasFundDomain_toAdele (E := E)
-  -- a matrix is by definition a family of rows, so the power is taken twice
-  exact h_dom.pi.pi.isCovolOneLattice
+  -- a matrix is a family of rows, and its volume is the product volume, so the power is taken twice
+  apply HasFundDomain.isCovolOneLattice (f := (toAdele (E := E)).toAddMonoidHom.mapMatrix)
+  rw [HasFundDomain, volume_matrix_eq_pi]
+  exact h_dom.pi.pi
 
 /-- An injective additive map `f` into a Hausdorff topological group, with discrete image, sends
 only finitely many points into a given compact set. -/

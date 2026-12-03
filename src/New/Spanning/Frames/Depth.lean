@@ -68,7 +68,7 @@ lemma IsShortFrom.isStable {l : ℕ} {g' : T.G} {ω : 𝔰.BesselIndex → A} (h
 lemma isOpen_setOf_mem_stableProducts : IsOpen
   {((x, y), c) : (T.G × T.G) × A | c ∈ F.stableProducts a x y} := by
   refine isOpen_iff_eventually.2 ?_
-  rintro ⟨⟨x, y⟩, c⟩ ⟨w, ⟨h_orth, w', h_congr, h_close⟩, hc⟩
+  rintro ⟨⟨x, y⟩, c⟩ ⟨w, ⟨h_orth, w', h_congr, _⟩, hc⟩
   -- Keep both lifts and vary their `e*_a` coordinate; closeness is an open condition.
   obtain ⟨h_open_pairs, -, -⟩ := F.isOpen_closePairs_and_zero_mem_and_isCompact_closure
   have h_open : IsOpen {r : (T.G × T.G) × A | ((r.1.1⁻¹ : T.G) *ᵥ update w (eStar a) r.2,
@@ -233,7 +233,7 @@ lemma depthWeight_div_succ :
 element ξ of `partialUnitriangularGroup j`. -/
 @[simp] lemma depthWeight_mul_left (h : ξ ∈ partialUnitriangularGroup j) :
     F.depthWeight j (ξ * x) y = F.depthWeight j x y := by
-  refine prod_congr rfl fun a ha ↦ ?_
+  refine prod_congr rfl fun a _ ↦ ?_
   have h_succ : ξ ∈ partialUnitriangularGroup (a + 1) := by grind
   rw [depth_mul_left h_succ]
 
@@ -362,14 +362,20 @@ private lemma isOrthogonalBelow_weylElem_mul_mulVec {κ : Type} [Fintype κ] {n 
   rw [h_assoc, weylElem_mulVec_eStar (hb.trans a.val.lt_succ_self),
     mulVec_apply_inl_of_mem_floorGroup hn_floor hb, h_zero, mul_zero]
 
+section FloorStep
+
+variable {y ν : T.G} (hp : Γ.IsHead (a + 1) p) (hx : x ∈ F.positions) (hy : y ∈ F.boxSet)
+  (hν : ν ∈ unipotentBelow a)
+
+include hp hx hy hν
+
 /-- Let the head p of length a + 1 be adapted (`Γ.IsHead`), x in `F.positions`, y in the box
 `F.boxSet` and ν in `unipotentBelow a`, and write w_p for the Weyl element `weylElem (a + 1) p`. The
 integral of the s-th power of the depth `F.depth a z x`, the inverse volume of
 `F.stableProducts a z x`, at z = w_p n ν y, over the n in the Heisenberg group of floor a with z
 near at a + 1, is at most |p_a|^(-r-1/2) Λ^(10⁶ n²). Here Λ = `Γ.loss`, the first factor is
 `F.floorModulus a (p a)⁻¹`, and r = k + 1 + 2 (ϱ - a - 1). -/
-lemma lintegral_depth_pow_section_le {y ν : T.G} (hp : Γ.IsHead (a + 1) p) (hx : x ∈ F.positions)
-    (hy : y ∈ F.boxSet) (hν : ν ∈ unipotentBelow a) :
+lemma lintegral_depth_pow_section_le :
     ∫⁻ n : T.G, {z : T.G | F.IsNear (a + 1) z}.indicator
         (fun z : T.G ↦ F.depth a z x ^ F.volumeExponent) (weylElem (a + 1) p * (n * ν) * y)
       ∂heisenbergMeasure a ≤ F.floorModulus a (p a)⁻¹ * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)) := by
@@ -417,8 +423,7 @@ adapted (`Γ.IsHead`), x in `F.positions`, y in the box `F.boxSet` and ν in `un
 integral over the n in the Heisenberg group of floor a of the inverse weight of length a + 1 at
 `weylElem (a + 1) p` n ν y is at most the inverse weight of length a at `weylElem a p` ν y, times
 `F.floorModulus a (p a)⁻¹` and the power 10⁶ `𝔰.n`² of the constant `Γ.loss` of the gauge. -/
-lemma lintegral_invDepthWeight_succ_le {y ν : T.G} (hp : Γ.IsHead (a + 1) p) (hx : x ∈ F.positions)
-    (hy : y ∈ F.boxSet) (hν : ν ∈ unipotentBelow a) :
+lemma lintegral_invDepthWeight_succ_le :
     ∫⁻ n : T.G, F.invDepthWeight (a + 1) x (weylElem (a + 1) p * (n * ν * y)) ∂heisenbergMeasure a ≤
       F.invDepthWeight a x (weylElem a p * (ν * y)) *
         (F.floorModulus a (p a)⁻¹ * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n))) := by
@@ -439,6 +444,8 @@ lemma lintegral_invDepthWeight_succ_le {y ν : T.G} (hp : Γ.IsHead (a + 1) p) (
         ENNReal.inv_pow]
   grw [lintegral_le_of_ae_imp ae_mem_floorUnipotent h_split, lintegral_const_mul _ (by fun_prop),
     Γ.lintegral_depth_pow_section_le a hp hx hy hν]
+
+end FloorStep
 
 /-- Let the head p of length j ≤ ϱ be adapted (`Γ.IsHead`), x a position and g in the box
 `F.boxSet`. For l ≤ j, the integral of the inverse weight `F.invDepthWeight l x` at

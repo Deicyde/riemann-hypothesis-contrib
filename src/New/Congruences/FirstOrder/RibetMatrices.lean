@@ -207,32 +207,36 @@ noncomputable def tieIdeal (p : O) (τ φ : J × Bool → G) (ε : J → O[X])
           (MonoidAlgebra.single (φ k) 1 - 1))) ⊔
     (augmentationIdeal (O := O) (G := G) J).map (.mulRight (MvPolynomial J O)[G] ρ₀)
 
+section TieIdeal
+
+variable {p : O} {τ φ : J × Bool → G} {ε : J → O[X]} {ρ₀ : (MvPolynomial J O)[G]}
+
 /-- What every `u x` kills lies in the tie ideal. -/
-lemma ker_le_tieIdeal {p : O} {τ φ : J × Bool → G} {ε : J → O[X]} {ρ₀ : (MvPolynomial J O)[G]} :
+lemma ker_le_tieIdeal :
     (⨅ x : Y, RingHom.ker (polyAction J (u x))) ≤ tieIdeal u p τ φ ε ρ₀ :=
   le_sup_left.trans (le_sup_left.trans le_sup_left)
 
 /-- `p` times the augmentation ideal lies in the tie ideal. -/
-lemma map_augmentationIdeal_le_tieIdeal {p : O} {τ φ : J × Bool → G} {ε : J → O[X]}
-    {ρ₀ : (MvPolynomial J O)[G]} :
+lemma map_augmentationIdeal_le_tieIdeal :
     (augmentationIdeal (O := O) (G := G) J).map (.mulRight (MvPolynomial J O)[G] (p • 1)) ≤
       tieIdeal u p τ φ ε ρ₀ :=
   le_sup_right.trans (le_sup_left.trans le_sup_left)
 
 /-- The tie `τ k - 1 - X j * (ε j)(φ k) * (φ k - 1)` of index `k = (j, b)` lies in the tie
 ideal. -/
-lemma tie_mem_tieIdeal {p : O} {τ φ : J × Bool → G} {ε : J → O[X]} {ρ₀ : (MvPolynomial J O)[G]}
-    (k : J × Bool) :
+lemma tie_mem_tieIdeal (k : J × Bool) :
     MonoidAlgebra.single (τ k) 1 - 1 - (MvPolynomial.X k.1 : MvPolynomial J O) •
       (aeval (MonoidAlgebra.of (MvPolynomial J O) G (φ k)) (ε k.1) *
         (MonoidAlgebra.single (φ k) 1 - 1)) ∈ tieIdeal u p τ φ ε ρ₀ :=
   mem_sup_left (mem_sup_right (subset_span ⟨k, rfl⟩))
 
 /-- For `r` in the augmentation ideal, `r ρ₀` lies in the tie ideal. -/
-lemma mul_mem_tieIdeal {p : O} {τ φ : J × Bool → G} {ε : J → O[X]} {ρ₀ : (MvPolynomial J O)[G]}
-    {r : (MvPolynomial J O)[G]} (hr : r ∈ augmentationIdeal (O := O) (G := G) J) :
+lemma mul_mem_tieIdeal {r : (MvPolynomial J O)[G]}
+    (hr : r ∈ augmentationIdeal (O := O) (G := G) J) :
     r * ρ₀ ∈ tieIdeal u p τ φ ε ρ₀ :=
   mem_sup_right (mem_map_of_mem hr)
+
+end TieIdeal
 
 /-- The tied rows: the rows `r` whose element `∑ r i (gen i - 1)` lies in the tie ideal. -/
 noncomputable def tiedRows {ι : Type} [Fintype ι] (gen : ι → G) (p : O) (τ φ : J × Bool → G)
@@ -438,9 +442,14 @@ lemma single_mem_tiedRows {W' κ' : Type} [Fintype W'] [DecidableEq W'] [Fintype
     simp [rowValue, h_gen]
   rw [h_val, polyAction_aeval, hδ_poly, map_zero]
 
+section TraceIdeal
+
+variable (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ φ Prod.fst ε)
+include h𝒥
+
 /-- If `𝒥` holds `p` times the traces of all `u · g` (part of `IsTraceIdeal`), then `p` lies in the
 left ideal spanned by the elements with traces in `𝒥`. -/
-lemma smul_one_mem_traceLeftIdeal (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ φ Prod.fst ε) :
+lemma smul_one_mem_traceLeftIdeal :
     p • (1 : (MvPolynomial J O)[G]) ∈ traceLeftIdeal u 𝒥 := by
   refine mem_traceLeftIdeal_of_forall u 𝒥 fun g ↦ ?_
   have h_act (x : Y) :
@@ -452,8 +461,7 @@ lemma smul_one_mem_traceLeftIdeal (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x)
 /-- If `𝒥` holds the traces of the ties against all `g` (part of `IsTraceIdeal`), then the tie
 `τ k - 1 - X j * (ε j)(φ k) * (φ k - 1)` of index `k = (j, b)` lies in the left ideal spanned by
 the elements with traces in `𝒥`. -/
-lemma tie_mem_traceLeftIdeal (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ φ Prod.fst ε)
-    (k : J × Bool) :
+lemma tie_mem_traceLeftIdeal (k : J × Bool) :
     MonoidAlgebra.single (τ k) 1 - 1 - (MvPolynomial.X k.1 : MvPolynomial J O) •
       (aeval (MonoidAlgebra.of (MvPolynomial J O) G (φ k)) (ε k.1) *
         (MonoidAlgebra.single (φ k) 1 - 1)) ∈ traceLeftIdeal u 𝒥 := by
@@ -486,7 +494,7 @@ lemma tie_mem_traceLeftIdeal (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ
 of families `Y → L[X j]` contains the traces under the `u x` of the `p g` and of the ties times `g`,
 for `g : G`, then the tie ideal lies in the sum of `I ρ₀` and the left ideal spanned by the `r` with
 the traces of all `r g` in `𝒥` (`traceLeftIdeal`). -/
-lemma tieIdeal_le (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ φ Prod.fst ε) :
+lemma tieIdeal_le :
     tieIdeal u p τ φ ε ρ₀ ≤ traceLeftIdeal u 𝒥 ⊔
       (augmentationIdeal (O := O) (G := G) J).map (.mulRight (MvPolynomial J O)[G] ρ₀) := by
   rw [tieIdeal]
@@ -499,6 +507,8 @@ lemma tieIdeal_le (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ φ Prod.fs
   · rintro _ ⟨r, -, rfl⟩
     exact Ideal.mul_mem_left _ r (smul_one_mem_traceLeftIdeal u 𝒥 h𝒥)
   · exact span_le.2 (Set.range_subset_iff.2 (tie_mem_traceLeftIdeal u 𝒥 h𝒥))
+
+end TraceIdeal
 
 end TiedRelations
 

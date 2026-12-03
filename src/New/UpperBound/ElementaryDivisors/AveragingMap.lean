@@ -4,6 +4,7 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Dual
 public import New.UpperBound.ElementaryDivisors.Edges
 public import New.UpperBound.ElementaryDivisors.FrobeniusFactors
 public import New.UpperBound.ElementaryDivisors.InvariantAverage
+import TauCeti.RingTheory.MvPolynomial.Basic
 
 /-!
 # Averaging: removing the terms of large defect in all Levi translates at once
@@ -84,31 +85,22 @@ variable {ι σ R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
 /-- A linear form on polynomials is determined by its values on the monomials. -/
 lemma map_eq_sum_coeff_mul (m : Dual R (MvPolynomial σ R)) (ψ : MvPolynomial σ R) :
     m ψ = ∑ α ∈ ψ.support, ψ.coeff α * m (monomial α 1) := by
-  refine (congrArg m ψ.as_sum).trans
-    ((map_sum m _ _).trans (sum_congr rfl fun α _ ↦ ?_))
-  rw [← smul_eq_mul, ← LinearMap.map_smul, smul_monomial, smul_eq_mul, mul_one]
+  simp only [ψ.linearMap_apply_eq_sum_coeff_smul m, smul_eq_mul]
 
-/-- If for each exponent `α` either `z` divides the coefficient of `α` in `ψ` or the linear form `m`
-vanishes on the monomial of exponent `α`, then `z` divides `m ψ`. -/
-lemma dvd_map_of_forall_monomial {m : Dual R (MvPolynomial σ R)} {ψ : MvPolynomial σ R} {z : R}
-    (h_all : ∀ α : σ →₀ ℕ, ¬z ∣ ψ.coeff α → m (monomial α 1) = 0) : z ∣ m ψ := by
-  rw [map_eq_sum_coeff_mul]
-  refine dvd_sum fun α _ ↦ ?_
-  by_cases h_dvd : z ∣ ψ.coeff α
-  · exact dvd_mul_of_dvd_left h_dvd _
-  · rw [h_all α h_dvd, mul_zero]
-    exact dvd_zero z
+section TensorDualForm
+
+variable (l : ι → Dual R (MvPolynomial σ R))
 
 /-- The tensor product of linear forms `l j` on polynomials in disjoint blocks of variables: the
 product of the forms on `⨂_ι R[X_σ]`, pulled back along `R[X_{ι × σ}] → ⨂_ι R[X_σ]`. -/
-def tensorDual (l : ι → Dual R (MvPolynomial σ R)) : Dual R (MvPolynomial (ι × σ) R) :=
+def tensorDual : Dual R (MvPolynomial (ι × σ) R) :=
   dualDistrib (tprod R l) ∘ₗ
     (aeval fun v : ι × σ ↦ singleAlgHom v.1 (X v.2) :
       MvPolynomial (ι × σ) R →ₐ[R] PiTensorProduct R fun _ : ι ↦ MvPolynomial σ R).toLinearMap
 
 /-- On a product of polynomials `f j`, one in each block, the tensor product of the forms `l j` is
 the product of the values `l j (f j)`. -/
-lemma tensorDual_prod_rename (l : ι → Dual R (MvPolynomial σ R)) (f : ι → MvPolynomial σ R) :
+lemma tensorDual_prod_rename (f : ι → MvPolynomial σ R) :
     tensorDual l (∏ j : ι, rename (fun v : σ ↦ (j, v)) (f j)) = ∏ j : ι, l j (f j) := by
   let Ψ : MvPolynomial (ι × σ) R →ₐ[R] PiTensorProduct R fun _ : ι ↦ MvPolynomial σ R :=
     aeval fun v : ι × σ ↦ singleAlgHom v.1 (X v.2)
@@ -127,7 +119,7 @@ lemma tensorDual_prod_rename (l : ι → Dual R (MvPolynomial σ R)) (f : ι →
 
 /-- On the monomial of exponent `ν`, the tensor product of the forms `l j` is the product of the
 values of `l j` at the monomials of exponent `ν.curry j`, the parts of `ν` in the blocks. -/
-lemma tensorDual_monomial [Fintype σ] (l : ι → Dual R (MvPolynomial σ R)) (ν : ι × σ →₀ ℕ) :
+lemma tensorDual_monomial [Fintype σ] (ν : ι × σ →₀ ℕ) :
     tensorDual l (monomial ν 1) = ∏ j : ι, l j (monomial (ν.curry j) 1) := by
   rw [← tensorDual_prod_rename]
   refine congrArg (tensorDual l) ?_
@@ -139,11 +131,12 @@ lemma tensorDual_monomial [Fintype σ] (l : ι → Dual R (MvPolynomial σ R)) (
 
 /-- The value of the tensor product of the forms `l j` at `f` is the sum over the monomials of `f`
 of the coefficient times the product of the values of the `l j` at the parts of the monomial. -/
-lemma tensorDual_eq_sum [Fintype σ] (l : ι → Dual R (MvPolynomial σ R))
-    (f : MvPolynomial (ι × σ) R) :
+lemma tensorDual_eq_sum [Fintype σ] (f : MvPolynomial (ι × σ) R) :
     tensorDual l f = ∑ ν ∈ f.support, f.coeff ν * ∏ j : ι, l j (monomial (ν.curry j) 1) := by
   rw [map_eq_sum_coeff_mul (tensorDual l) f]
   exact sum_congr rfl fun ν _ ↦ congrArg (f.coeff ν * ·) (tensorDual_monomial l ν)
+
+end TensorDualForm
 
 /-- If the form in each block is `evalAtOne z`, that is `z` times the evaluation at the identity
 matrix, then the tensor product of the forms is `z` to the number of blocks times the evaluation at
@@ -587,7 +580,7 @@ lemma partialAverage_univ_mulVec_mem_defectConditions [IsDomain O] [CharZero O] 
       partialAverage, piecewise_univ]
   rw [mem_span_singleton, h_value]
   -- Modulo `w ^ c` this polynomial has only bad monomials, on which `I j` vanishes.
-  refine dvd_map_of_forall_monomial fun α h_coeff ↦ (hI j).map_monomial_eq_zero α ?_
+  refine dvd_dual_apply_of_forall_monomial _ fun α h_coeff ↦ (hI j).map_monomial_eq_zero α ?_
   exact (T.lt_weight_and_lt_defect_of_not_dvd_coeff_contractOtherCopies hp ha h_size hℓ
     (fun i ↦ (hI i).map_conjSubst) h_coeff).1 h_defect
 

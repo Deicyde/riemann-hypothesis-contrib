@@ -41,35 +41,6 @@ noncomputable section
 
 open MeasureTheory Measure Function
 
-/-- Let `μ` be a left invariant measure on a group `G` and `J` an open subgroup.
-The integral of a function on the cosets `y J` is the volume of `J` times its sum over the cosets.
-If the sum does not converge, both sides are zero. -/
-lemma New.integral_comp_quotientMk {G E : Type*} [Group G] [TopologicalSpace G]
-    [ContinuousMul G] [TopologicalSpace.SeparableSpace G] [MeasurableSpace G] [BorelSpace G]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] (μ : Measure G)
-    [μ.IsMulLeftInvariant] {J : Subgroup G} (hJ : IsOpen (J : Set G))
-    (f : G ⧸ J → E) : ∫ y : G, f y ∂μ = μ.real J • ∑' q : G ⧸ J, f q := by
-  -- The image of `μ` on the countable discrete quotient is `μ J` times the counting measure.
-  have : DiscreteTopology (G ⧸ J) := QuotientGroup.discreteTopology hJ
-  have : TopologicalSpace.SeparableSpace (G ⧸ J) :=
-    (QuotientGroup.isQuotientMap_mk J).separableSpace
-  have : Countable (G ⧸ J) := TopologicalSpace.separableSpace_iff_countable.1 inferInstance
-  let : MeasurableSpace (G ⧸ J) := ⊤
-  have h_meas : Measurable (QuotientGroup.mk : G → G ⧸ J) := fun s _ ↦
-    ((isOpen_discrete s).preimage QuotientGroup.continuous_mk).measurableSet
-  have h_map : μ.map QuotientGroup.mk = μ J • (count : Measure (G ⧸ J)) := by
-    refine ext_of_singleton fun q ↦ ?_
-    obtain ⟨a : G, rfl⟩ := QuotientGroup.mk_surjective q
-    have h_coset : QuotientGroup.mk ⁻¹' {(a : G ⧸ J)} = (fun y : G ↦ a⁻¹ * y) ⁻¹' J :=
-      Set.ext fun y ↦ by simp [eq_comm (b := (a : G ⧸ J)), QuotientGroup.eq]
-    simp [map_apply h_meas (measurableSet_singleton _), h_coset]
-  have h_count : ∫ q : G ⧸ J, f q ∂count = ∑' q : G ⧸ J, f q := by
-    simpa [count] using integral_sum_dirac (f := f) (c := 1) (x := id) fun _ ↦ ENNReal.one_ne_top
-  let : MeasurableSpace E := borel E
-  have : BorelSpace E := ⟨rfl⟩
-  rw [← integral_map h_meas.aemeasurable measurable_from_top.aestronglyMeasurable, h_map,
-    integral_smul_measure, h_count, Measure.real]
-
 /-- Given an element `y` of a group `G` and a subgroup `J`, the product `y⁻¹ * (y : G ⧸ J).out`
 lies in `J`. -/
 lemma New.inv_mul_out_coe_mem {G : Type*} [Group G] (J : Subgroup G) (y : G) :
@@ -154,14 +125,17 @@ private lemma kloosterman_mem_congruenceSubgroup_iff {s x y u u' : T.G}
     ← inv_mul_mem_congruenceSubgroup_iff hs]
   simp [mul_assoc]
 
+section KloostermanPairs
+
+variable {x s : T.G} (hs : s ∈ Subgroup.normalizer F.congruenceSubgroup)
+include hs
+
 /-- Let `K(M) = F.congruenceSubgroup` be the principal congruence subgroup of level
 `M = F.levelUnit`. For `x : T.G` and `s` in the normalizer of `K(M)`, if two pairs `w₁`, `w₂` in
 `F.UnipotentCosets × F.UnipotentCosets` satisfy `s⁻¹ * (w₁.1.out⁻¹ * x * w₁.2.out) ∈ K(M)`,
 `s⁻¹ * (w₂.1.out⁻¹ * x * w₂.2.out) ∈ K(M)`, and the left coset equality
 `x w₁.2.out K(M) = x w₂.2.out K(M)`, then `w₁ = w₂`. -/
-private lemma kloosterman_pair_eq_of_coset_eq {x s : T.G}
-    (hs : s ∈ Subgroup.normalizer F.congruenceSubgroup)
-    {w₁ w₂ : F.UnipotentCosets × F.UnipotentCosets}
+private lemma kloosterman_pair_eq_of_coset_eq {w₁ w₂ : F.UnipotentCosets × F.UnipotentCosets}
     (h₁ : s⁻¹ * ((w₁.1.out : T.G)⁻¹ * x * (w₁.2.out : T.G)) ∈ F.congruenceSubgroup)
     (h₂ : s⁻¹ * ((w₂.1.out : T.G)⁻¹ * x * (w₂.2.out : T.G)) ∈ F.congruenceSubgroup)
     (h_eq : ((x * (w₁.2.out : T.G) : T.G) : T.G ⧸ F.congruenceSubgroup) =
@@ -183,8 +157,7 @@ private lemma kloosterman_pair_eq_of_coset_eq {x s : T.G}
 `χ(q.out * s⁻¹) * star (χ(x⁻¹ * q.out)) ≠ 0`, then there is a pair `w` in
 `F.UnipotentCosets × F.UnipotentCosets` with `s⁻¹ * (w.1.out⁻¹ * x * w.2.out) ∈ K(M)` and
 `x w.2.out K(M) = q`. -/
-private lemma exists_kloosterman_pair_of_ne_zero {x s : T.G}
-    (hs : s ∈ Subgroup.normalizer F.congruenceSubgroup) {q : T.G ⧸ F.congruenceSubgroup}
+private lemma exists_kloosterman_pair_of_ne_zero {q : T.G ⧸ F.congruenceSubgroup}
     (hq : extendedBesselChar F.levelUnit (q.out * s⁻¹) *
       star (extendedBesselChar F.levelUnit (x⁻¹ * q.out)) ≠ 0) :
     ∃ w : F.UnipotentCosets × F.UnipotentCosets,
@@ -204,8 +177,7 @@ private lemma exists_kloosterman_pair_of_ne_zero {x s : T.G}
 `F.UnipotentCosets × F.UnipotentCosets` satisfies `s⁻¹ * (w.1.out⁻¹ * x * w.2.out) ∈ K(M)` and
 `q` is the left coset `x w.2.out K(M)`, then
 `χ(q.out * s⁻¹) * star (χ(x⁻¹ * q.out)) = χ(w.1.out) * star (χ(w.2.out))`. -/
-private lemma extendedBesselChar_mul_star_eq_of_kloosterman_mem {x s : T.G}
-    (hs : s ∈ Subgroup.normalizer F.congruenceSubgroup)
+private lemma extendedBesselChar_mul_star_eq_of_kloosterman_mem
     {w : F.UnipotentCosets × F.UnipotentCosets}
     (h_cond : s⁻¹ * ((w.1.out : T.G)⁻¹ * x * (w.2.out : T.G)) ∈ F.congruenceSubgroup)
     {q : T.G ⧸ F.congruenceSubgroup}
@@ -219,6 +191,8 @@ private lemma extendedBesselChar_mul_star_eq_of_kloosterman_mem {x s : T.G}
   have h_left : (w.1.out : T.G)⁻¹ * (q.out * s⁻¹) ∈ F.congruenceSubgroup :=
     (kloosterman_mem_congruenceSubgroup_iff hs h_right).1 h_cond
   rw [extendedBesselChar_eq_of_inv_mul_mem h_left, extendedBesselChar_eq_of_inv_mul_mem h_right]
+
+end KloostermanPairs
 
 /-- Let `F` be place data for `T` at the finite place `P`, with level `M = F.levelUnit`, principal
 congruence subgroup `K(M) = F.congruenceSubgroup` and finite Bessel function

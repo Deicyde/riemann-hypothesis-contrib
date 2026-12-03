@@ -9,6 +9,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.ProperConstSMul
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.Module.ZLattice.Covolume
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.General.NumberTheory.EmbeddingsAndDifferent
 import Lib.Adelic.Adeles.StrongApproximation
@@ -524,7 +525,10 @@ lemma exists_smul_mulVec_mem_latticeBall {Ω : Set (Gf E n)} (hΩ : IsCompact Ω
   obtain ⟨h_lattice, h_length⟩ := mem_and_norm_le_of_vecAtPoint _ _ _ k c h_norm h_crd
   exact ⟨h_lattice h_entries hy, h_length⟩
 
-variable (V) in
+section FormBounds
+
+variable (V)
+
 /-- The hermitian form `V.J` takes algebraic integer values on pairs of vectors of the lattice
 `V.baseLattice`. -/
 lemma isIntegral_form {a b : n → E} (ha : a ∈ V.baseLattice) (hb : b ∈ V.baseLattice) :
@@ -537,27 +541,25 @@ lemma isIntegral_form {a b : n → E} (ha : a ∈ V.baseLattice) (hb : b ∈ V.b
   rw [← algebraMap_mem_Ô, ← toAdele_apply_snd, h_fin]
   exact sum_mem fun i _ ↦ mul_mem (star_mem_Ô (ha i)) (hb i)
 
-variable (V) in
+variable (w : NumberField.InfinitePlace E)
+
 /-- The coordinates of the rational vector `a` in the basis `V.x` at the infinite place `w`, as a
 vector in the Euclidean space `ℂ^n`. -/
-def coordsAt (w : NumberField.InfinitePlace E) (a : n → E) : EuclideanSpace ℂ n :=
+def coordsAt (a : n → E) : EuclideanSpace ℂ n :=
   .toLp 2 fun i : n ↦ (V.vecAtPoint a i).1 w
 
-variable (V) in
 /-- The length of `a` at one infinite place, in the coordinates of `V`, is at most its length
 `‖V.archCoords a‖` over all infinite places. -/
-lemma norm_coordsAt_le (w : NumberField.InfinitePlace E) (a : n → E) :
-    ‖V.coordsAt w a‖ ≤ ‖V.archCoords a‖ := by
+lemma norm_coordsAt_le (a : n → E) : ‖V.coordsAt w a‖ ≤ ‖V.archCoords a‖ := by
   rw [norm_eq, norm_eq, Fintype.sum_prod_type]
   -- The summand at `w` is at most the sum over all infinite places.
   exact Real.sqrt_le_sqrt <| single_le_sum (f := fun v ↦ ∑ i : n, ‖V.archCoords a (v, i)‖ ^ 2)
     (fun v _ ↦ by positivity) (mem_univ w)
 
-variable (V) in
 /-- The Cauchy–Schwarz inequality for the form at one infinite place `w`: in the embedding `Φ w`,
 the value of the hermitian form `V.J` on `a` and `b` has absolute value at most the product of the
 lengths of `a` and `b` at `w`. -/
-lemma norm_form_le (w : NumberField.InfinitePlace E) (a b : n → E) :
+lemma norm_form_le (a b : n → E) :
     ‖Φ w (star a ⬝ᵥ V.J *ᵥ b)‖ ≤ ‖V.coordsAt w a‖ * ‖V.coordsAt w b‖ := by
   -- At `w` the value is `∑ ± star (a i) * b i` in coordinates.
   have h_place : Φ w (star a ⬝ᵥ V.J *ᵥ b) =
@@ -572,13 +574,14 @@ lemma norm_form_le (w : NumberField.InfinitePlace E) (a b : n → E) :
       rw [norm_eq, norm_eq]
       exact Real.sum_mul_le_sqrt_mul_sqrt _ _ _
 
-variable (V) in
 /-- At each infinite place `w`, the value of the hermitian form `V.J` on `a` and `b`, embedded by
 `Φ w`, has absolute value at most the product of the lengths of `a` and `b` over all infinite
 places. -/
-lemma norm_form_le_norm_archCoords_mul (w : NumberField.InfinitePlace E) (a b : n → E) :
+lemma norm_form_le_norm_archCoords_mul (a b : n → E) :
     ‖Φ w (star a ⬝ᵥ V.J *ᵥ b)‖ ≤ ‖V.archCoords a‖ * ‖V.archCoords b‖ := by
   grw [V.norm_form_le w a b, V.norm_coordsAt_le w a, V.norm_coordsAt_le w b]
+
+end FormBounds
 
 /-- Two vectors of the lattice of `V` whose lengths have product less than `1` are orthogonal for
 the hermitian form `V.J`. -/
@@ -724,7 +727,7 @@ lemma smul_mem_baseLattice_of_trace_int {d : 𝓞 E} (h_diff : d ∈ differentId
           algebraMap E (𝔸f E) (star ξ ⬝ᵥ V.J *ᵥ a) := by
         rw [← toAdele_apply_snd, ← stdForm_vecAtPoint]
         simp [dotProduct, stdForm, mulVec_diagonal, snd_sum]
-      simpa [h_pair, ψf_coe, fourierChar_eq_one_iff] using h_trace ξ fun j ↦ hξ j trivial
+      simpa [h_pair, ψf_coe, Real.fourierChar_eq_one_iff] using h_trace ξ fun j ↦ hξ j trivial
   -- So the finite part of each coordinate of `V.vecAtPoint a` lies in the inverse different.
   intro i
   refine (by simpa [↓map_smulₛₗ] using forall_ψf_mul_eq_one_iff.1 · d h_diff) fun u hu ↦ by
