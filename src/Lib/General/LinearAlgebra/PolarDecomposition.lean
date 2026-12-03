@@ -171,7 +171,7 @@ the principal minor of `z` on `{i | t ≤ w i}`, each factor with `t ≤ 0` divi
 @[simp]
 theorem Matrix.IsStrictlyAccretive.weightMinors_ne_zero {z : Matrix n n ℂ}
     (hz : z.IsStrictlyAccretive) (w : n → ℤ) : weightMinors w z ≠ 0 := by
-  have h_minor (t : ℤ) : principalMinor z (fun i ↦ t ≤ w i) ≠ 0 :=
+  have h_minor (t : ℤ) : New.principalMinor z (fun i ↦ t ≤ w i) ≠ 0 :=
     det_ne_zero <| isStrictlyAccretive_iff_posDef.mpr <|
       (isStrictlyAccretive_iff_posDef.mp hz).submatrix (by simp)
   have h_denom (t : ℤ) : (if t ≤ 0 then z.det else 1) ≠ 0 := by grind [det_ne_zero]

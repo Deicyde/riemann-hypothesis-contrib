@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.AlgebraicGeometry.Morphisms.WeaklyEtale
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.Algebra.CharP.Lemmas
 public import Lib.General.Geometry.GaloisCovers
 public import Lib.Shimura.HeckeTower.Model
 public import Lib.Shimura.Uniformisation.TorusModel
@@ -221,11 +222,16 @@ variable {E O W : Type} [Field E] [CMBase E] [CommRing O] [ValuativeArc O] [FinC
   {B : Type} [CommRing B] {x : ThetaObject X (Spec (CommRingCat.of B))}
   {b : CommRingCat.of O ⟶ CommRingCat.of B}
 
+section
+
+variable (a : y.TorusModel Y) {c : ℕ} (hc0 : c ≠ 0)
+  (v : W → (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme))
+  (hv_eq : ∀ z : W, v z = a.uniformisation.expMap ((c : ℂ)⁻¹ • z))
+include hc0 hv_eq
+
 /-- Let `v z = expMap (z / c)` for a model `a` and `c ≠ 0`. Then multiplication by `c` sends the
 complex point of `v z` to that of `expMap z`. -/
-private lemma atGeneric_comp_nsmul (a : y.TorusModel Y) {c : ℕ} (hc0 : c ≠ 0)
-    (v : W → (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme))
-    (hv_eq : ∀ z : W, v z = a.uniformisation.expMap ((c : ℂ)⁻¹ • z)) (z : W) :
+private lemma atGeneric_comp_nsmul (z : W) :
     atGeneric v z ≫ (c • 𝟙 y.groupScheme).left = atGeneric a.uniformisation.expMap z := by
   have hv : c • v z = a.uniformisation.expMap z := by
     simp [hv_eq, ← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
@@ -233,9 +239,7 @@ private lemma atGeneric_comp_nsmul (a : y.TorusModel Y) {c : ℕ} (hc0 : c ≠ 0
 
 /-- Along the rescaled uniformisation `v z = expMap (z / c)`, the bundle `[c]^* N`
 has the same theta coordinates as `N` along `expMap`. -/
-private lemma New.ThetaObject.TorusModel.hasThetaCoords_pull_nsmul (a : y.TorusModel Y) {c : ℕ}
-    (hc0 : c ≠ 0) (v : W → (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme))
-    (hv_eq : ∀ z : W, v z = a.uniformisation.expMap ((c : ℂ)⁻¹ • z)) :
+private lemma New.ThetaObject.TorusModel.hasThetaCoords_pull_nsmul :
     HasThetaCoords a.uniformisation.lattice (atGeneric v)
       (y.lineBundle.pull (c • 𝟙 y.groupScheme).left) Y.automorphyForm a.χ a.θ :=
   a.hasThetaCoords.pull 1 (fun z ↦ (atGeneric_comp_nsmul a hc0 v hv_eq z).symm) fun _ hl ↦ hl
@@ -246,9 +250,7 @@ lattice `L`, theta coordinates `a.θ z i` indexed by `i : D.dualTorsion`), `c �
 `L`-periodic is a theta function along `v`: `ω_i (v z) = f z / θ_i z` where `θ_i z ≠ 0`, for a theta
 function `f` for the Hermitian form `Y.automorphyForm` of the period map and the multiplier
 `a.χ`. -/
-lemma New.ThetaObject.TorusModel.exists_mem_thetaSpace_of_periodic (a : y.TorusModel Y) {c : ℕ}
-    (hc0 : c ≠ 0) (v : W → (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme))
-    (hv_eq : ∀ z : W, v z = a.uniformisation.expMap ((c : ℂ)⁻¹ • z))
+lemma New.ThetaObject.TorusModel.exists_mem_thetaSpace_of_periodic
     (ω : (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O)
     (h_per : ∀ l ∈ a.uniformisation.lattice, ∀ (z : W) (i : D.dualTorsion),
       ω.val i (CommRingCat.of ℂ) (atGeneric v (z + l)) =
@@ -273,9 +275,7 @@ lemma New.ThetaObject.TorusModel.exists_mem_thetaSpace_of_periodic (a : y.TorusM
 given by `f` along `v`, that is, `ω_i (v z) = f z / θ_i z` where `θ_i z ≠ 0`. If a section `w` of
 `N` is given by `β • f` along `expMap`, for some `β` in `O`, then its pull-back along multiplication
 by `c` is `β • ω`: the two agree at the points `v z`, which are dense. -/
-lemma New.ThetaObject.TorusModel.pullSections_eq_smul_of_theta (a : y.TorusModel Y) {c : ℕ}
-    (hc0 : c ≠ 0) (v : W → (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme))
-    (hv_eq : ∀ z : W, v z = a.uniformisation.expMap ((c : ℂ)⁻¹ • z))
+lemma New.ThetaObject.TorusModel.pullSections_eq_smul_of_theta
     (ω : (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O)
     {f : W → ℂ} (hωf : ∀ (i : D.dualTorsion) (z : W), a.θ z i ≠ 0 →
       ω.val i (CommRingCat.of ℂ) (atGeneric v z) = f z / a.θ z i)
@@ -309,13 +309,7 @@ over `O` on a complex torus (uniformisation `expMap` with lattice `L`, line bund
 multiplication `[c]`. A section `ω` of `[c]^* N` whose components `ω_i`, `i : D.dualTorsion`,
 evaluated at the generic ℂ-points `v z` are `L`-periodic in `z` lies in the image under `Λ` of the
 `O`-span of the coordinate sections of `N`. -/
-lemma New.ThetaObject.TorusModel.mem_map_span_of_periodic {E O W : Type} [Field E] [CMBase E]
-    [CommRing O] [ValuativeArc O] [FinComplexSpace W] {D : PEL E} {Z : Scheme}
-    {τ : Z ⟶ Spec (CommRingCat.of (NumberField.RingOfIntegers E))} {X : ThetaFamily D Z τ}
-    {y : ThetaObject X (Spec (CommRingCat.of O))} {g : GL D.Index (𝔸f E)}
-    {ℓ : Matrix D.Index D.Index ℂ} {Y : ThetaTori.PeriodMap D g ℓ W} (a : y.TorusModel Y) {c : ℕ}
-    (hc0 : c ≠ 0) (v : W → (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme))
-    (hv_eq : ∀ z : W, v z = a.uniformisation.expMap ((c : ℂ)⁻¹ • z))
+lemma New.ThetaObject.TorusModel.mem_map_span_of_periodic
     (ω : (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O)
     (h_per : ∀ l ∈ a.uniformisation.lattice, ∀ (z : W) (i : D.dualTorsion),
       ω.val i (CommRingCat.of ℂ) (atGeneric v (z + l)) =
@@ -385,6 +379,8 @@ lemma New.ThetaObject.TorusModel.mem_map_span_of_periodic {E O W : Type} [Field 
             rw [hβ, map_one, one_mul, ← mul_div_assoc, inv_mul_cancel_left₀ hγ]
     exact h_nonunit (β • w ()) 1
       (a.pullSections_eq_smul_of_theta hc0 v hv_eq ω hωf (β • w ()) 1 hw_one) isUnit_one
+
+end
 
 /-- Let `a` model `y` over `O` on a complex torus, `c ≠ 0`, `F` an enumeration of the sections
 `z` with `c • z = 0`, and `M = [c]^* N` (`N = y.lineBundle`), which `h_transl` identifies with its
@@ -540,13 +536,10 @@ with the `𝓞 E`-action, level points and theta coordinates). The pull-back `x�
 `χ : O →+* k`, `k` algebraically closed, satisfies `HasSpanningCoords`: on its pull-backs to
 noetherian local rings, global functions are constant on fibres and the coordinates span the
 sections. A case of the spanning of the sections of an ample bundle by theta functions. -/
-lemma New.ThetaObject.TorusModel.hasSpanningCoords_of_specMap_comp_eq {E O W : Type} [Field E]
-    [CMBase E] [CommRing O] [ValuativeArc O] [FinComplexSpace W] {D : PEL E} {Z : Scheme}
-    {τ : Z ⟶ Spec (CommRingCat.of (NumberField.RingOfIntegers E))} {X : ThetaFamily D Z τ}
-    {y : ThetaObject X (Spec ⟨O⟩)} {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ}
-    {Y : ThetaTori.PeriodMap D g ℓ W} (a : y.TorusModel Y) {k : Type}
-    [Field k] [IsAlgClosed k] (χ : O →+* k) {x₀ : ThetaObject X (Spec (CommRingCat.of k))}
-    (hχ : specMap χ ≫ y = x₀) : x₀.HasSpanningCoords := by
+lemma New.ThetaObject.TorusModel.hasSpanningCoords_of_specMap_comp_eq
+    (a : y.TorusModel Y) {k : Type} [Field k] [IsAlgClosed k] (χ : O →+* k)
+    {x₀ : ThetaObject X (Spec (CommRingCat.of k))} (hχ : specMap χ ≫ y = x₀) :
+    x₀.HasSpanningCoords := by
   -- Let `x` over `B` be a pull-back of the fibre `x₀` over `k`. Global functions on `x` are
   -- constant on fibres because `x₀` lives over a field. Take `c` large and non-zero in `k`; by
   -- Serre's theorem the coordinates of `N ^ (c ^ 2)` span on `x`, and the trace over the
@@ -565,13 +558,9 @@ lemma New.ThetaObject.TorusModel.hasSpanningCoords_of_specMap_comp_eq {E O W : T
         span B (range (coordSection (X := x.groupScheme) h)) = ⊤ :=
     (eventually_span_coordSection x.groupScheme x₀.isProjEmbedding
       hx₀.isGroupBaseChange.isPullback).exists_forall_of_atTop
-  -- `m + 1` and `m + 2` differ by `1`, so they are not both zero in `k`
-  obtain ⟨c, hmc, hc⟩ : ∃ c > m, (c : k) ≠ 0 := by
-    by_cases h_succ : ((m + 1 : ℕ) : k) = 0
-    · refine ⟨(m + 1).succ, Nat.lt_trans (Nat.lt_succ_self m) (Nat.lt_succ_self _), ?_⟩
-      rw [Nat.cast_succ, h_succ, zero_add]
-      exact one_ne_zero
-    · exact ⟨m + 1, Nat.lt_succ_self m, h_succ⟩
+  -- some prime `c > m` is not zero in `k`
+  obtain ⟨c, -, hmc, hc⟩ : ∃ c : ℕ, c.Prime ∧ m < c ∧ (c : k) ≠ 0 :=
+    TauCeti.exists_prime_lt_natCast_ne_zero k m
   -- the bundle `N ^ (c ^ 2)` of `y`, pulled back to `x`, is the one in Serre's theorem
   have h_pow_eq : (x₀.lineBundle.pull hx₀.schemeMap.left).pow (c ^ 2) =
       (y.lineBundle.pow (c ^ 2)).pull hx.schemeMap.left := by

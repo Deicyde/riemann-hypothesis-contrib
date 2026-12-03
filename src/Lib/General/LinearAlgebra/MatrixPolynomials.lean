@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.PiTensorProduct.Generators
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import Lib.General.Groups.CongruenceSubgroups
@@ -16,9 +17,9 @@ import Lib.General.Groups.CongruenceSubgroups
 /-!
 # Minors and polynomials of matrices
 
-This file contains general lemmas on matrices over commutative rings, and three definitions used
-elsewhere: a minor of a matrix of variables, a non-degeneracy condition on a trace form and a
-freeness condition on a family of integers.
+This file contains general lemmas on matrices over commutative rings. It defines variable minors,
+`New.Rows.stackedDet` for a constant matrix stacked above a matrix of variables, a non-degeneracy
+condition on a trace form and a freeness condition on a family of integers.
 
 ## Main definitions and results
 
@@ -44,6 +45,12 @@ freeness condition on a family of integers.
 section LetterMinor
 
 open Matrix MvPolynomial
+
+/-- The determinant of the square matrix formed by the columns `j` of the constant matrix `η` (rows
+`l`) stacked over the matrix of variables `X (τ, a, b)` (rows `n'`), both with columns `n`. -/
+noncomputable def New.Rows.stackedDet {Φ l n n' : Type} [Fintype l] [DecidableEq l] [Fintype n']
+    [DecidableEq n'] (τ : Φ) (η : Matrix l n ℂ) (j : l ⊕ n' → n) : MvPolynomial (Φ × n' × n) ℂ :=
+  (((η.map C).fromRows (of fun (a : n') (b : n) ↦ X (τ, a, b))).submatrix id j).det
 
 variable {Φ : Type*} {l : Type*} {n n' : Type*} [Fintype l] [DecidableEq l]
 
@@ -123,7 +130,7 @@ variable {R S n m : Type*} [CommRing R] [CommRing S] [Fintype n] [DecidableEq n]
 
 /-- For an `R`-algebra `A` with compatible star structures, the star of `q(x)` is the value at
 `star x` of the polynomial obtained from `q` by applying the star of `R` to its coefficients. -/
-lemma star_aeval {A : Type*} [StarRing R] [Ring A] [StarRing A] [Algebra R A] [StarModule R A]
+lemma star_aeval {A : Type*} [StarRing R] [Semiring A] [StarRing A] [Algebra R A] [StarModule R A]
     (x : A) (q : R[X]) : star (aeval x q) = aeval (star x) (q.map (starRingEnd R)) := by
   induction q using Polynomial.induction_on' with
   | add p q hp hq => simp [hp, hq]

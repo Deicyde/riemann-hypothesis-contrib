@@ -413,6 +413,14 @@ lemma exists_mixedEquiv :
       (volume_preserving_arrowCongr' ι (.refl ℂ) (.id _)).comp ⟨measurable_snd, by simp [volume]⟩,
     fun x ↦ funext fun v ↦ hΦ v x⟩
 
+/-- For a totally complex number field `E`, its integral basis maps under the embeddings `Φ w`
+to an `ℝ`-basis of `InfinitePlace E → ℂ`. -/
+lemma exists_basis_Φ :
+    ∃ d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ (InfinitePlace E → ℂ),
+      ∀ i, d i = fun w ↦ Φ w (RingOfIntegers.basis E i).val := by
+  obtain ⟨e, -, he⟩ := exists_mixedEquiv (E := E)
+  exact ⟨(mixedEmbedding.latticeBasis E).map e, by simp [he]⟩
+
 open scoped Classical in
 /-- Let `K` be a number field and `φ : K → V` a ring homomorphism. Let `e` be a volume-preserving
 ℝ-linear isomorphism from the Minkowski space of `K` to `V` that turns the Minkowski embedding into
@@ -472,8 +480,10 @@ instance isCovolOneLattice_ratVectors : IsCovolOneLattice (ratVectors E n) := by
 a lattice of covolume one in the adelic `m × n` matrices. -/
 instance isCovolOneLattice_ratMatrices [Fintype m] : IsCovolOneLattice (ratMatrices E m n) := by
   obtain ⟨R, -, h_dom⟩ := exists_hasFundDomain_toAdele (E := E)
-  -- a matrix is by definition a family of rows, so the power is taken twice
-  exact h_dom.pi.pi.isCovolOneLattice
+  -- a matrix is a family of rows, and its volume is the product volume, so the power is taken twice
+  apply HasFundDomain.isCovolOneLattice (f := (toAdele (E := E)).toAddMonoidHom.mapMatrix)
+  rw [HasFundDomain, volume_matrix_eq_pi]
+  exact h_dom.pi.pi
 
 /-- An injective additive map `f` into a Hausdorff topological group, with discrete image, sends
 only finitely many points into a given compact set. -/
