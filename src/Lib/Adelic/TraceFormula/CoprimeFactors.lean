@@ -6,6 +6,7 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.LocallyConstant.Algebra
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.Algebra.Ring.Idempotent.Pair
@@ -13,7 +14,6 @@ import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.TraceFormula.FibreIntegral
 public import Lib.LocalGL.Iwahori.ParahoricStructure
-import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.General.LinearAlgebra.MatrixPolynomials
 
 /-!
@@ -79,7 +79,8 @@ def blockDiagonalGroup : Subgroup (GL n k) where
   mul_mem' ha hb := Commute.mul_left ha hb
   inv_mem' ha := Commute.units_inv_left ha
 
-/-- Characterization of membership in the block diagonal subgroup associated to an idempotent. -/
+/-- An invertible matrix `h` lies in the block diagonal group `blockDiagonalGroup ε` of the matrix
+`ε` if and only if `h` commutes with `ε`, that is, `h ε = ε h`. -/
 lemma mem_blockDiagonalGroup {h : GL n k} : h ∈ blockDiagonalGroup ε ↔ h.1 * ε = ε * h.1 := Iff.rfl
 
 /-- The radical of the idempotent `ε` consists of the `u` for which `u - 1` is an upper right
@@ -136,7 +137,8 @@ lemma mem_intGL_of_mul_radical (hε : IsIdempotentElem ε) (hε_int : ε ∈ O.m
 noncomputable def iwasawaSet (hε : IsIdempotentElem ε) (O : Subring k) : Set (GL n k) :=
   (intGL n O : Set (GL n k)) * ((radicalHom hε).range : Set (GL n k))
 
-/-- The set `GL_n(O) N` is invariant under right translation by the radical `N`. -/
+/-- Let `N` be the radical of the idempotent `ε`, `O` a subring of `k`, and `g`, `m` invertible
+matrices with `m ∈ N`. Then `g m` lies in the set `GL_n(O) N` if and only if `g` does. -/
 lemma mul_radical_mem_iwasawaSet_iff (hε : IsIdempotentElem ε) {g m : GL n k}
     (hm : m ∈ (radicalHom hε).range) : g * m ∈ iwasawaSet hε O ↔ g ∈ iwasawaSet hε O := by
   constructor
@@ -323,15 +325,6 @@ lemma exists_mul_mem_iwasawaSet {O : Subring F} (hO : IsValuationPair O) (T : Fi
   obtain ⟨u, hu, hu_semiconj⟩ := exists_mem_iwasawaSet_semiconjBy hO h_idem h_rank
   exact ⟨g⁻¹ * u, h_semiconj.units_inv_symm_left.mul_left hu_semiconj, by simpa using hu⟩
 
-/-- Over an algebraically closed field the trace of `p(y)` is the sum of `p` over the roots of the
-characteristic polynomial of `y`, with multiplicity. -/
-lemma trace_aeval_eq_sum_roots [IsAlgClosed F] (y : Matrix n n F) (p : F[X]) :
-    (aeval y p).trace = (y.charpoly.roots.map p.eval).sum := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp [hp, hq, Multiset.sum_map_add]
-  | monomial m c =>
-    simp [aeval_monomial, ← Algebra.smul_def, trace_pow_eq_sum_roots, Multiset.sum_map_mul_left]
-
 variable {A B u v : F[X]} {y : Matrix n n F}
 
 /-- If `u A + v B = 1` and `y` has characteristic polynomial `A B`, then `(v B)(y)` is
@@ -357,7 +350,8 @@ lemma trace_aeval_eq_natDegree (huv : u * A + v * B = 1) (hy : y.charpoly = A * 
   apply f.injective
   calc f (aeval y (v * B)).trace
       = ((A.map f * B.map f).roots.map ((v * B).map f).eval).sum := by
-        rw [AddMonoidHom.map_trace, ← Matrix.aeval_map, trace_aeval_eq_sum_roots, charpoly_map, hy,
+        rw [AddMonoidHom.map_trace, ← Matrix.aeval_map,
+          trace_aeval_eq_sum_roots_charpoly_of_splits (IsAlgClosed.splits _), charpoly_map, hy,
           Polynomial.map_mul (p := A)]
     _ = ((A.map f).roots.map fun _ ↦ 1).sum + ((B.map f).roots.map fun _ ↦ 0).sum := by
         rw [roots_mul hAB, Multiset.map_add, Multiset.sum_add, Multiset.map_congr rfl hA,

@@ -231,10 +231,9 @@ lemma entry_mem_entrySet [WeilData E]
 
 /-- For a star-stable set of places `T`, `integralOff T` is closed under `star`. -/
 instance isStarStable_integralOff : IsStarStable (integralOff T) where
-  star_mem {a} ha := by
-    rw [← sub_adeleOfLocal_mem_iff T] at ha ⊢
-    rw [← star_evalPlaces, adeleOfLocal_star, ← star_sub]
-    exact star_mem_Ô ha
+  star_mem {a} ha := (mem_integralOff T).2 fun w hw ↦ by
+    rw [v_star_apply]
+    exact (mem_integralOff T).1 ha (star w) (mt star_mem_iff_of_starStable.1 hw)
 
 section
 
@@ -686,7 +685,7 @@ lemma hasSum_besselOrbitalIntegral_cosetAmplitude [WeilData E]
         Subtype.ext_iff, exists_and_left, exists_and_right]
       simp
     obtain ⟨⟨v, hv, v_unique⟩, v', hv', v'_unique⟩ :=
-      h_rep _ (inv_mem u.property) _ (inv_mem u'.property) (by simpa using h_over)
+      h_rep _ (inv_mem u.property) _ (inv_mem u'.property) h_over
     rw [tsum_eq_single (v, v'), indicator_of_mem ((h_iff (v, v')).2 ⟨hv, hv'⟩), Pi.one_apply]
     refine fun z hz ↦ indicator_of_notMem (fun h_mem ↦ hz ?_) _
     exact Prod.ext (v_unique _ ((h_iff z).1 h_mem).1) (v'_unique _ ((h_iff z).1 h_mem).2)

@@ -568,7 +568,6 @@ lemma splitGram_col (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
     implies_true, add_lt_iff_neg_left, not_lt_zero, or_true, inr.injEq, lt_self_iff_false,
     and_self, inl.injEq, IsEmpty.forall_iff, and_true, true_and]
 
-omit [StarRing A] in
 /-- Multiplying by the split Gram matrix reads the opposite row at a hyperbolic basis index. -/
 lemma splitGram_mul_apply_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (a : Fin 𝔰.ϱ)
     (j : 𝔰.BesselIndex) : (T.splitGram * M) (inl a) j = M (eStar a) j :=
@@ -799,7 +798,7 @@ lemma weylElem_succ : (weylElem (l + 1) p : T.G) = floorWeyl l (p l).val * weylE
 lemma weylElem_eq_of_agree {q : ℕ → Aˣ} (h : ∀ a < l, p a = q a) :
     (weylElem l p : T.G) = weylElem l q := by
   ext i k
-  by_cases hk : floorOf k < l <;> simp [weylElem, weylOn, *]
+  by_cases floorOf k < l <;> simp [weylElem, weylOn, *]
 
 /-- The Weyl element of length `l` does not depend on the parameter `p l`. -/
 @[simp]
@@ -943,7 +942,7 @@ lemma leadingMinor_frameGram_weylElem {l : ℕ} (hl : l ≤ 𝔰.ϱ) (p : ℕ �
       ⟨show b.val < l by lia, k.is_lt, (p _).isUnit⟩]
     simp only [oppositeIndex, level, floorOf, elim_inl, Fin.is_lt, ↓reduceIte, diagonal_apply,
       inr.injEq, Fin.ext_iff]
-    by_cases h : a = b <;> simp_all [k, Fin.ext_iff]
+    by_cases a = b <;> simp_all [k, Fin.ext_iff]
   rw [leadingMinor, h_block, det_diagonal, Units.coe_prod, Finset.prod_range]
 
 /-! ### Action on coordinates of vectors -/

@@ -751,7 +751,7 @@ def Theory.locallyConstant : Theory (𝟭 (TestOver A)) where
     -- Any two elements of a test ring are comparable after a partition
     -- (`IsTest.isComparableRing`), so Zariski descent follows from additivity along
     -- idempotents (`HasPartitions`).
-    refine HasPartitions.hasZariskiDescent ⟨fun B e he _ ↦ ?_, fun _ _ ↦ by
+    refine HasPartitions.hasZariskiDescent ⟨fun {B e} he _ ↦ ?_, fun _ _ ↦ by
       apply hasPartitions_locConstCoeff.bijective_prod⟩ (𝟙 _) (by simp) fun B ↦ B.2.isComparableRing
     -- The cut along `e` is the quotient by the ideal `(e)`, which is radical.
     obtain ⟨D, π, h_ker, h_surj, h_univ, h_kill⟩ := B.exists_quotient (span {e})
@@ -762,9 +762,8 @@ def Theory.locallyConstant : Theory (𝟭 (TestOver A)) where
       calc
         _ ↔ span (ρ '' {e}) = ⊥ := (congrArg (· = ⊥) (Ideal.map_span ρ {e})).to_iff
         _ ↔ _ := by rw [Set.image_singleton, Ideal.span_singleton_eq_bot]
-    refine ⟨D, π, (h_map_iff π).mp h_kill, ?_, h_surj,
-      h_ker.le.trans (B.property.isRadical_span_idempotent he)⟩
-    intro E f h
+    refine ⟨D, π, (h_map_iff π).mp h_kill, h_surj,
+      h_ker.le.trans (B.property.isRadical_span_idempotent he), fun E f h ↦ ?_⟩
     exact h_univ E f ((h_map_iff f).mpr h)
   restrict_surjective B I := by
     -- The maps that kill `I` are those through the quotient `π` by the radical of `I`, and locally
@@ -930,12 +929,12 @@ lemma TorsionCoeff.nsmul_totalH_eq_zero (y : TotalH N M.functor) : ℓ • y = 0
   have h_zero : ℓ • (1 : End M.functor) = 0 := End.ext (by bound [M.prime_smul_eq_zero])
   rw [← smul_one_smul (End M.functor) ℓ y, h_zero, zero_smul]
 
-variable [NeZero ℓ] [HasFlatValues N]
+variable [HasFlatValues N]
 
 /-- For `ℓ ≠ 0` and a functor `N` from `C` to abelian groups with flat values, the sequence
 `0 → N → N → N / ℓN → 0` is short exact; its maps are multiplication by `ℓ` and the quotient map
 `abCoker.π`. -/
-lemma shortExact_nsmul_abCoker :
+lemma shortExact_nsmul_abCoker [NeZero ℓ] :
     ∃ w : (ℓ • 𝟙 N) ≫ abCoker.π (ℓ • 𝟙 N) = 0,
       ShortComplex.ShortExact ⟨ℓ • 𝟙 N, abCoker.π (ℓ • 𝟙 N), w⟩ := by
   refine shortExact_of_app (fun c ↦ ?_) (fun _ ↦ eq_zero_iff) fun _ ↦ mk_surjective
@@ -943,7 +942,6 @@ lemma shortExact_nsmul_abCoker :
   have h_flat : Module.Flat ℤ (N.obj c) := HasFlatValues.flat c
   exact (HasUniqueDiv.of_isTorsionFree ℤ _).nsmul_right_injective NeZero.out
 
-omit [NeZero ℓ] in
 /-- For a coefficient `M` along `g` and a functor `N` with flat values, pull-back along the quotient
 map `N → N / ℓN` is onto, from the total cohomology of `N / ℓN` to that of `N`, both with
 coefficients `M.functor`. -/
@@ -974,7 +972,6 @@ def IdealFamily.constToZeros :
       exact (map_nsmul (oneLocConst.app c).hom ℓ (FreeAddCommGroup.of x)).trans
         (Theory.locallyConstant.prime_smul_eq_zero (g.obj c) _))⟧))
 
-omit [NeZero ℓ] in
 /-- The map `New.Variety.IdealFamily.constToZeros` sends the class of `n` times the generator to the
 class of the constant function `n`. -/
 lemma IdealFamily.constToZeros_zsmul_mk (c : C) (n : ℤ) :
@@ -990,7 +987,6 @@ lemma IdealFamily.constToZeros_zsmul_mk (c : C) (n : ℤ) :
   rw [← zsmul_one]
   rfl
 
-omit [NeZero ℓ] in
 /-- Let `C` be a category, `A` a commutative ring in which a prime `ℓ` is invertible, `g` a functor
 from `C` to tests over `A`, `Θ` a theory whose coefficient is the locally constant `ℤ/ℓ`-valued
 functions along `g`, and `I` a family of ideals of the rings of `g`. For a functor `φ : C' ⥤ C`, a
@@ -1040,7 +1036,6 @@ private lemma IdealFamily.mem_locallyZero_of_constToZeros_eq_zero
     refine (mul_smul (ℓ : ℤ) r (relFreeAb.mk (I.topLocus.whisker φ) (A := B) ⟨⟩)).symm.trans ?_
     exact (congrArg ((↑ℓ * r : ℤ) • ·) h_map).symm
 
-omit [NeZero ℓ] in
 /-- Let `g` be a functor from a category `C` to tests over `A`, with a theory `Θ` whose coefficient
 is the locally constant `ℤ/ℓ`-valued functions, and `I` a family of ideals of the rings `g(c)`.
 Then for every functor `φ : C' ⥤ C` and every coefficient `F'` on `C'` with Zariski descent for the
@@ -1063,7 +1058,6 @@ lemma IdealFamily.isCohomEquiv_constToZeros (hΘ : Θ.functor = locConstAlong g)
       exact congrArg _ (h_const B f hf).symm
     exact (hF (h_loc.whisker φ)).preimage _
 
-omit [NeZero ℓ] in
 /-- For a coefficient `M` along `g` (`M.functor` is `ℓ`-torsion with Zariski descent), let
 L(c) be the group of locally constant functions Spec g(c) → ℤ/ℓ, and let `oneLocConst : ℤ → L` send
 the generator to the constant function 1. Then pull-back along `oneLocConst`, from total Ext(L,

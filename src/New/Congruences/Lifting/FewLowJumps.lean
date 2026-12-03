@@ -233,7 +233,7 @@ lemma exists_isOperatorOfCost_mem_deepElements_raiseOrder (a : ℕ) (u : ℤ) :
       S.IsOperatorOfCost (k.cost a (c a u)) A ∧
       ∀ x ∈ S.deepElements i c, A x ∈ S.deepElements i (raiseOrder c a u) := by
   obtain ⟨A, h_reach, h_raise⟩ := S.exists_isOperatorOfCost_and_mem_deepElements {⟨a, c a u⟩}
-  refine ⟨A, by simpa using h_reach, fun x hx ↦ h_raise hx _ fun l v _ n hn_ge hn_lt ↦ ?_⟩
+  refine ⟨A, h_reach, fun x hx ↦ h_raise hx _ fun l v _ n hn_ge hn_lt ↦ ?_⟩
   obtain ⟨rfl, rfl, rfl⟩ : l = a ∧ v = u ∧ n = c l v := by
     simp only [raiseOrder] at hn_lt
     split_ifs at hn_lt with h
@@ -980,18 +980,9 @@ private lemma isScaledCupCoboundary_of_mem_deepConstants {k : KummerChart Γ} {O
   -- No jump of `T` lies in `[-a, -η)`, so its points have a pole of order at most `η`.
   have hx_plain (i : Letter) : x i ∈ T.pointsOver c i 0 (raisedOrdersAtZero (-η))
     (plainDepth a η 1 0) := by
-    have h_gap : ∀ u ∈ T.jumpSet i, -(a : ℤ) ≤ u → -(η : ℤ) ≤ u := by
-      intro u hu hu_ge
-      have h_far : 2 * (a + η + W) < b i := hb_gt i
-      obtain h_low | h_pos | h_neg := low_or_far_of_fitsWindows (hT_window i) hu <;> omega
-    have h_pole : x i ∈ T.pointsOver c i 0 (raisedOrdersAtZero (-η))
-      (raisedOrdersAtZero (2 * a + η)) :=
-      mem_pointsOver_raisedOrdersAtZero_of_gap (hx i) (natCast_nonneg η) h_gap
-        (fun l u _ ↦ by grind [raisedOrdersAtZero]) fun l u _ ↦
-          raisedOrdersAtZero_mono (by omega) l u
-    refine mem_pointsOver_of_le h_pole (fun l u _ ↦ le_rfl) fun l u _ ↦ ?_
-    simp only [plainDepth, standardDepth, raisedOrdersAtZero]
-    omega
+    refine mem_pointsOver_plainDepth_of_fitsWindows (hT_window i) (.inr (by have := hb_gt i; omega))
+      (hx i) fun l u ↦ ?_
+    grind [plainDepth, standardDepth, raisedOrdersAtZero]
   have hx'_standard (i : Letter) : x' i ∈ S.standardPoints d i 0 a η 1 := by
     refine mem_pointsOver_of_le (hx' i) (fun l u _ ↦ raisedOrdersAtZero_mono (by omega) l u)
       fun l u hu ↦ ?_
