@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import Lib.Speed
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
@@ -78,7 +79,6 @@ section AdeleDefs
 
 open NumberField Ideal IsDedekindDomain Filter Valued IsCMField RestrictedProduct Set
   IsLocalRing HeightOneSpectrum WithZeroTopology WithZero adicCompletion
-open scoped Classical
 
 namespace New
 
@@ -161,7 +161,7 @@ def ResField : Type _ := IsLocalRing.ResidueField (LocInt w)
 /-- The absolute norm of the prime ideal w, that is, the order of its residue field. -/
 abbrev FinPlace.q : ℕ := w.asIdeal.absNorm
 
-@[simp] lemma FinPlace.one_lt_q : 1 < w.q := one_lt_absNorm w
+@[simp] lemma FinPlace.one_lt_q : 1 < w.q := NumberField.HeightOneSpectrum.one_lt_absNorm w
 
 /-- For any finite place `w`, `w.q - 1` is strictly positive. -/
 lemma FinPlace.q_sub_one_pos : 0 < w.q - 1 := Nat.sub_pos_of_lt w.one_lt_q
@@ -193,6 +193,7 @@ def evalAt : 𝔸f E →+* LocField w := evalRingHom (fun v ↦ LocField v) w
 
 @[simp] lemma evalAt_apply (x : 𝔸f E) : evalAt w x = x w := rfl
 
+open scoped Classical in
 /-- The map sending a in E_w to the finite adele with component a at w and 0 elsewhere, a ring
 homomorphism that does not preserve 1. -/
 def singleAdele : LocField w →ₙ+* 𝔸f E where
@@ -837,7 +838,15 @@ lemma reduceAt_idem : reduceAt w ⟨idem S, idem_mem_Ô S⟩ = if w ∈ S then 1
     Subtype.ext (by simp [apply_ite Subtype.val])
   rw [h_comp, apply_ite (IsLocalRing.residue (LocInt w)), map_one, map_zero]
 
-lemma idem_mul_self : idem S * idem S = idem S := by aesop
+/-- The product of the idempotents supported on `S` and `T` is the idempotent on `S ∩ T`. -/
+lemma idem_mul_idem (T : Set (FinPlace E)) : idem S * idem T = idem (S ∩ T) := by
+  classical
+  refine DFunLike.ext _ _ fun w ↦ ?_
+  change idem S w * idem T w = idem (S ∩ T) w
+  simpa [idem_apply, Set.indicator] using
+    (congrFun (Set.inter_indicator_one (M₀ := LocField w) (s := S) (t := T)) w).symm
+
+lemma idem_mul_self : idem S * idem S = idem S := by rw [idem_mul_idem, Set.inter_self]
 
 lemma idem_compl : idem Sᶜ = 1 - idem S := by aesop
 
@@ -902,11 +911,8 @@ lemma v_star_apply : v (star x w) = v (x (star w)) := by simp
 
 /-- Conjugate places have residue fields of the same order. -/
 @[simp]
-lemma q_star : (star w).q = w.q := by
-  -- conjugation of `𝓞 E` induces a bijection of the quotients by the two prime ideals
-  rw [FinPlace.q, FinPlace.q, Ideal.absNorm_eq_natCard, Ideal.absNorm_eq_natCard]
-  exact Nat.card_eq_of_bijective _
-    ⟨quotientMap_injective, quotientMap_surjective starRingAut.surjective⟩
+lemma q_star : (star w).q = w.q :=
+  Ideal.absNorm_comap_of_ringEquiv starRingAut w.asIdeal
 
 /-- Complex conjugation carries the idempotent of a set of places to that of its conjugate. -/
 lemma star_idem (S : Set (FinPlace E)) : star (idem S : 𝔸f E) = idem (star ⁻¹' S) := by aesop
