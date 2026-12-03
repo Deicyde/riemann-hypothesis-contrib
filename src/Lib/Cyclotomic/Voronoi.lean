@@ -41,7 +41,12 @@ sum, where w does not depend on m. This holds for every character ψ with ψ(-1)
 values in a domain of characteristic 0. In addition, for every prime l, some c ≡ 1 mod N prime to l
 has (c ^ e - 1) (c ^ (e + 1) - 1) ∣ X. Source: K. Ireland, M. Rosen, A Classical Introduction to
 Modern Number Theory, 2nd ed. 1990; for the untwisted statement also M. Eberl, Kummer's congruence,
-Archive of Formal Proofs 2024.
+Archive of Formal Proofs 2024, theory `Voronoi_Congruence`, theorem `voronoi_congruence` (after
+H. Cohen, Number Theory II, Prop. 9.5.20). There, for even k ≥ 2, n > 0, a prime to n, and the
+Bernoulli number B_k written in lowest terms as N_k / D_k, (a^k − 1) N_k ≡ k a^(k−1) D_k ·
+∑_{m=1}^{n−1} m^(k−1) ⌊m a / n⌋ mod n, whereas `New.OddPart.voronoi_congruence_bernoulli` is twisted
+by a character χ mod N, takes c ≡ 1 mod N and uses the primorial-scaled values
+`TauCeti.primorialBernoulli`.
 -/
 
 @[expose] public section
@@ -264,9 +269,14 @@ private def stickelbergerWitness (Y : ℕ) : ℕ :=
   ((1 + N) ^ e - 1) * ((1 + N) ^ (e + 1) - 1) *
     (((1 + N + N) ^ e - 1) * ((1 + N + N) ^ (e + 1) - 1) * Y)
 
+section PosExp
+
+variable (he : e ≠ 0)
+include he
+
 /-- For `N, e ≥ 1`, the Stickelberger witness `stickelbergerWitness N e (stickelbergerCore N e)`
 is at most `2 ^ (N + e + 3) ^ 6`. -/
-private lemma stickelbergerWitness_le (he : e ≠ 0) :
+private lemma stickelbergerWitness_le :
     stickelbergerWitness N e (stickelbergerCore N e) ≤ 2 ^ (N + e + 3) ^ 6 := by
   -- Bound `e + 2 ≤ (e + 2)!` and the determinant via `TauCeti.abs_bernoulliGroupDet_le`.
   have h_le : e + 2 ≤ (e + 2)! := Nat.self_le_factorial (e + 2)
@@ -288,7 +298,7 @@ private lemma stickelbergerWitness_le (he : e ≠ 0) :
 integral domain `O` of characteristic `0`, the twisted primorial Bernoulli sum
 `∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a` divides
 `TauCeti.bernoulliGroupDet N (e + 1)` in `O`. -/
-private lemma sum_mul_primorialBernoulli_dvd_bernoulliGroupDet (he : e ≠ 0) {O : Type*}
+private lemma sum_mul_primorialBernoulli_dvd_bernoulliGroupDet {O : Type*}
     [CommRing O] [IsDomain O] [CharZero O] (χ : DirichletCharacter O N)
     (hχ : χ (-1) = -(-1) ^ e) :
     ∑ a : ZMod N, χ a * (TauCeti.primorialBernoulli N (e + 1) a : O) ∣
@@ -317,6 +327,8 @@ private lemma sum_mul_primorialBernoulli_dvd_bernoulliGroupDet (he : e ≠ 0) {O
     exact TauCeti.sum_units_mul_primorialBernoulli (R := K) (k := e + 1) (by omega) χ_K
   simp only [χ_K, map_mul, map_sum, map_intCast, MulChar.ringHomComp_apply] at hsum ⊢
   rw [hsum, hx_eq, ← hu₀]
+
+end PosExp
 
 /-- In any commutative ring `O`, `2 * ((e + 2) * TauCeti.bernoulliGroupDet N (e + 1))` divides
 `stickelbergerWitness N e (stickelbergerCore N e)`. -/

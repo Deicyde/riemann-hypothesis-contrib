@@ -678,12 +678,12 @@ structure IsResolutionProduct [Fintype I] (V : Space (P.E s) n ε) (C : CMLattic
       ∏ i : I × n, C.twistedTranslate (m i.1) (resolutionShift b w γ i) (f i)
         (resolutionLinearForm (b / P.areaScale) w i z)
 
-variable [Fintype I]
+variable [Fintype I] {C : CMLattice P.d} {b : ℂ} {w : I → P.E s} {m : I → ℕ} {f : I × n → ℂ → ℂ}
 
 /-- The theta value of the translate of a resolution product `F` by the finite image of a rational
 vector `γ` is the product of the values at `0` of the translated factors. -/
-lemma IsResolutionProduct.theta_translate {C : CMLattice P.d} {b : ℂ} {w : I → P.E s} {m : I → ℕ}
-    {f : I × n → ℂ → ℂ} {F : 𝒮 V} (hF : IsResolutionProduct V C b w m f F) (γ : n → P.E s) :
+lemma IsResolutionProduct.theta_translate {F : 𝒮 V} (hF : IsResolutionProduct V C b w m f F)
+    (γ : n → P.E s) :
     V.θ (V.ϱ (finVec (finiteImage γ)) F) =
       ∏ i : I × n, C.twistedTranslate (m i.1) (resolutionShift b w γ i) (f i) 0 := by
   simpa only [entireTheta_zero, map_zero] using hF.entireTheta_translate γ 0
@@ -697,8 +697,7 @@ conj (Φ τ (w j)) * z (τ, k)`. Here `C.twistedTranslate n l g` is `z ↦ exp (
 l + |l|² / 2) / C.area) * g (z + l)`. Then `V.jetSeries c F'`, the Taylor series at `0` of
 `z ↦ entireTheta F' (c • z)`, is the product of the Taylor series of these translated functions,
 each evaluated at the linear form `b / P.areaScale * c * ∑ τ, conj (Φ τ (w j)) * X (τ, k)`. -/
-lemma IsResolutionProduct.jetSeries_translate {C : CMLattice P.d} {b : ℂ} {w : I → P.E s}
-    {m : I → ℕ} {f : I × n → ℂ → ℂ} {F : 𝒮 V} [hV : V.IsStd]
+lemma IsResolutionProduct.jetSeries_translate {F : 𝒮 V} [hV : V.IsStd]
     (hF : IsResolutionProduct V C b w m f F) (γ : n → P.E s) (c : ℂ) :
     V.jetSeries c (V.ϱ (finVec (finiteImage γ)) F) =
       ∏ i : I × n, (taylorAtZero (C.twistedTranslate (m i.1) (resolutionShift b w γ i) (f i))).subst
@@ -729,10 +728,9 @@ and `σ` the sigma function of `C`, and `G = translatedYThetaCube` is the entire
 `C.translatedY * θ ^ 3` away from the poles of `C.translatedY`. Then the value of `F` at `finVec y`,
 the adelic vector with finite part `α y` and real part zero, is integral at the `p`-adic place
 `ιₚ : ℂ →+* ℂ_[p]`. -/
-lemma IsResolutionProduct.norm_iota_apply_le_one {C : CMLattice P.d} {b : ℂ} {w : I → P.E s}
-    {m : I → ℕ} {F : 𝒮 V} {x : I × n → ℕ × ℕ × ℕ} {δ : 𝓞 P.K} {N : ℕ}
-    (hF : IsResolutionProduct V C b w m (fun i : I × n ↦ C.monomialSection (x i)) F) (hN_ne : N ≠ 0)
-    (hN : δ * conj (δ : ℂ) = N) (hw : ∀ j : I, finiteImage w j ∈ Ô (P.E s))
+lemma IsResolutionProduct.norm_iota_apply_le_one {F : 𝒮 V} {x : I × n → ℕ × ℕ × ℕ} {δ : 𝓞 P.K}
+    {N : ℕ} (hF : IsResolutionProduct V C b w m (fun i : I × n ↦ C.monomialSection (x i)) F)
+    (hN_ne : N ≠ 0) (hN : δ * conj (δ : ℂ) = N) (hw : ∀ j : I, finiteImage w j ∈ Ô (P.E s))
     (hx : ∀ i : I × n, CMLattice.monomialDeg (x i) = m i.1) (hbδ_mem : b * conj (δ : ℂ) ∈ C.Λ)
     {p : ℕ} [Fact p.Prime] [PadicPlace p] (y : n → 𝔸f (P.E s)) : ‖ιₚ (F (finVec y))‖ ≤ 1 := by
   -- The value of `F` at `y` is the theta value of a translate, and `y` acts on `F` as the finite
@@ -761,13 +759,12 @@ lemma IsResolutionProduct.norm_iota_apply_le_one {C : CMLattice P.d} {b : ℂ} {
   rw [← hx]
   exact C.hasIntegralValues_monomialSection (x i) _ ⟨N * L, mul_ne_zero hN_ne hL, h_torsion⟩
 
-variable {C : CMLattice P.d} {b : ℂ} {w : I → P.E s} {m : I → ℕ} {f : I × n → ℂ → ℂ}
-
 /-- If the area of `C` is `|b|² M √d / 2`, with `d = P.d`, then `π / C.area` times
 `|b / P.areaScale|²` is `1 / M`. -/
-private lemma pi_div_area_mul_conj_eq_inv {M : ℕ} (hb : b ≠ 0) (hM : M ≠ 0) (hd : P.d ≠ 0)
+private lemma pi_div_area_mul_conj_eq_inv {M : ℕ} (hM : M ≠ 0)
     (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) :
     Real.pi / C.area * (b / P.areaScale * conj (b / P.areaScale)) = (M : ℂ)⁻¹ := by
+  have hb : b ≠ 0 := fun h_zero ↦ (area_pos C.periodPair).ne' (by simp [h_area, h_zero])
   have h_as_sq : (P.areaScale : ℂ) * conj (P.areaScale : ℂ) = 2 * Real.pi / √(P.d : ℝ) := by
     change (√(2 * Real.pi / √(P.d : ℝ)) : ℂ) * conj (√(2 * Real.pi / √(P.d : ℝ)) : ℂ) = _
     rw [conj_ofReal, ← ofReal_mul, Real.mul_self_sqrt (by positivity), ofReal_div, ofReal_mul,
@@ -776,7 +773,7 @@ private lemma pi_div_area_mul_conj_eq_inv {M : ℕ} (hb : b ≠ 0) (hM : M ≠ 0
   push_cast
   have h_pi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   have h_sqd : (√(P.d : ℝ) : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hd)))
+    ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 P.d_prime.pos))
   have h_nb : (‖b‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hb)
   have h_M' : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hM
   field_simp
@@ -793,8 +790,7 @@ lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M
     (∑ i : I × n, pullForm (resolutionLinearForm (b / P.areaScale) w i) (m i.1 • C.hermitianForm)) u
       v =
       star u ⬝ᵥ v := by
-  obtain ⟨hb, hM, hd⟩ : b ≠ 0 ∧ M ≠ 0 ∧ P.d ≠ 0 := by
-    simpa [h_area, and_assoc] using (area_pos C.periodPair).ne'
+  have hM : M ≠ 0 := fun h_zero ↦ (area_pos C.periodPair).ne' (by simp [h_area, h_zero])
   -- The area of `C` fixes the scale: the pull-back of `C.hermitianForm` carries the factor `1 / M`.
   have h_term (j : I) (k : n) :
       pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v =
@@ -810,7 +806,7 @@ lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M
     rw [mul_sum, mul_sum, mul_sum]
     refine sum_congr rfl fun τ _ ↦ ?_
     simp only [map_mul, starRingEnd_self_apply]
-    rw [div_eq_mul_inv _ (M : ℂ), ← pi_div_area_mul_conj_eq_inv hb hM hd h_area]
+    rw [div_eq_mul_inv _ (M : ℂ), ← pi_div_area_mul_conj_eq_inv hM h_area]
     ring
   -- Multiply the frame identity at `(τ, σ)` by `conj (u (τ, k)) * v (σ, k) / M` and sum.
   calc (∑ i : I × n,

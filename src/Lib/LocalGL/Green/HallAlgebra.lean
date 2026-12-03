@@ -755,6 +755,7 @@ lemma blockAverage_mul :
       simClassOf_endOnQuot (B.mkQ.prodMap A.mkQ)] <;>
     simp [induced, endOnSub, endOnQuot, ← ker_eq_bot, ← range_eq_top]
 
+omit [Finite k] in
 /-- If the class `o` has dimension `0`, the block average of `F` at `(o, a)` and at `(a, o)` is
 `F a`. -/
 lemma blockAverage_of_dim_eq_zero {o : SimClass k} (h_dim : o.dim = 0) (a : SimClass k) :
@@ -1064,6 +1065,16 @@ lemma simClassOf_submatrix [DecidableEq m] (e : m ≃ n) (M : Matrix n n k) :
     simClassOf (M.submatrix e e).toLin' = simClassOf M.toLin' :=
   simClassOf_eq_of_equiv (.funCongrLeft k k e.symm) (by simp [funext_iff])
 
+/-- Splitting the coordinates identifies the similarity class of a lower block triangular
+matrix with that of the endomorphism `(u, v) ↦ (A u, C u + D v)` on the product. -/
+lemma simClassOf_fromBlocks_zero₁₂ [DecidableEq m] (A : Matrix m m k) (C : Matrix n m k)
+    (D : Matrix n n k) :
+    simClassOf (fromBlocks A 0 C D).toLin' =
+      simClassOf (blockTriangularEnd D.toLin' A.toLin' C.toLin') := by
+  refine simClassOf_eq_of_equiv (LinearEquiv.sumArrowLequivProdArrow _ _ k k) ?_
+  intro x
+  simp [fromBlocks_mulVec, LinearEquiv.sumArrowLequivProdArrow, Equiv.sumArrowEquivProdArrow]
+
 /-- A function on `GL n k` that is invariant under conjugation is the restriction of a function on
 similarity classes. -/
 lemma exists_eq_evalGL {Y : GL n k → ℂ} (h_conj : IsClassFunction Y) :
@@ -1148,11 +1159,7 @@ lemma classInner_evalGL_prod [Finite k] {s : Finset ι} (hs : ∀ i : n, b i ∈
   · -- The blocks of the levels in `s` agree up to a bijection of their index sets.
     exact (simClassOf_submatrix (subtypeSubtypeEquivSubtype (by grind)) _).symm
   -- The matrix `g` is similar to the block triangular matrix of its blocks.
-  rw [← simClassOf_submatrix e, ← h_blocks, simClassOf_eq_iff]
-  use LinearEquiv.sumArrowLequivProdArrow _ _ k k
-  simp [fromBlocks_mulVec]
-  -- both sides are the pair of the two parts of `x`
-  exact fun x ↦ rfl
+  rw [← simClassOf_submatrix e, ← h_blocks, simClassOf_fromBlocks_zero₁₂]
 
 end New
 
