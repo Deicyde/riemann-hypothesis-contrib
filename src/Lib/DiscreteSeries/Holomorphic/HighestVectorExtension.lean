@@ -962,6 +962,8 @@ private lemma continuous_diagonal_zpow_prod_inv_mul {u : Φ → n → ℤ} {q : 
           h_circ.continuousAt)
   exact (continuous_pi fun _ ↦ h_d).prodMk h_weight
 
+namespace IsHolOfWeight
+
 /-- The mean over the circle `diag (s ^ o)` of a function of weight `u`. Let `o` be injective and
 `ε'` be `1` or `ε`, and let `F` on `(USign ε)^Φ`, the tuples in the unitary group of `diag ε`, be
 holomorphic of weight `u` for `o` and `ε'` (`IsHolOfWeight`), with each `u τ` `K`-dominant:
@@ -970,7 +972,7 @@ let `q` be analytic on a neighbourhood of the closed unit disc. Then the mean ov
 `F (diag (s ^ o) * g) * ((∏ τ, ∏ i, (s ^ o i) ^ u τ i)⁻¹ * q s)` is
 `q 0 * (∏ τ, weightMinors (u τ) (g τ)) * F 1`, where `weightMinors l g` is the product over all
 integers `t` of the principal minor of `g` on `{i | t ≤ l i}`, divided by `det g` when `t ≤ 0`. -/
-theorem IsHolOfWeight.circle_mean_weightMinors (ho : o.Injective) {u : Φ → n → ℤ}
+theorem circle_mean_weightMinors (ho : o.Injective) {u : Φ → n → ℤ}
     {F : (Φ → USign ε) → ℂ} {g : Φ → USign ε} (hF : IsHolOfWeight ε o u F ε')
     (hε : ε' = 1 ∨ ε' = ε) (hu : ∀ τ : Φ, IsKDominant ε' o (u τ))
     (hg : ∀ τ : Φ, (g τ : Matrix n n ℂ) ∈ blockDiagAlg ε')
@@ -1044,6 +1046,44 @@ theorem IsHolOfWeight.circle_mean_weightMinors (ho : o.Injective) {u : Φ → n 
     (fun h b hb h_mem ↦ (hF' h b hb h_mem).2) (fun τ ↦ c_mem τ t) factor
     (fun s hs ↦ V_analytic fun τ _ ↦ A_mem τ s hs) hq
 
+/-- Let `o` be injective and let `F` on a single copy of `U(diag ε)` be holomorphic of weight
+`w`, with `w` dominant within the blocks of `ε`. For `k` in `K = U(diag ε) ∩ U(n)`, the mean over
+the circle `θ ↦ diag (θ ^ o)` of the left translates of `F k * conj (weightMinors w k)` is
+`conj (weightMinors w k) * weightMinors w k * F 1`. -/
+private theorem integral_circle_mul_conj_weightMinors
+    {F : (Unit → USign ε) → ℂ} (ho : o.Injective) {w : HCParam ε} (hw : IsKDominant ε o w)
+    (hF : IsHolOfWeight ε o (fun _ : Unit ↦ w) F ε) (k : maxCompactU ε) :
+    ∫ θ : UnitAddCircle,
+        F (fun _ ↦ ↑((diagTorusK fun i ↦ θ.toCircle ^ o i : maxCompactU ε) * k)) *
+          conj (weightMinors w
+            ((diagTorusK fun i ↦ θ.toCircle ^ o i : maxCompactU ε) * k).val) =
+      conj (weightMinors w k.val) * weightMinors w k.val * F 1 := by
+  let T (θ : UnitAddCircle) : maxCompactU ε := diagTorusK fun i ↦ θ.toCircle ^ o i
+  change ∫ θ, F (fun _ ↦ ↑(T θ * k)) * conj (weightMinors w (T θ * k).val) = _
+  -- translating `k` multiplies `conj (weightMinors w k)` by the inverse character
+  have conj_translate (θ : UnitAddCircle) : conj (weightMinors w (T θ * k).val) =
+      (∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ w i)⁻¹ * conj (weightMinors w k.val) := by
+    have h_mul : weightMinors w ((T θ * k).val : Matrix n n ℂ) =
+        (∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ w i) * weightMinors w k.val :=
+      weightMinors_diagonal_mul (GeneralLinearGroup.det_ne_zero k.val.val)
+        fun i ↦ zpow_ne_zero _ (Circle.coe_ne_zero _)
+    have h_conj : conj (θ.toCircle : ℂ) = (θ.toCircle : ℂ)⁻¹ :=
+      θ.toCircle.coe_inv_eq_conj.symm
+    rw [h_mul, map_mul, map_prod, ← prod_inv_distrib]
+    congr 1
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    rw [map_zpow₀, map_zpow₀, h_conj, _root_.inv_zpow, _root_.inv_zpow]
+  have k_mem : (k.val : Matrix n n ℂ) ∈ blockDiagAlg ε := mem_maxCompactU.1 k.property
+  simp only [conj_translate]
+  have h_coe (θ : UnitAddCircle) :
+      (↑(T θ * k) : USign ε) = diagTorus ε (fun i ↦ θ.toCircle ^ o i) * k.val :=
+    Subgroup.coe_mul (maxCompactU ε) (T θ) k
+  simp only [h_coe]
+  have h_cm := hF.circle_mean_weightMinors ho (g := fun _ ↦ k) (hε := .inr rfl)
+    (hu := fun _ ↦ hw) (hg := fun _ ↦ k_mem) (q := fun _ ↦ conj (weightMinors w k.val))
+    (hq := analyticOnNhd_const)
+  simpa only [Fintype.prod_unique] using h_cm
+
 /-- Let `o` be injective. Let `F` on a single copy of `U(diag ε)` be continuous and holomorphic of
 weight `w`, with blocks given by `ε` and `w` dominant within the blocks (`w j ≤ w i` whenever
 `ε i = ε j` and `o i < o j`). Then the integral of `F k * conj (weightMinors w k)` against the Haar
@@ -1051,7 +1091,7 @@ probability measure `haarK ε` of `K = U(diag ε) ∩ U(n)` is `w.kTypeNormSq * 
 `w.kTypeNormSq = ∫ ‖weightMinors w k‖ ^ 2`. A case of Schur's orthogonality relations for `K`:
 integration against `conj (weightMinors w) / w.kTypeNormSq` fixes the highest vectors of weight
 `w`. -/
-theorem IsHolOfWeight.integral_mul_conj_weightMinors {F : (Unit → USign ε) → ℂ} (ho : o.Injective)
+theorem integral_mul_conj_weightMinors {F : (Unit → USign ε) → ℂ} (ho : o.Injective)
     {w : HCParam ε} (hw : IsKDominant ε o w) (hF : IsHolOfWeight ε o (fun _ : Unit ↦ w) F ε)
     (F_cont : Continuous F) :
     ∫ k : maxCompactU ε, F (fun _ : Unit ↦ k) * conj (weightMinors w k) ∂haarK ε =
@@ -1059,33 +1099,6 @@ theorem IsHolOfWeight.integral_mul_conj_weightMinors {F : (Unit → USign ε) �
   -- Average the integrand over left translation by the circle `s ^ o`, which preserves the Haar
   -- measure of `K`: the circle mean turns `F k` into `weightMinors w k * F 1`.
   let T (θ : UnitAddCircle) : maxCompactU ε := diagTorusK fun i ↦ θ.toCircle ^ o i
-  have h_mean (k : maxCompactU ε) :
-      ∫ θ, F (fun _ ↦ ↑(T θ * k)) * conj (weightMinors w (T θ * k).val) =
-        conj (weightMinors w k.val) * weightMinors w k.val * F 1 := by
-    -- translating `k` multiplies `conj (weightMinors w k)` by the inverse character
-    have conj_translate (θ : UnitAddCircle) : conj (weightMinors w (T θ * k).val) =
-        (∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ w i)⁻¹ * conj (weightMinors w k.val) := by
-      have h_mul : weightMinors w ((T θ * k).val : Matrix n n ℂ) =
-          (∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ w i) * weightMinors w k.val :=
-        weightMinors_diagonal_mul (GeneralLinearGroup.det_ne_zero k.val.val)
-          fun i ↦ zpow_ne_zero _ (Circle.coe_ne_zero _)
-      have h_conj : conj (θ.toCircle : ℂ) = (θ.toCircle : ℂ)⁻¹ :=
-        eq_inv_of_mul_eq_one_left (by
-          rw [Complex.conj_mul', Circle.norm_coe, Complex.ofReal_one, one_pow])
-      rw [h_mul, map_mul, map_prod, ← prod_inv_distrib]
-      congr 1
-      refine Finset.prod_congr rfl fun i _ ↦ ?_
-      rw [map_zpow₀, map_zpow₀, h_conj, _root_.inv_zpow, _root_.inv_zpow]
-    have k_mem : (k.val : Matrix n n ℂ) ∈ blockDiagAlg ε := mem_maxCompactU.1 k.property
-    simp only [conj_translate]
-    have h_coe (θ : UnitAddCircle) :
-        (↑(T θ * k) : USign ε) = diagTorus ε (fun i ↦ θ.toCircle ^ o i) * k.val :=
-      Subgroup.coe_mul (maxCompactU ε) (T θ) k
-    simp only [h_coe]
-    have h_cm := hF.circle_mean_weightMinors ho (g := fun _ ↦ k) (hε := .inr rfl)
-      (hu := fun _ ↦ hw) (hg := fun _ ↦ k_mem) (q := fun _ ↦ conj (weightMinors w k.val))
-      (hq := analyticOnNhd_const)
-    simpa only [Fintype.prod_unique] using h_cm
   have hT_cont : Continuous T :=
     (continuous_diagTorus.comp (continuous_pi fun i ↦
       (continuous_zpow (o i)).comp AddCircle.continuous_toCircle)).subtype_mk _
@@ -1098,12 +1111,15 @@ theorem IsHolOfWeight.integral_mul_conj_weightMinors {F : (Unit → USign ε) �
   refine (integral_eq_of_probability_mean (T := fun θ k ↦ T θ * k)
     ((hT_cont.comp continuous_fst).mul continuous_snd).measurable
     (fun θ ↦ measurePreserving_mul_left _ (T θ))
-    (integrable_of_compactSpace h_int_cont) h_mean).trans ?_
+    (integrable_of_compactSpace h_int_cont)
+    (hF.integral_circle_mul_conj_weightMinors ho hw)).trans ?_
   rw [integral_mul_const]
   congr 1
   unfold HCParam.kTypeNormSq
   rw [← integral_complex_ofReal]
   congr 1; ext k
   rw [Complex.conj_mul', Complex.ofReal_pow]
+
+end IsHolOfWeight
 
 end New

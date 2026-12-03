@@ -6,6 +6,7 @@ import Mathlib.GroupTheory.Nilpotent
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Topology.Algebra.Valued.ResidueField
+import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 public import Lib.PadicHodge.Crystalline.Basic
 public import Lib.General.Topology
 import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
@@ -55,6 +56,8 @@ Known; see `Lib.ClassField.Places.LocalFields` for sources.
 
 @[expose] public section
 
+open New.Cohomology Finset
+
 /-!
 ## Tame characters of inertia and roots of a uniformiser
 
@@ -65,7 +68,7 @@ multiplicatively: value `1` means a unit of `A`, value below `1` the maximal ide
 
 namespace New
 
-open Polynomial IsSepClosed MulAction Subgroup Cohomology Set QuotientGroup Finset
+open Polynomial IsSepClosed MulAction Subgroup Set QuotientGroup
 
 variable {Γ k Ω : Type*} [Group Γ] [Field k] [Field Ω] [Algebra k Ω] [MulSemiringAction Γ Ω]
   {A : ValuationSubring Ω} {π : kˣ} (hπ : IsUniformizer A π.val) {s : Γ} (hs : s ∈ inertiaGroup Γ A)
@@ -143,10 +146,9 @@ lemma IsLocalGalois.exists_valuation_pow_inertia_index (hy_ne : y ≠ 0) :
   have hc_ne : c ≠ 0 := by rintro rfl; simpa [hy_ne] using hc.ge
   obtain ⟨d, hd⟩ : ∃ d : ℤ, ordRat k A (.ofMul (.mk0 c hc_ne)) = d :=
     G.exists_ordRat_eq_intCast fun g hg ↦ DiscreteUnits.ext (hc_fix ⟨g, hg⟩)
-  have h_val : A c ^ 1 = valuationVia k A π ^ d :=
-    (hπ.valuation_pow_eq_zpow_iff_mul_ordRat_eq G (x := .ofMul (.mk0 c hc_ne)) 1 d).mpr
-      (by simpa using hd)
-  exact ⟨d, by simpa [hc] using h_val⟩
+  have h_val : A c = valuationVia k A π ^ d :=
+    (hπ.valuation_eq_zpow_iff_ordRat_eq G (x := .ofMul (.mk0 c hc_ne)) d).mpr hd
+  exact ⟨d, hc.symm.trans h_val⟩
 
 /-- Eisenstein's criterion over the fixed field of inertia: if `x ^ n` has the valuation of the
 uniformiser `π` (the section hypothesis `hπ`) and the inertia orbit of `x` lies in a set `T` of at
@@ -284,7 +286,7 @@ lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq_one (hπ : IsUniformizer A π.va
   have deep : stabilizer (inertiaGroup Γ A) y₁ ≤ f.ker :=
     IsLocalGalois.stabilizer_le_ker_of_pow_eq hπ hn f hf hP card_dvd hy
   -- Now let `r` fix `y`; write `r y₁ / y₁ = ξ ^ n` and take `t` in inertia with `t y₁ = ξ y₁`.
-  intro r hr
+  intro r _
   obtain ⟨ξ, hξ⟩ : ∃ ξ : Ω, ξ ^ n = r • y₁ / y₁ := exists_pow_nat_eq _ n
   have h_pow_eq : (ξ * y₁) ^ (n ^ M * n) = y₁ ^ (n ^ M * n) := by
     simp_all [mul_pow, pow_mul' ξ, div_pow]
@@ -431,7 +433,7 @@ end FrobeniusOnRoots
 
 section CyclotomicRamification
 
-open Finset PadicInt Cohomology Units Period HasEnoughRootsOfUnity
+open PadicInt Units Period HasEnoughRootsOfUnity
 
 variable {p : ℕ} [ThePrime p]
 
@@ -472,7 +474,8 @@ lemma exists_inertia_cyclotomicGp_eq (a : ℕ) (h_cop : p.Coprime a) :
     simpa [T, NeZero.pos] using hξ.pow_of_coprime a (h_cop.symm.pow_right _)
   suffices ∃ g ∈ inertiaGroup (Gp p) (intQpBar p), g • (ξ - 1) = ξ ^ a - 1 by simpa
   refine exists_inertia_smul_eq_of_orbit_subset isUniformizer_ell card_T ?_ (fun g ↦ ?_) mem_T
-  · simp [← map_pow, le_antisymm_iff, valuation_intQpBar_le_iff, norm_zeta_sub_one_pow hξ]
+  · simp [← map_pow, le_antisymm_iff, valuation_intQpBar_le_iff,
+      hξ.norm'_sub_one_pow_totient_prime_pow]
   · simp [T, hξ.map_of_injective, AlgEquiv.injective, NeZero.pos]
 
 end CyclotomicRamification

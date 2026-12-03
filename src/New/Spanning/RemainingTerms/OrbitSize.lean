@@ -261,7 +261,6 @@ with `s = (S.realM v) ^ (2 (ϱ - a)) / N` the squared scale of the frame vector 
 lemma pairingBoundConst_le_mul [S.IsAdmissible] :
     S.pairingBoundConst ≤ 2 ^ (𝔰.k * numInfPlaces E) * S.tailScale * (card S.BesselCoord ^ 2 /
       (S.besselDegree * 𝔰.openCellConst ^ numInfPlaces E * S.frameScaleProd ^ 2)) := by
-  have hb : 1 ≤ S.b := S.one_le_b
   have h_const : 0 < 𝔰.openCellConst := 𝔰.openCellConst_pos
   have h_radius : 0 < S.frameBoxRadius := pow_pos b_pos _
   have h_degree : 0 < ∏ v : NumberField.InfinitePlace E, (S.besselSystem v).deg :=
@@ -293,7 +292,7 @@ lemma two_pow_mul_pairCountScale_mul_le :
   -- `2`, `k` and `rd`, and `unipotentOrder` is at least `M ^ (2 ϱ f k)`.
   set f : ℕ := numInfPlaces E with hf_eq
   set rd : ℝ := NumberField.rootDiscr E
-  set x : ℝ := 200 * (f * 𝔰.k) * rd with hx
+  set x : ℝ := 200 * (f * 𝔰.k) * rd
   have h_discr : (1 : ℝ) ≤ |(NumberField.discr E : ℝ)| :=
     mod_cast Int.one_le_abs (NumberField.discr_ne_zero E)
   have h_rd : 1 ≤ rd := New.one_le_rootDiscr E

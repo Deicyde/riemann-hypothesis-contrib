@@ -16,6 +16,7 @@ import Lib.ClassField.Local.InvariantMap
 import Lib.ClassField.LocalDuality.DualityInequality
 import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.TameInertia
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Local and global Artin maps, algebraic Hecke characters and tame inertia
@@ -743,18 +744,24 @@ lemma valuation_eq_of_localArtin_eq {x y : (LocField w)ˣ}
   rw [← exp_log (v.ne_zero_iff.2 (Units.ne_zero x)), ← exp_log (v.ne_zero_iff.2 (Units.ne_zero y)),
     sub_eq_zero.mp same]
 
+section LocalArtinValuation
+
+variable {x : (LocField w)ˣ} {g : decompGroup Γ A}
+
 /-- If the local symbol of `x` is the class of `g` and `g⁻¹` acts by the `q ^ m` power map on
 residues, then `x` has order `m`. -/
-lemma valuation_eq_of_localArtin_frob_pow {x : (LocField w)ˣ} {g : decompGroup Γ A} {m : ℕ}
+lemma valuation_eq_of_localArtin_frob_pow {m : ℕ}
     (hg : IsFrob A (w.q ^ m) g.val⁻¹) (hx : localArtin Γ A w x = g) :
     v x.val = exp (-(m : ℤ)) := by
   obtain ⟨y, hy, art_y⟩ := h.exists_localArtin_eq_of_isFrob_pow hg
   exact (h.valuation_eq_of_localArtin_eq (hx.trans art_y.symm)).trans hy
 
 /-- An element whose local Artin symbol is the class of an inertial element is a unit. -/
-lemma valuation_eq_one_of_localArtin_inertia {x : (LocField w)ˣ} {g : decompGroup Γ A}
+lemma valuation_eq_one_of_localArtin_inertia
     (hg : g.val ∈ inertiaGroup Γ A) (hx : localArtin Γ A w x = g) : v x.val = 1 := by
   simpa using h.valuation_eq_of_localArtin_frob_pow (m := 0) (inv_mem hg) hx
+
+end LocalArtinValuation
 
 /-! ### The map to the abelianised global group -/
 
@@ -916,7 +923,7 @@ lemma valuation_smul_div_sub_lt_one {G k E : Type} [Group G] [TopologicalSpace G
   -- and the products `φ ^ m * i` with `i` in inertia are dense.
   have h_cyc : ∀ g : G, cyclotomicCharMod E n g = 1 := by
     refine (L.denseRange_frob_pow_mul_inertia hφ).eq ?_
-      (.of_isOpen_ker _ isOpen_ker_cyclotomicCharMod.out)
+      ((cyclotomicCharMod E n).continuous_of_isOpen_ker isOpen_ker_cyclotomicCharMod.out)
     simp [cyclotomicCharMod_eq_one_of_mem_inertiaGroup _ hn_unit, hφ.cyclotomicCharMod_eq hn_unit,
       hq, ← val_inj, ZMod.natCast_self]
   -- Choose an `n`-th root of `u` and compare its Frobenius action with the Kummer ratio at `y`.
@@ -990,7 +997,7 @@ open Valuation
 
 variable {K : Type} [Field K] [NumberField K] {w : FinPlace K}
 variable [Algebra K Ω] {A : ClosurePlace}
-variable (h : IsPlaceOver A w) [IsGalois K Ω]
+variable (h : IsPlaceOver A w)
 
 include h
 

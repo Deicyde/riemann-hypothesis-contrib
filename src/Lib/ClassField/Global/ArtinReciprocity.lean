@@ -220,9 +220,14 @@ private lemma exists_zeta_sub_one_mul_pow_eq {v : FinPlace ℚ} [Fact v.q.Prime]
       (mod_cast h_unif.valuationVia_lt_one : A.valuation v.q < 1)
   exact ⟨ζ, η, hζ, hζ_cong, hη_unit, h_root⟩
 
+section Cyclotomic
+
+variable {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q))
+include P hq
+
 /-- For an odd prime `q`, the character cutting out the `q`-th roots of unity over `ℚ`
 kills the global Artin symbol of a rational number exactly when the number is positive. -/
-private lemma artin_reciprocity_cyclotomic_rat {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q)) :
+private lemma artin_reciprocity_cyclotomic_rat :
     ∃ ξ : QZChar Gal(Ω/ℚ), ker ξ = cycloGalGroup q ∧
       ∀ x : ℚˣ, abelianLift ξ (artinMap Gal(Ω/ℚ) (principalIdele x)) = 1 ↔ 0 < x.val := by
   classical
@@ -286,7 +291,7 @@ private lemma artin_reciprocity_cyclotomic_rat {q : ℕ} [P : Fact q.Prime] (hq 
 cyclotomic character modulo `q`, and (b) kills the Artin symbol of the finite idele of `x ∈ Kˣ`
 exactly when the norm of `x` to `ℚ` is positive. The norm carries the law down to `ℚ`, where `-1`
 and the primes generate: `q = N (ζ - 1)`, and a unit at `q` multiplies `ζ - 1` by its residue. -/
-lemma artin_reciprocity_cyclotomic {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q)) :
+lemma artin_reciprocity_cyclotomic :
     ∃ χ : QZChar Γ,
       ker χ = (cyclotomicCharMod Ω q).ker ∧
       ∀ x : Kˣ, abelianLift χ (artinMap Γ (principalIdele x)) = 1 ↔ 0 < Algebra.norm ℚ x.val := by
@@ -300,6 +305,8 @@ lemma artin_reciprocity_cyclotomic {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < 
     exact artinMap_map_adeleNorm hg.symm 1 (by simp) fun _ ↦ rfl
   have h_comap : (comap res ξ).val g = ξ.val (res g) := rfl
   simpa [h_res, ← hg, h_comap] using h_rat (x.map (norm ℚ))
+
+end Cyclotomic
 
 /-! ### The law in general -/
 
@@ -355,17 +362,6 @@ lemma exists_reciprocity_character {A : ClosurePlace} {v : FinPlace K} (hA : IsP
   have h_pow : ((v.q ^ (2 * m) : ℕ) : ZMod p) ^ a = 1 := by
     simpa [Units.ext_iff, hσ.cyclotomicCharMod_eq h_unit] using h_ker.le h_mem
   exact hl.coprime_iff_not_dvd.mp ha (h_order.trans (orderOf_dvd_of_pow_eq_one h_pow))
-
-/-- The local symbol `χ (Art_v x)` is trivial at almost all places: there `χ` is unramified and `x`
-is a unit. -/
-lemma finite_mulSupport_abelianLift_artinAt (χ : QZChar Γ) (x : Kˣ) :
-    (Function.mulSupport fun v : FinPlace K ↦
-      abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x)))).Finite := by
-  have h_unr : ∀ᶠ v : FinPlace K in .cofinite, inertiaGroup Γ (placeOver v) ≤ ker χ :=
-    (finite_ramified (isOpen_ker χ)).mono fun v hv ↦ hv _ (FinPlace.isPlaceOver_placeOver v)
-  exact (h_unr.and (finite_setOf_valued_val_ne_one (principalIdele x))).mono fun v hv ↦
-    ((FinPlace.isPlaceOver_placeOver v).artinAt_units_trivial_iff_inertiaGroup_le χ).mpr hv.left _
-      hv.right
 
 /-- Let `c` be an element of an additive monoid whose order divides `i`. If, for every prime
 `l ∣ n`, no `a • n • c` with `a` prime to `l` vanishes, then `n ∣ i`. -/
@@ -540,7 +536,8 @@ lemma artin_reciprocity {ξ : QZChar Γ} {x : Kˣ} (U : OpenSubgroup Γ)
   let s (v : FinPlace K) : Multiplicative QZ :=
     abelianLift ξ (artinAt Γ v (ideleAt v (principalIdele x)))
   obtain ⟨χ, h_law, h_local⟩ :=
-    exists_reciprocity_character_for_local_orders s (finite_mulSupport_abelianLift_artinAt ξ x) hσ
+    exists_reciprocity_character_for_local_orders s
+      (finite_mulSupport_artinAt ξ (principalIdele x)) hσ
   -- The local order condition `h_local` makes the symbol vanish on `ker χ`.
   have h_ker : (unitsModule Γ).resH2 (⟨ker χ, isOpen_ker χ⟩ : OpenSubgroup Γ) α = 0 :=
     resH2_ker_cyclicClass_eq_zero U hU h_res hσ h_local

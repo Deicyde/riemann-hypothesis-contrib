@@ -103,7 +103,6 @@ some indices but not for all, some entry in a row with `p` and a column without 
 lemma exists_ne_zero_of_irreducible_charpoly {F : Type*} [Field F] {A : Matrix n n F}
     (hA : Irreducible A.charpoly) {p : n → Prop} (h₁ : ∃ j : n, p j) (h₂ : ∃ i : n, ¬p i) :
     ∃ j i : n, p j ∧ ¬p i ∧ A j i ≠ 0 := by
-  classical
   let := Prop.linearOrder
   by_contra! h_zero
   have h_block : A.BlockTriangular p := by
@@ -352,7 +351,7 @@ lemma New.exists_retract_of_trace_map_piMatrixUnit_eq_one {k N n : Type} [Field 
 /-- If the image of `s` spans the product of matrix algebras `∏ M_{d i}(k)`, then every diagonal
 matrix lies in the span of the image of `s` under the block diagonal embedding, whose rows
 `Σ i, Fin (d i)` are renumbered as `Fin (∑ i, d i)`. -/
-lemma New.diagonal_mem_span_range_blockDiagonal {k G : Type} [Field k] [Monoid G] {b : ℕ}
+lemma New.diagonal_mem_span_range_blockDiagonal {k G : Type} [CommRing k] [Monoid G] {b : ℕ}
     {d : Fin b → ℕ} (s : G →* PiMatrix k d) (s_span : span k (Set.range s) = ⊤)
     (v : Fin (∑ i, d i) → k) :
     diagonal v ∈ span k (Set.range fun g : G ↦
@@ -367,11 +366,15 @@ lemma New.diagonal_mem_span_range_blockDiagonal {k G : Type} [Field k] [Monoid G
     Set.range_comp f'.toLinearMap s, span_image, s_span, ← h_block]
   exact mem_map_of_mem mem_top
 
+namespace New.GaloisRep
+
+variable {ℓ : ℕ} [ThePrime ℓ]
+
 /-- Let `ρ τ` be continuous representations of `Gal(Ω/E)` by matrices over `ℚ̄_ℓ = PadicAlgCl ℓ`
 (`(ρ τ).rep`, rows indexed by `(ρ τ).Index`), one for each index `τ` of a finite type. Some
 continuous representation `σ` with non-degenerate trace form has as trace the sum of the traces of
 the `ρ τ`; it acts on the rows `Σ τ, (ρ τ).Index` of their block diagonal sum. -/
-lemma New.GaloisRep.exists_continuous_isTraceNondeg_trace_eq_sum {ℓ : ℕ} [ThePrime ℓ]
+lemma exists_continuous_isTraceNondeg_trace_eq_sum
     {E ι : Type} [Field E] [EmbeddedNumberField E] [Fintype ι] [DecidableEq ι]
     (ρ : ι → PadicRep Gal(Ω/E) ℓ) (ρ_cont : ∀ τ : ι, Continuous (ρ τ).rep) :
     ∃ σ : GalRep ℓ E (Σ τ : ι, (ρ τ).Index),
@@ -397,7 +400,7 @@ in square matrices of size `∑ i, d i`. Suppose each `f' (piMatrixUnit i)` has 
 `piMatrixUnit i` is the matrix unit `E₀₀` in factor `i` and zero elsewhere. If `u` is not a
 Hodge–Tate jump at `γ` of the representation `f' ∘ s` restricted to the decomposition group of `A`,
 then it is not a jump at `γ` of `σ` restricted to that group. -/
-lemma New.GaloisRep.jump_eq_zero_of_jump_eq_zero_of_trace_eq_one {ℓ : ℕ} [ThePrime ℓ]
+lemma jump_eq_zero_of_jump_eq_zero_of_trace_eq_one
     {E m : Type} [Field E] [EmbeddedNumberField E] [Fintype m] [DecidableEq m] {b : ℕ}
     {d : Fin b → ℕ} [∀ i : Fin b, NeZero (d i)] {σ : GalRep ℓ E m}
     {s : Gal(Ω/E) →* PiMatrix (PadicAlgCl ℓ) d}
@@ -440,13 +443,88 @@ lemma New.GaloisRep.jump_eq_zero_of_jump_eq_zero_of_trace_eq_one {ℓ : ℕ} [Th
       sum_piMatrixUnit]
   simp only [← v_eq, map_sum, ψ_I, Finset.sum_const_zero, LinearMap.zero_apply]
 
+/-- For a prime `ℓ`, a number field `E` embedded in `ℂ`, a finite index type `m`, a natural number
+`b`, and positive integers `d : Fin b → ℕ`, let `ρ : (E →+* ℂ) → PadicRep Gal(Ω/E) ℓ` be a family of
+continuous representations and let `σ : GalRep ℓ E m` be a continuous representation with
+non-degenerate trace form whose trace at every `g : Gal(Ω/E)` is
+`∑ τ : E →+* ℂ, trace ((ρ τ).rep g)`. Let `s : Gal(Ω/E) →* PiMatrix (PadicAlgCl ℓ) d` and
+`ℚ̄_ℓ`-algebra maps `f` and `f'` out of `PiMatrix (PadicAlgCl ℓ) d` satisfy `f (s g) = (σ g).val`
+for all `g` and `trace (f' (piMatrixUnit i)) = 1` for all `i : Fin b`, and let `incl` and `proj` be
+matrices with `proj * incl = 1` and `(σ g).val * incl = incl * f' (s g)` for all `g`. Given a jump
+family `J : (E →+* ℂ) → Multiset ℤ`, a finite place `w` of `E`, and a polynomial
+`P : (PadicAlgCl ℓ)[X]`, if `IsSphericalAbove (ρ τ).rep OccursIn (Set.indicator {τ} J) w P` holds
+for every embedding `τ : E →+* ℂ`, then `IsSphericalAbove (.toHomUnits (.comp f' s)) OccursIn J w P`
+holds as well. -/
+private lemma isSphericalAbove_of_trace_eq_sum_retract
+    [PadicIso ℓ] {E m : Type} [Field E] [EmbeddedNumberField E] [Fintype m] [DecidableEq m] {b : ℕ}
+    {d : Fin b → ℕ} [∀ i : Fin b, NeZero (d i)] {ρ : (E →+* ℂ) → PadicRep Gal(Ω/E) ℓ}
+    (ρ_cont : ∀ τ : E →+* ℂ, Continuous (ρ τ).rep) {σ : GalRep ℓ E m} (σ_cont : Continuous σ)
+    (σ_ss : IsTraceNondeg σ)
+    (σ_trace : ∀ g : Gal(Ω/E), (σ g).val.trace = ∑ τ : E →+* ℂ, ((ρ τ).rep g).val.trace)
+    {s : Gal(Ω/E) →* PiMatrix (PadicAlgCl ℓ) d}
+    (f : PiMatrix (PadicAlgCl ℓ) d →ₐ[PadicAlgCl ℓ] Matrix m m (PadicAlgCl ℓ))
+    (f' : PiMatrix (PadicAlgCl ℓ) d →ₐ[PadicAlgCl ℓ]
+      Matrix (Fin (∑ i, d i)) (Fin (∑ i, d i)) (PadicAlgCl ℓ))
+    (hf : ∀ g : Gal(Ω/E), f (s g) = (σ g).val)
+    (f'_trace : ∀ i : Fin b, (f' (piMatrixUnit i)).trace = 1)
+    {incl : Matrix m (Fin (∑ i, d i)) (PadicAlgCl ℓ)}
+    {proj : Matrix (Fin (∑ i, d i)) m (PadicAlgCl ℓ)}
+    (h_proj_incl : proj * incl = 1)
+    (intertwine : ∀ g : Gal(Ω/E), (σ g).val * incl =
+      incl * ((.toHomUnits (.comp f' s) : GalRep ℓ E (Fin (∑ i, d i))) g).val)
+    {J : (E →+* ℂ) → Multiset ℤ} {w : FinPlace E} {P : (PadicAlgCl ℓ)[X]}
+    (h_spherical : ∀ τ : E →+* ℂ, IsSphericalAbove (ρ τ).rep OccursIn (Set.indicator {τ} J) w P) :
+    IsSphericalAbove (.toHomUnits (.comp f' s) : GalRep ℓ E (Fin (∑ i, d i))) OccursIn J w P := by
+  classical
+  let r : GalRep ℓ E (Fin (∑ i, d i)) := .toHomUnits (.comp f' s)
+  -- Fix a place `A` over `w`.
+  intro A hA
+  -- The clauses for each `ρ τ` at `A`.
+  have hρ_at (τ : E →+* ℂ) :
+      IsGoodAt (ρ τ).rep A ∧
+      JumpsRelAt (ρ τ).rep A OccursIn (Set.indicator {τ} J) ∧
+      ∀ s : Gal(Ω/E), IsFrob A w.q s⁻¹ → PolyKillsAt (ρ τ).rep A s P :=
+    h_spherical τ hA
+  choose hρ_good hρ_jumps hρ_poly using hρ_at
+  -- The clauses for `σ`, by `local_clauses_of_trace_limit` for a family with one member: an element
+  -- of `J τ` is a jump of `ρ τ`, so the sum of the multiplicities is not `0`.
+  have σ_limit : IsTraceLimit σ A (pure ()) 1 fun _ ↦ ρ :=
+    { continuous_limit := σ_cont
+      isTraceNondeg := σ_ss
+      continuous_approx := fun _ ↦ ρ_cont
+      isGoodAt_approx := fun _ τ ↦ hρ_good τ
+      finite_or_hasJumpsAt := .inl inferInstance
+      tendstoUniformly_trace := by simp [σ_trace, tendstoUniformly_iff] }
+  obtain ⟨σ_good, (σ_jump : JumpsRelAt σ A OccursIn J), σ_poly⟩ :=
+    local_clauses_of_trace_limit σ_limit (R := OccursIn) (J := J) (fun _ τ ↦ hρ_jumps τ)
+    fun τ u x n h_occ h_tendsto hu_count hn_zero ↦ by
+      have h_count_ne : (Set.indicator {τ} J τ).count u ≠ 0 := by simpa using hu_count
+      -- the limit `n = 0` is the sum of the natural numbers `x () τ'`, so each of them is `0`
+      have hx_zero : x () τ = 0 := by simp_all [Tendsto, ← Nat.cast_sum]
+      exact h_occ () τ h_count_ne hx_zero
+  -- Finite type and killing polynomials pass to the retract `r`.
+  obtain ⟨(r_finite : IsFiniteTypeAt σ A → IsFiniteTypeAt r A), -, r_poly⟩ :=
+    local_clauses_of_retract (A := A) (c := 1) (i := 1) (φ := .id _) (hi := by simp) (hφ := by simp)
+      (hφ_open := .id) (hS := univ_mem) (h_comm := fun g _ ↦ intertwine g) (hP := h_proj_incl)
+  replace r_poly (s : Gal(Ω/E)) (Q : (PadicAlgCl ℓ)[X]) :
+      PolyKillsAt σ A s Q → PolyKillsAt r A s Q :=
+    r_poly s ⟨⟩
+  refine ⟨?_, ?_, fun s hs ↦ ?_⟩
+  · obtain ⟨σ_finite, σ_inertia⟩ := (isGoodAt_iff ..).mp σ_good
+    exact (isGoodAt_iff ..).mpr ⟨r_finite σ_finite, fun s hs ↦ r_poly s _ (σ_inertia s hs)⟩
+  · -- A jump of `σ` is a jump of its retract `r`.
+    intro L γ g hg u hu
+    exact mt (jump_eq_zero_of_jump_eq_zero_of_trace_eq_one f f' hf f'_trace) (σ_jump hg u hu)
+  · refine r_poly s _ (σ_poly .refl (fun _ τ ↦ ⟨.refl, hρ_poly τ s hs⟩) ?_)
+    simp [σ_trace, Finset.mul_sum, tendstoUniformly_iff]
+
 /-- Suppose that for each embedding `τ` there is a continuous `ρ` which, at `F`-almost all places
 `w`, is unramified or crystalline, has every member of `J τ` among its jumps at `τ`, and has
 geometric Frobenius killed by `P w`. (`Set.indicator {τ} J` is `J τ` at `τ` and the empty multiset,
 no condition, elsewhere.) Then there is one continuous `r` such that (a) every diagonal matrix is
 in the span of its image, and (b) the same conditions hold at `F`-almost all `w`, with the jumps
 `J τ` at all `τ` at once. -/
-lemma New.GaloisRep.exists_rep_span_diagonal {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {E : Type} [Field E]
+lemma exists_rep_span_diagonal [PadicIso ℓ] {E : Type} [Field E]
     [EmbeddedNumberField E] (F : Filter (FinPlace E)) (J : (E →+* ℂ) → Multiset ℤ)
     (P : FinPlace E → (PadicAlgCl ℓ)[X])
     (h_each : ∀ τ : E →+* ℂ, ∃ ρ : PadicRep Gal(Ω/E) ℓ,
@@ -485,46 +563,12 @@ lemma New.GaloisRep.exists_rep_span_diagonal {ℓ : ℕ} [ThePrime ℓ] [PadicIs
   · -- `r g = proj * σ g * incl`
     refine .congr (f := fun g ↦ proj * ((σ g).val * incl)) (by fun_prop) fun g ↦ ?_
     simp [intertwine, ← proj.mul_assoc, h_proj_incl]
-  -- Fix `w` where the clauses hold for every `ρ τ`, and a place `A` over `w`.
-  filter_upwards [eventually_all.mpr hρ] with w h_spherical A hA
-  -- The clauses for each `ρ τ` at `A`.
-  have hρ_at (τ : E →+* ℂ) :
-      IsGoodAt (ρ τ).rep A ∧
-      JumpsRelAt (ρ τ).rep A OccursIn (Set.indicator {τ} J) ∧
-      ∀ s : Gal(Ω/E), IsFrob A w.q s⁻¹ → PolyKillsAt (ρ τ).rep A s (P w) :=
-    h_spherical τ hA
-  choose hρ_good hρ_jumps hρ_poly using hρ_at
-  -- The clauses for `σ`, by `local_clauses_of_trace_limit` for a family with one member: an element
-  -- of `J τ` is a jump of `ρ τ`, so the sum of the multiplicities is not `0`.
-  have σ_limit : IsTraceLimit σ A (pure ()) 1 fun _ ↦ ρ :=
-    { continuous_limit := σ_cont
-      isTraceNondeg := σ_ss
-      continuous_approx := fun _ ↦ ρ_cont
-      isGoodAt_approx := fun _ τ ↦ hρ_good τ
-      finite_or_hasJumpsAt := .inl inferInstance
-      tendstoUniformly_trace := by simp [σ_trace, tendstoUniformly_iff] }
-  obtain ⟨σ_good, (σ_jump : JumpsRelAt σ A OccursIn J), σ_poly⟩ :=
-    local_clauses_of_trace_limit σ_limit (R := OccursIn) (J := J) (fun _ τ ↦ hρ_jumps τ)
-    fun τ u x n h_occ h_tendsto hu_count hn_zero ↦ by
-      have h_count_ne : (Set.indicator {τ} J τ).count u ≠ 0 := by simpa using hu_count
-      -- the limit `n = 0` is the sum of the natural numbers `x () τ'`, so each of them is `0`
-      have hx_zero : x () τ = 0 := by simp_all [Tendsto, ← Nat.cast_sum]
-      exact h_occ () τ h_count_ne hx_zero
-  -- Finite type and killing polynomials pass to the retract `r`.
-  obtain ⟨(r_finite : IsFiniteTypeAt σ A → IsFiniteTypeAt r A), -, r_poly⟩ :=
-    local_clauses_of_retract (A := A) (c := 1) (i := 1) (φ := .id _) (hi := by simp) (hφ := by simp)
-      (hφ_open := .id) (hS := univ_mem) (h_comm := fun g _ ↦ intertwine g) (hP := h_proj_incl)
-  replace r_poly (s : Gal(Ω/E)) (Q : (PadicAlgCl ℓ)[X]) :
-      PolyKillsAt σ A s Q → PolyKillsAt r A s Q :=
-    r_poly s ⟨⟩
-  refine ⟨?_, ?_, fun s hs ↦ ?_⟩
-  · obtain ⟨σ_finite, σ_inertia⟩ := (isGoodAt_iff ..).mp σ_good
-    exact (isGoodAt_iff ..).mpr ⟨r_finite σ_finite, fun s hs ↦ r_poly s _ (σ_inertia s hs)⟩
-  · -- A jump of `σ` is a jump of its retract `r`.
-    intro L γ g hg u hu
-    exact mt (jump_eq_zero_of_jump_eq_zero_of_trace_eq_one f f' hf f'_trace) (σ_jump hg u hu)
-  · refine r_poly s _ (σ_poly .refl (fun _ τ ↦ ⟨.refl, hρ_poly τ s hs⟩) ?_)
-    simp [σ_trace, Finset.mul_sum, tendstoUniformly_iff]
+  -- Fix `w` where the clauses hold for every `ρ τ`.
+  filter_upwards [eventually_all.mpr hρ] with w h_spherical
+  exact isSphericalAbove_of_trace_eq_sum_retract ρ_cont σ_cont σ_ss σ_trace f f' hf f'_trace
+    h_proj_incl intertwine h_spherical
+
+end New.GaloisRep
 
 end MultiplicityFreeSum
 

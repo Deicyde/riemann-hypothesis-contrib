@@ -66,6 +66,8 @@ See `New.Spanning.RemainingTerms.Sum` for related work.
 
 @[expose] public section
 
+open MeasureTheory ENNReal Finset
+
 /-!
 ## Second moment of a set of terms and transfer to cut Bessel functions
 
@@ -73,8 +75,6 @@ The second moment `New.Filling.secondMoment` sums the squared norms of the block
 -/
 
 section SecondMoment
-
-open MeasureTheory ENNReal Finset
 
 namespace New.Filling
 
@@ -233,7 +233,7 @@ The norm of a block is bounded under `New.Filling.IsAdmissible`, for the cut Bes
 
 section SizeOfBlocks
 
-open DoubleCoset MeasureTheory Matrix Finset Set ENNReal
+open DoubleCoset Matrix Set
 
 namespace New.Filling
 
@@ -501,7 +501,7 @@ lemma enorm_amplitudeSum_le_orbitBound_top (hT : S.IsStable T)
   have ω_box (y : NumberField.InfinitePlace E → 𝔰.G₁) (v : NumberField.InfinitePlace E)
       (hy : ω y ≠ 0) (h_cut : InCut (y v) S.b) : y v ∈ frameBox S.frameBoxRadius := by
     simpa only [mul_one] using
-      hω_partition.mem_frameBox hy zero_le_one (h_cut.trans_eq (mul_one _).symm)
+      hω_partition.mem_frameBox hy (h_cut.trans_eq (mul_one _).symm)
   -- In each double coset choose a representative, one with `IsNearRepresentative` if there is one.
   choose ρ hρ using fun q : DoubleCoset.Quotient (G := S.G E) (S.classUnipotent₀ c)
     (S.classUnipotent c') ↦

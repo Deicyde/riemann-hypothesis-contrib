@@ -546,7 +546,8 @@ lemma Place.measurePreserving_mulVec_of_gram_sq [DecidableEq n] {B : Matrix n k 
   have h_md : P.modulus M.det = 1 := by
     have h_det : P.modulus ((Mᴴ * T * M) ^ 2).det = 1 := by simp [gram_sq]
     simpa [hT, ← sq, toNNReal_eq_one_iff] using congrArg ENNReal.toNNReal h_det
-  have h_vol : volume.map (M *ᵥ ·) = volume := by simp [P.map_mulVec_volume _ M h_unit, h_md]
+  have h_vol : volume.map (M *ᵥ ·) = volume :=
+    (P.measurePreserving_mulVec_of_modulus_det_one M h_unit h_md).map_eq
   refine ⟨by fun_prop, ?_⟩
   simpa (disch :=
     fun_prop) [← (measurePreserving_inclMatrix e).map_eq, Measure.map_map, ↓ comp_def] using h_vol
@@ -608,21 +609,18 @@ variable [H : IsHermitianUnit T.splitGram] in
 instance : SFinite (heisenbergMeasure l : Measure T.G) := by
   fun_cases heisenbergMeasure <;> infer_instance
 
-/-- The unitary group is closed in the space of matrices, with the subspace topology. -/
-lemma isClosedEmbedding_unitary_coe [H : IsHermitianUnit T.splitGram] :
-    Topology.IsClosedEmbedding fun g : T.G ↦ (g : GL 𝔰.BesselIndex A).val :=
-  Matrix.unitaryGroupOf.isClosedEmbedding_val H.isUnit
-
 /-- A function with values in the unitary group is measurable if it is measurable as a function
 with values in matrices. -/
 lemma measurable_unitary_of_coe [H : IsHermitianUnit T.splitGram] {f : Z → T.G}
     (hf : Measurable fun z : Z ↦ (f z : GL 𝔰.BesselIndex A).val) : Measurable f :=
-  isClosedEmbedding_unitary_coe.measurableEmbedding.measurable_comp_iff.1 hf
+  (Matrix.unitaryGroupOf.isClosedEmbedding_val H.isUnit)
+    |>.measurableEmbedding.measurable_comp_iff.1 hf
 
 @[fun_prop]
 lemma continuous_weylElem [H : IsHermitianUnit T.splitGram] :
     Continuous (weylElem 𝔰.ϱ : (ℕ → Aˣ) → T.G) := by
-  refine isClosedEmbedding_unitary_coe.continuous_iff.2 (continuous_matrix fun i j ↦ ?_)
+  refine (Matrix.unitaryGroupOf.isClosedEmbedding_val H.isUnit).continuous_iff.2
+    (continuous_matrix fun i j ↦ ?_)
   simp only [Function.comp_apply, weylElem, weylOn, Units.isUnit, and_true, and_self,
     ↓inverse_star_unit, Pi.star_apply, isUnit_star, star_star, Ring.inverse_invertible, invOf_units,
     of_apply]

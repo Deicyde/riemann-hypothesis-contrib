@@ -12,6 +12,7 @@ public import New.Spanning.MainTerm.KloostermanSum
 import Lib.DiscreteSeries.Bessel.SchurBound
 import Lib.DiscreteSeries.Bruhat.BigCell
 import New.Spanning.Unfolding.AmplitudeSums
+import New.Spanning.Unfolding.CutoffIntegral
 import New.Spanning.Unfolding.Link
 import New.Spanning.Unfolding.Packing
 
@@ -190,18 +191,12 @@ lemma leadingMinor_mem_boundedNonzeroIntegers [WeilData E]
   obtain ⟨y, hy⟩ : ∃ y : InfinitePlace E → 𝔰.G₁, S.besselKernel .cut γ y ≠ 0 := by
     by_contra! h_zero
     exact h_amp (by simp [amplitude, h_zero])
-  have h_cut {z : InfinitePlace E → 𝔰.G₁} {i : S.BesselCoord} (hz : S.besselFn .cut z i ≠ 0)
-      (w : InfinitePlace E) : InCut (z w) S.b :=
-    (S.besselSystem w).isCutPair.inCut_of_ne_zero _ fun h_zero ↦
-      hz (Finset.prod_eq_zero (Finset.mem_univ w) (by simp [h_zero]))
-  obtain ⟨i, hi⟩ : ∃ i : S.BesselCoord × S.BesselCoord, S.besselKernel .cut γ y i ≠ 0 := by
-    by_contra! h_zero
-    exact hy (PiLp.ext h_zero)
+  have h_cut := inCut_of_besselKernel_ne_zero hy
   obtain ⟨u, hu, hu_box⟩ : ∃ u ∈ S.classUnipotent c, S.ratToInf u * y ∈ S.boxedPoints :=
-    exists_classUnipotent_mul_mem_boxedPoints c (h_cut (left_ne_zero_of_mul hi))
+    exists_classUnipotent_mul_mem_boxedPoints c fun v ↦ (h_cut v).1
   obtain ⟨u', hu', hu'_box⟩ :
       ∃ u' ∈ S.classUnipotent c', S.ratToInf u' * ((S.ratToInf γ)⁻¹ * y) ∈ S.boxedPoints :=
-    exists_classUnipotent_mul_mem_boxedPoints c' (h_cut (star_ne_zero.1 (right_ne_zero_of_mul hi)))
+    exists_classUnipotent_mul_mem_boxedPoints c' fun v ↦ (h_cut v).2
   have h_near : S.IsNear (u * γ * u'⁻¹) :=
     ⟨S.ratToInf u * y, hu_box, by simpa [mul_assoc] using hu'_box⟩
   rw [← leadingMinor_frameGram_besselU_mul (inv_mem hu.1) (inv_mem hu'.1), inv_inv]
@@ -236,10 +231,9 @@ lemma entry_mem_entrySet [WeilData E]
 
 /-- For a star-stable set of places `T`, `integralOff T` is closed under `star`. -/
 instance isStarStable_integralOff : IsStarStable (integralOff T) where
-  star_mem {a} ha := by
-    rw [← sub_adeleOfLocal_mem_iff T] at ha ⊢
-    rw [← star_evalPlaces, adeleOfLocal_star, ← star_sub]
-    exact star_mem_Ô ha
+  star_mem {a} ha := (mem_integralOff T).2 fun w hw ↦ by
+    rw [v_star_apply]
+    exact (mem_integralOff T).1 ha (star w) (mt star_mem_iff_of_starStable.1 hw)
 
 section
 
@@ -691,7 +685,7 @@ lemma hasSum_besselOrbitalIntegral_cosetAmplitude [WeilData E]
         Subtype.ext_iff, exists_and_left, exists_and_right]
       simp
     obtain ⟨⟨v, hv, v_unique⟩, v', hv', v'_unique⟩ :=
-      h_rep _ (inv_mem u.property) _ (inv_mem u'.property) (by simpa using h_over)
+      h_rep _ (inv_mem u.property) _ (inv_mem u'.property) h_over
     rw [tsum_eq_single (v, v'), indicator_of_mem ((h_iff (v, v')).2 ⟨hv, hv'⟩), Pi.one_apply]
     refine fun z hz ↦ indicator_of_notMem (fun h_mem ↦ hz ?_) _
     exact Prod.ext (v_unique _ ((h_iff z).1 h_mem).1) (v'_unique _ ((h_iff z).1 h_mem).2)

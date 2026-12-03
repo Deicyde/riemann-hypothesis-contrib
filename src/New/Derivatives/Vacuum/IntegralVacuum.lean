@@ -120,7 +120,7 @@ lemma zetaCoord_smul {P : Parameters} {s : ℕ} (k : Fin (P.q₁ s)) (a : K P) (
 
 section ThetaProduct
 
-variable {P : Parameters} {s : ℕ} {n : Type} [Fintype n] {ε : n → ℤˣ}
+variable {P : Parameters} {s : ℕ} {n : Type} [Fintype n] {ε : n → ℤˣ} [DecidableEq n]
 
 /-- The twisted translate of the theta function of the CM lattice `C` by `Ω` times the coordinate
 of `y ∈ E` along the vector `ζᵏ / q₁` of the frame of powers of `ζ`. -/
@@ -131,7 +131,7 @@ def zetaCoordThetaTranslate (C : CMLattice P.d) (Ω : ℂˣ) (k : Fin (P.q₁ s)
 the scale `c`: the power series `Ω / q₁ / areaScale * c * ∑ w, conj (Φ w ζᵏ) * z (w, j)` in
 variables `z` indexed by infinite places of `E` and coordinates. Here `areaScale = √(2π / √d)`,
 `Φ w` is the complex embedding chosen at the place `w`, and `linearSeries a` is `∑ y, a y * z y`. -/
-def zetaLinearSeries [DecidableEq n] (Ω : ℂˣ) (c : ℂ) (k : Fin (P.q₁ s)) (j : n) :
+def zetaLinearSeries (Ω : ℂˣ) (c : ℂ) (k : Fin (P.q₁ s)) (j : n) :
     MvPowerSeries (NumberField.InfinitePlace (P.E s) × n) ℂ :=
   linearSeries fun y : NumberField.InfinitePlace (P.E s) × n ↦ if y.2 = j then
     Ω.val / P.q₁ s / P.areaScale * c * starRingEnd ℂ (Φ y.1 (P.ζ s ^ k.val)) else 0
@@ -141,7 +141,7 @@ def zetaLinearSeries [DecidableEq n] (Ω : ℂˣ) (c : ℂ) (k : Fin (P.q₁ s))
 the frame to complex numbers, and the level `e` gives the lattice `q₁ e 𝔞₀ⁿ` of periods, where
 `𝔞₀ⁿ = idealLattice E n` consists of the rational vectors `γ` with `α⁻¹ γ` integral, `α` being the
 idele of the Weil data and `q₁` the order of `ζ`. -/
-structure IsThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) (C : CMLattice P.d) (Ω : ℂˣ)
+structure IsThetaProduct (V : Space (P.E s) n ε) (C : CMLattice P.d) (Ω : ℂˣ)
     (e : ℕ+) (F : 𝒮 V) : Prop where
   /-- The vector lies in the finite part, the span of the translates of the vacuum by the operators
   `finHeisenbergOp`. -/
@@ -165,7 +165,7 @@ structure IsThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) (C : CMLattice
     IsThetaFunction (star (P.q₁ s * e : P.E s) • idealLattice (P.E s) n) (entireTheta F)
 
 /-- The theta functional takes the value `1` at a theta product. -/
-lemma IsThetaProduct.theta_eq_one [DecidableEq n] {V : Space (P.E s) n ε} {C : CMLattice P.d}
+lemma IsThetaProduct.theta_eq_one {V : Space (P.E s) n ε} {C : CMLattice P.d}
     {Ω : ℂˣ} {e : ℕ+} {F : 𝒮 V} (hF : IsThetaProduct V C Ω e F) : V.θ F = 1 := by
   have h0 := hF.theta_translate 0
   have h_fin0 : finVec (finiteImage (0 : n → P.E s)) = 0 := by
@@ -200,7 +200,7 @@ private lemma div_mul_neg_sum_eq_zetaCoord_mul (Ω : ℂˣ) (k : Fin (P.q₁ s))
 
 /-- Let `V` be standard and let `C` be a CM lattice of area `|Ω|² √d / 2` that contains a multiple
 `Ω e`. Then `V` has a theta product for `C`, `Ω` and `e`. -/
-lemma exists_isThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] {C : CMLattice P.d}
+lemma exists_isThetaProduct (V : Space (P.E s) n ε) [V.IsStd] {C : CMLattice P.d}
     {Ω : ℂˣ} {e : ℕ+} (he : Ω.val * e ∈ C.Λ) (h_area : C.area = ‖Ω.val‖ ^ 2 * √P.d / 2) :
     ∃ F : 𝒮 V, IsThetaProduct V C Ω e F := by
   -- Apply `exists_isResolutionProduct_of_isTightFrame` to `δ = q₁ e`, the frame of the repeated
@@ -246,10 +246,10 @@ lemma exists_isThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] {
 
 /-- A standard space has a theta product of level one for the lattice `cmPeriod 𝓞_K` of
 `cmCurve`. -/
-lemma exists_isThetaProduct_cmCurve [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] :
+lemma exists_isThetaProduct_cmCurve (V : Space (P.E s) n ε) [V.IsStd] :
     ∃ F : 𝒮 V, IsThetaProduct V P.cmCurve P.cmPeriod 1 F :=
   exists_isThetaProduct V (by simpa using cmPeriod_mem_cmCurve_lattice)
-    (by simpa using P.cmCurve_area)
+    P.cmCurve_area
 
 /-- A theta product of level one for `C` and `Ω` is a vector `F` of the finite part whose theta
 values and jets at rational translates are those of products of the theta function of `C` along the
@@ -258,7 +258,7 @@ vectors `ζᵏ / q₁`, with `q₁` the order of `ζ`, and whose theta function 
 `(q₁ ^ 2) ^ (f n)` vectors `finHeisenbergOp (a j) (ϱ(finVec b) F)`, with `f` the number of infinite
 places: each is `F` translated by the common finite vector `b`, then by `a j`, and multiplied by the
 scalar `stdLattice.semichar (a j)`. -/
-lemma IsThetaProduct.exists_smul_vacElem_eq_sum [DecidableEq n] {V : Space (P.E s) n ε} [V.IsStd]
+lemma IsThetaProduct.exists_smul_vacElem_eq_sum {V : Space (P.E s) n ε} [V.IsStd]
     {C : CMLattice P.d} {Ω : ℂˣ} {F : 𝒮 V} (hF : IsThetaProduct V C Ω 1 F) :
     ∃ c ≠ (0 : ℂ), ∃ (Γ : Type) (_ : Fintype Γ) (a : Γ → n → 𝔸f (P.E s)) (b : n → 𝔸f (P.E s)),
       card Γ = (P.q₁ s ^ 2) ^ card (NumberField.InfinitePlace (P.E s) × n) ∧
@@ -281,6 +281,35 @@ lemma sq_q₁_pow_card_infinitePlace_le (P : Parameters) (s : ℕ) :
   grw [hf, ← pow_mul, Nat.cast_pow, h_exp]
   exact one_le_pow₀ NeZero.one_le
 
+/-- Let `F` be a theta product for `P.cmCurve` with period `P.cmPeriod` in the standard space of
+rank one over `P.E s`, and let `M` bound the modulus of every conjugate `σ` over `K` of
+`twistedTranslate 1 (x * P.cmPeriod) θ 0`, for every `x ∈ K`. Then for every finite point `z` and
+every `σ`, `σ (F (finVec z))` has modulus at most `exp M ^ (q₁ * q₁)`, where `q₁ = P.q₁ s`. -/
+private lemma norm_gal_thetaProduct_le {P : Parameters} {s : ℕ} {M : ℝ}
+    {F : 𝒮 (stdSpace (P.E s) Unit)}
+    (hF : IsThetaProduct (stdSpace (P.E s) Unit) P.cmCurve P.cmPeriod 1 F)
+    (hM : ∀ (σ : Gal(ℂ/K P)) (x : K P),
+      ‖σ (P.cmCurve.twistedTranslate 1 (x * P.cmPeriod) P.cmCurve.θ 0)‖ ≤ M)
+    (σ : Gal(ℂ/K P)) (z : Unit → 𝔸f (P.E s)) :
+    ‖σ (F (finVec z))‖ ≤ rexp M ^ (P.q₁ s * P.q₁ s) := by
+  set N : ℕ := P.q₁ s
+  let V : Space (P.E s) Unit 1 := stdSpace (P.E s) Unit
+  obtain ⟨γ, hγ⟩ : ∃ γ : Unit → P.E s, ratShift γ (entireTheta F) 0 = F (finVec z) :=
+    (V.range_apply_finVec_eq_range_ratShift_entireTheta hF.mem_finitePart).le ⟨z, rfl⟩
+  -- A value of `F` is a product of `N²` torsion values of `θ`.
+  have h_theta : F (finVec z) = V.θ (V.ϱ (finVec (finiteImage (-γ))) F) := by
+    rw [← entireTheta_zero, V.entireTheta_rho, neg_neg, hγ]
+  calc ‖σ (F (finVec z))‖
+    _ = ∏ k : Fin N, ‖σ (zetaCoordThetaTranslate P.cmCurve P.cmPeriod k (-γ ()) 0)‖ ^ N := by
+      rw [h_theta, hF.theta_translate, map_prod, norm_prod]
+      refine Finset.prod_congr rfl fun k _ ↦ ?_
+      rw [Fintype.prod_unique, map_pow, norm_pow]
+      rfl
+    _ ≤ ∏ _k : Fin N, rexp M ^ N := by
+      gcongr
+      exact (hM σ _).trans (by linarith [add_one_le_exp M])
+    _ = rexp M ^ (N * N) := by simp [← pow_mul]
+
 /-- The integral vacuum in rank one: a nonzero multiple of the vacuum has values at the finite
 points `finVec x` that are integral (`ιₚ` is the map to the `p`-adic complex numbers) and whose
 conjugates over `K` have modulus at most `exp (C q₁²)`, with `C` independent of `s`. -/
@@ -300,23 +329,6 @@ lemma exists_mul_vacElem_integral_bounded (P : Parameters) : ∃ C : ℕ, ∀ s 
   -- The vector `F` is the theta product for the lattice of `cmCurve` with the period `cmPeriod`.
   obtain ⟨F, hF : IsThetaProduct V P.cmCurve P.cmPeriod 1 F⟩ := exists_isThetaProduct_cmCurve V
   obtain ⟨c, hc_ne, Γ, _, a, b, h_card, hc⟩ := hF.exists_smul_vacElem_eq_sum
-  -- A value of `F` is a product of `N²` torsion values of `θ`.
-  have h_value (σ : Gal(ℂ/K P)) (z : Unit → 𝔸f (P.E s)) :
-      ‖σ (F (finVec z))‖ ≤ rexp M ^ (N * N) := by
-    obtain ⟨γ, hγ⟩ : ∃ γ : Unit → P.E s, ratShift γ (entireTheta F) 0 = F (finVec z) :=
-      (V.range_apply_finVec_eq_range_ratShift_entireTheta hF.mem_finitePart).le ⟨z, rfl⟩
-    have h_theta : F (finVec z) = V.θ (V.ϱ (finVec (finiteImage (-γ))) F) := by
-      rw [← entireTheta_zero, V.entireTheta_rho, neg_neg, hγ]
-    calc ‖σ (F (finVec z))‖
-      _ = ∏ k : Fin N, ‖σ (zetaCoordThetaTranslate P.cmCurve P.cmPeriod k (-γ ()) 0)‖ ^ N := by
-        rw [h_theta, hF.theta_translate, map_prod, norm_prod]
-        refine Finset.prod_congr rfl fun k _ ↦ ?_
-        rw [Fintype.prod_unique, map_pow, norm_pow]
-        rfl
-      _ ≤ ∏ _k : Fin N, rexp M ^ N := by
-        gcongr
-        exact (hM σ _).trans (by linarith [add_one_le_exp M])
-      _ = rexp M ^ (N * N) := by simp [← pow_mul]
   refine ⟨c, hc_ne, fun p _ _ x ↦ ?_, fun σ x ↦ ?_⟩
   · exact V.norm_mul_vacElem_le_one_of_eq_sum (hF.norm_le_one p) hc x
   · calc ‖σ (c * V.vacElem (finVec x))‖
@@ -326,7 +338,8 @@ lemma exists_mul_vacElem_integral_bounded (P : Parameters) : ∃ C : ℕ, ∀ s 
         exact (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun k _ ↦
           V.norm_map_finHeisenbergOp_rho_finVec_apply σ (a k) b x F)
       _ ≤ card Γ * rexp M ^ (N * N) :=
-        (sum_le_sum fun k _ ↦ h_value σ _).trans_eq (by simp)
+        (sum_le_sum fun k _ ↦
+          show _ ≤ rexp M ^ (N * N) from norm_gal_thetaProduct_le hF hM σ _).trans_eq (by simp)
       _ ≤ rexp N ^ (2 * N) * rexp ⌈M⌉₊ ^ (N * N) := by
         grw [h_card, sq_q₁_pow_card_infinitePlace_le P s, ← Nat.le_ceil M]
       _ = rexp ((⌈M⌉₊ + 2 : ℕ) * N ^ 2) := by
