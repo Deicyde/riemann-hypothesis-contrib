@@ -1,7 +1,7 @@
 module
 
 import TauCeti.RingTheory.AdicCompletion.Pi
-import TauCeti.RingTheory.AdicCompletion.Regular
+import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 public import Mathlib.RingTheory.SimpleRing.Principal
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.NumberTheory.Padics.Complex
