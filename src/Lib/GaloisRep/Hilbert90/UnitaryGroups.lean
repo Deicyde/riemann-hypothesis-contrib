@@ -295,9 +295,9 @@ lemma exists_fixed_orthonormal_frame (hO : IsProfiniteRing O) {c : O}
   obtain ⟨hy_fix, -, -, h_polar⟩ := hy (h - 1).aeval_self_charpoly
   refine ⟨1 + (y.aeval (h - 1))ᴴ * (h - 1), (y.aeval (h - 1))ᴴ, rfl, ?_, ?_⟩
   · simp [conjTranspose_map _ hτ, ← Matrix.aeval_map, h_fixed, hy_fix, Matrix.map_add,
-      Matrix.map_sub]
+      Matrix.map_sub, -Matrix.conjTranspose_aeval]
   · -- `g` is `Tᴴ`, as `h - 1` is hermitian
-    simpa [h_herm, star] using h_polar
+    simpa [h_herm, star, -Matrix.conjTranspose_aeval, -Matrix.aeval_map] using h_polar
 
 /-- Hilbert 90 for the unitary group `U 1` (matrices with `gᴴ g = 1`) at level `m`. Let `O` be
 profinite, let `τ` be tame at level `0` and at level `m`, commute with `star` and fix `c`, with
