@@ -411,7 +411,7 @@ lemma isChartCovered_graph_projection [Field k] [Algebra R.carrier k]
 /-- The graph of the projection of `Y` to projective space by the linear forms `Λ`: the pairs
 `(x, [Λ(v)])` where `v` are coordinates of `x` with a unit entry and the values `Λ(v)` generate the
 unit ideal. -/
-def New.Variety.projectionGraph {k : Type} [Field k] {R : CommRingCat} [Algebra R.carrier k]
+def projectionGraph {k : Type} [Field k] {R : CommRingCat} [Algebra R.carrier k]
     {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type} (L : LineBundle Y.left ι)
     [Fact (L.IsProjEmbedding Y.hom)] {n : ℕ} (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1) :
     Subfunctor (algPointsOf k R Y ⊗ projSpace k n) :=
@@ -420,7 +420,7 @@ def New.Variety.projectionGraph {k : Type} [Field k] {R : CommRingCat} [Algebra 
 
 /-- The first projection of the graph of the projection by `Λ` is injective: two coordinates of a
 point differ by a unit, and so do the values of `Λ` at them. -/
-instance New.Variety.mono_projectionGraph_ι_fst {k : Type} [Field k] {R : CommRingCat}
+instance mono_projectionGraph_ι_fst {k : Type} [Field k] {R : CommRingCat}
     [Algebra R.carrier k] {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type} [Finite ι]
     {L : LineBundle Y.left ι} [Fact (L.IsProjEmbedding Y.hom)] {n : ℕ}
     {Λ : Fin (n + 1) → homogeneousSubmodule ι k 1} :
@@ -469,7 +469,7 @@ lemma mem_offPoints_of_isHomogeneousSolution [Field k] [CharZero k] [IsAlgClosed
 /-- A `k`-point `x` in the locus of a chart `a` whose point has coordinates `w` on the cone of `g`,
 the coordinates of a field point, has the class of a `k`-point `z₀` whose coordinates lie on that
 cone. -/
-lemma New.Variety.pointClass_eq_of_mem_locus {k : Type} [Field k] [CharZero k] [IsAlgClosed k]
+lemma pointClass_eq_of_mem_locus {k : Type} [Field k] [CharZero k] [IsAlgClosed k]
     {R : CommRingCat} [Algebra R.carrier k] {Y : Over (AlgebraicGeometry.Spec R)} {d m : ℕ}
     [HasAtlas d (algPointsOf k R Y)] {ι : Type} [Finite ι] {L : LineBundle Y.left ι}
     [Fact (L.IsProjEmbedding Y.hom)] {F : Type} [Field F] [Algebra k F] {η : PointsIn Y (of k F)}
@@ -534,7 +534,7 @@ lemma map_pointClass_eq_zero_of_injective [Field k] [CharZero k]
 coordinates `[1 : U.coordinate]`. If `u` sends the field points of `W` over a `k`-point `[1 : q]`
 into `U`, then the fibre of `proj` over `[1 : q]` is a finite reduced set of `k`-points
 (`IsCoincidenceSet`): a tangent vector in it fixes the coordinates of `U`. -/
-lemma New.Variety.EtaleChart.exists_isCoincidenceSet_affinePoint {k : Type} [Field k]
+lemma EtaleChart.exists_isCoincidenceSet_affinePoint {k : Type} [Field k]
     [IsAlgClosed k] {n : ℕ} {W X : CommAlg k ⥤ Type 1} (U : EtaleChart n X) (u : W ⟶ X) [Mono u]
     (proj : W ⟶ projSpace k n) {y₀ : W.obj U.coordRing} (hy₀ : u.app U.coordRing y₀ = U.point)
     (h_proj : proj.app U.coordRing y₀ = affinePoint 0 U.coordinate) (q : Fin n → k)
