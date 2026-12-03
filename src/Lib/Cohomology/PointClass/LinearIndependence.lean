@@ -489,13 +489,17 @@ lemma pointClass_eq_of_mem_locus {k : Type} [Field k] [CharZero k] [IsAlgClosed 
   exact mem_offPoints_of_isHomogeneousSolution hg hz₀ hv₀ hw hw_hom {x} _ ζ.down
     (toIsField k) ⟨_, ⟨rfl, h_ne⟩, h_point⟩
 
+section InjectivePullback
+
+variable [Field k] [CharZero k] {W X : CommAlg k ⥤ Type 1} [IsSeparatedFunctor W]
+  [IsChartCovered d W] [HasAtlas d X]
+
 /-- Pull-back along a map `u` injective on points sends the class of `x` to the sum of the classes
 of the points of `s`, if `u` sends the points of `s` to `x` and every field point over `x` comes
 from a point of `s`. -/
-lemma map_pointClass_eq_sum_of_injective [Field k] [CharZero k]
-    {W X : CommAlg k ⥤ Type 1} [IsSeparatedFunctor W] [IsChartCovered d W] [HasAtlas d X]
-    (x : X.obj (of k k)) (u : W ⟶ X) (hu : ∀ A : CommAlg k, Function.Injective (u.app A))
-    (s : Finset (W.obj (of k k))) (hs_mem : ∀ y ∈ s, u.app (of k k) y = (constMap x).app (of k k) y)
+lemma map_pointClass_eq_sum_of_injective (x : X.obj (of k k)) (u : W ⟶ X)
+    (hu : ∀ A : CommAlg k, Function.Injective (u.app A)) (s : Finset (W.obj (of k k)))
+    (hs_mem : ∀ y ∈ s, u.app (of k k) y = (constMap x).app (of k k) y)
     (hs_all : ∀ K : CommAlg k, IsField K → ∀ y : W.obj K,
       u.app K y = (constMap x).app K y → ∃ y₀ ∈ s, y = W.map structureMap y₀) :
     HodgeH.map (freeAb.map u) (pointClass d x) = ∑ y ∈ s, pointClass d y := by
@@ -506,9 +510,8 @@ lemma map_pointClass_eq_sum_of_injective [Field k] [CharZero k]
 
 /-- Pull-back along a map `u` that is injective on points sends the class of the image `u y` of a
 `k`-point `y` to the class of `y`. -/
-lemma map_pointClass_app_of_injective [Field k] [CharZero k]
-    {W X : CommAlg k ⥤ Type 1} [IsSeparatedFunctor W] [IsChartCovered d W] [HasAtlas d X]
-    (u : W ⟶ X) (hu : ∀ A : CommAlg k, Function.Injective (u.app A)) (y : W.obj (of k k)) :
+lemma map_pointClass_app_of_injective (u : W ⟶ X)
+    (hu : ∀ A : CommAlg k, Function.Injective (u.app A)) (y : W.obj (of k k)) :
     HodgeH.map (freeAb.map u) (pointClass d (u.app (of k k) y)) = pointClass d y := by
   have h_fibre : ∀ K : CommAlg k, IsField K → ∀ y' : W.obj K,
       u.app K y' = (constMap (u.app (of k k) y)).app K y' →
@@ -521,13 +524,14 @@ lemma map_pointClass_app_of_injective [Field k] [CharZero k]
 
 /-- Pull-back along a map `u` that is injective on points kills the class of a `k`-point `z` over
 which `u` has no field point. -/
-lemma map_pointClass_eq_zero_of_injective [Field k] [CharZero k]
-    {W X : CommAlg k ⥤ Type 1} [IsSeparatedFunctor W] [IsChartCovered d W] [HasAtlas d X]
-    (u : W ⟶ X) (hu : ∀ A : CommAlg k, Function.Injective (u.app A)) (z : X.obj (of k k))
+lemma map_pointClass_eq_zero_of_injective (u : W ⟶ X)
+    (hu : ∀ A : CommAlg k, Function.Injective (u.app A)) (z : X.obj (of k k))
     (h_none : ∀ K : CommAlg k, IsField K → ∀ y : W.obj K, u.app K y ≠ (constMap z).app K y) :
     HodgeH.map (freeAb.map u) (pointClass d z) = 0 := by
   simpa using map_pointClass_eq_sum_of_injective z u hu ∅ (by simp)
     fun K hK y hy ↦ absurd hy (h_none K hK y)
+
+end InjectivePullback
 
 /-- Let `U` be an étale chart of `X` with `n` coordinates, `u : W ⟶ X` a monomorphism and
 `proj : W ⟶ ℙⁿ` a map that sends a lift `y₀` of the point of `U` to the point with affine
