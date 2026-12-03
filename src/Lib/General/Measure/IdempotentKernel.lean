@@ -60,17 +60,24 @@ lemma IsBoundedMeasurable.of_continuous [TopologicalSpace Z] [BorelSpace Z]
     (h_bound : ∃ C : ℝ, ∀ y : Z, ‖F y‖ ≤ C) (h_cont : Continuous F := by fun_prop) :
     IsBoundedMeasurable F := ⟨h_cont.stronglyMeasurable, h_bound⟩
 
+namespace IsBoundedMeasurable
+
+variable (hF : IsBoundedMeasurable F)
+include hF
+
 /-- The composition of a bounded strongly measurable function with a measurable map is bounded and
 strongly measurable. -/
-lemma IsBoundedMeasurable.comp (hF : IsBoundedMeasurable F) {j : W → Z} (hj : Measurable j) :
+lemma comp {j : W → Z} (hj : Measurable j) :
     IsBoundedMeasurable fun w : W ↦ F (j w) where
   stronglyMeasurable := hF.stronglyMeasurable.comp_measurable hj
   bounded := hF.bounded.imp fun _C hC w ↦ hC (j w)
 
 /-- A bounded strongly measurable function lies in `L^∞` for every measure. -/
-lemma IsBoundedMeasurable.memLp_top (hF : IsBoundedMeasurable F) : MemLp F ∞ μ :=
+lemma memLp_top : MemLp F ∞ μ :=
   let ⟨C, hC⟩ := hF.bounded
   memLp_top_of_bound hF.stronglyMeasurable.aestronglyMeasurable C (.of_forall hC)
+
+end IsBoundedMeasurable
 
 /-- If `F` is strongly measurable and bounded, `c` is `ν`-integrable and `j` is measurable, then
 `a ↦ c a * F (j a)` is `ν`-integrable. -/
@@ -158,7 +165,7 @@ lemma integrable_mul_smul_comp_mul {𝕜 : Type*} [NormedRing 𝕜] [Mul Z] [Mea
 type with measurable multiplication, the iterated integral of `k x • α g • F (j x * g)` does not
 depend on the order of integration. The scalar field can be `ℝ` or `ℂ`. -/
 lemma integral_smul_integral_swap {𝕜 : Type*} [RCLike 𝕜] [Mul Z] [MeasurableMul₂ Z]
-    [NormedSpace ℝ X] [NormedSpace 𝕜 X] [IsScalarTower ℝ 𝕜 X]
+    [NormedSpace ℝ X] [NormedSpace 𝕜 X]
     (j : W → Z) {k : W → 𝕜} {α : Z → 𝕜} (hk : Integrable k ν)
     (hα : Integrable α μ) (hF : IsBoundedMeasurable F) (hj : Measurable j := by fun_prop) :
     ∫ x : W, k x • ∫ g : Z, α g • F (j x * g) ∂μ ∂ν =
@@ -175,7 +182,7 @@ lemma integral_smul_integral_swap {𝕜 : Type*} [RCLike 𝕜] [Mul Z] [Measurab
 along `j`, and `α`. -/
 lemma integral_smul_integral_eq_integral_conv_smul {𝕜 : Type*} [RCLike 𝕜] [Group Z]
     [MeasurableMul₂ Z] [MeasurableInv Z] [μ.IsMulLeftInvariant] [NormedSpace ℝ X]
-    [NormedSpace 𝕜 X] [IsScalarTower ℝ 𝕜 X] [CompleteSpace X] (j : W → Z)
+    [NormedSpace 𝕜 X] [CompleteSpace X] (j : W → Z)
     {k : W → 𝕜} {α : Z → 𝕜} (hk : Integrable k ν) (hα : Integrable α μ)
     (hF : IsBoundedMeasurable F) (hj : Measurable j := by fun_prop) :
     ∫ x : W, k x • ∫ g : Z, α g • F (j x * g) ∂μ ∂ν =
@@ -192,7 +199,7 @@ lemma integral_smul_integral_eq_integral_conv_smul {𝕜 : Type*} [RCLike 𝕜] 
 the integral in the opposite order and the integral of `F` against the convolution of `k`, carried
 along `j`, and `α`. -/
 lemma integral_conv {𝕜 : Type*} [RCLike 𝕜] [Group Z] [MeasurableMul₂ Z] [MeasurableInv Z]
-    [μ.IsMulLeftInvariant] [NormedSpace ℝ X] [NormedSpace 𝕜 X] [IsScalarTower ℝ 𝕜 X]
+    [μ.IsMulLeftInvariant] [NormedSpace ℝ X] [NormedSpace 𝕜 X]
     [CompleteSpace X] (j : W → Z) {k : W → 𝕜} {α : Z → 𝕜} (hk : Integrable k ν)
     (hα : Integrable α μ) (hF : IsBoundedMeasurable F) (hj : Measurable j := by fun_prop) :
     ∫ x : W, k x • ∫ g : Z, α g • F (j x * g) ∂μ ∂ν =
@@ -207,7 +214,7 @@ open scoped Topology in
 the identity. -/
 lemma _root_.MeasureTheory.Integrable.tendsto_integral_norm_mul_left_sub
     {G V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
-    [BorelSpace G] [R1Space G] [NormedAddCommGroup V] {μ : Measure G}
+    [BorelSpace G] [NormedAddCommGroup V] {μ : Measure G}
     [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
     {f : G → V} (hf : Integrable f μ) :
     Filter.Tendsto (fun u : G ↦ ∫ x : G, ‖f (u⁻¹ * x) - f x‖ ∂μ) (𝓝 1) (𝓝 0) := by

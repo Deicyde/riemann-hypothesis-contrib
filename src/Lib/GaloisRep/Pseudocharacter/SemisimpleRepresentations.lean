@@ -283,7 +283,7 @@ private lemma component_eq_zero {A : Type} [Ring A] [Algebra k A] {σ : G →* B
 /-- The Wedderburn–Artin theorem for the span of `ρ ∘ f`. Let `ρ : G →* B` have semiprime span and
 let `f : H →* G` have normal range. Then `ρ ∘ f = F ∘ s`, where the image of `s` spans a product of
 matrix algebras and the algebra map `F` kills no block of that product. -/
-lemma exists_wedderburn [IsAlgClosed k] [CharZero k] (f : H →* G)
+lemma exists_wedderburn [IsAlgClosed k] (f : H →* G)
     (h_semiprime : HasSemiprimeSpan k ρ) (h_normal : f.range.Normal) :
     ∃ (b : ℕ) (d : Fin b → ℕ) (_ : ∀ i : Fin b, NeZero (d i))
       (s : H →* PiMatrix k d) (F : PiMatrix k d →ₐ[k] B),
@@ -355,7 +355,7 @@ lemma IsTraceNondeg.comp [CharZero k]
     (h : IsTraceNondeg r) (f : H →* G) (h_normal : f.range.Normal) :
     IsTraceNondeg (r.comp f) := by
   -- the span of `r (f H)` is the image of a product of matrix algebras
-  obtain ⟨b, d, hd, s, F, -, s_span, hF⟩ := exists_wedderburn _ f h.hasSemiprimeSpan h_normal
+  obtain ⟨b, d, _, s, F, -, s_span, hF⟩ := exists_wedderburn _ f h.hasSemiprimeSpan h_normal
   exact of_span_piMatrix F s_span hF
 
 /-- Brauer–Nesbitt in the form used here: over an algebraically closed field `k` of characteristic
@@ -487,7 +487,7 @@ lemma New.IsTraceNondeg.exists_cancel_chars [DecidableEq n] [CharZero k] [IsAlgC
     exact funext fun j ↦ by simpa [ρ] using congrArg (fun y ↦ (y i).snd j) (h_zero 1)
   -- Wedderburn: `ρ = F ∘ s`, where `s G` spans a product `PiMatrix k d` of matrix algebras and `F`
   -- is an algebra map on it.
-  obtain ⟨b, d, hd, s, F, -, hs, hF⟩ : ∃ (b : ℕ) (d : Fin b → ℕ) (_ : ∀ i : Fin b, NeZero (d i))
+  obtain ⟨b, d, _, s, F, -, hs, hF⟩ : ∃ (b : ℕ) (d : Fin b → ℕ) (_ : ∀ i : Fin b, NeZero (d i))
       (s : G →* PiMatrix k d) (F : PiMatrix k d →ₐ[k] Fin 2 → Matrix m m k × (t → k)),
       (∀ i : Fin b, F (piMatrixUnit i) ≠ 0) ∧ span k (Set.range s) = ⊤ ∧
       ∀ g : G, F (s g) = ρ g :=

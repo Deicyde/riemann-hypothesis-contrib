@@ -87,6 +87,21 @@ def newRowOrder (i : ∀ τ : Φ, Fin (rankAt n τ + 1)) (τ : Φ) : N τ ≃ Fi
     |>.trans (ι τ)
     |>.symm
 
+omit [Fintype Φ] [∀ τ : Φ, DecidableEq (n τ)] in
+/-- An old row keeps its relative order and skips the insertion position. -/
+lemma newRowOrder_inl (i : ∀ τ : Φ, Fin (rankAt n τ + 1)) (τ : Φ) (a : n τ) :
+    newRowOrder ι i τ (ι τ (.inl a)) =
+      Fin.cast (rankAt_eq_succ ι τ).symm ((i τ).succAbove (rowEquivFin n τ a)) := by
+  classical
+  simp [newRowOrder]
+
+omit [Fintype Φ] [∀ τ : Φ, DecidableEq (n τ)] in
+/-- The added row takes the insertion position. -/
+lemma newRowOrder_inr (i : ∀ τ : Φ, Fin (rankAt n τ + 1)) (τ : Φ) (u : Unit) :
+    newRowOrder ι i τ (ι τ (.inr u)) = Fin.cast (rankAt_eq_succ ι τ).symm (i τ) := by
+  classical
+  simp [newRowOrder]
+
 /-- The product over `τ` and `h < rankAt N τ` of the leading `h × h` minors to the power `γ τ h`
 with the added row first, and to the power `κ τ h` with it last. -/
 def branchVector (γ κ : Φ → ℕ → ℕ) : MatrixPoly ((τ : Φ) × N τ) R :=
@@ -114,8 +129,8 @@ lemma rowSubst_branchVector (s : Φ → R) :
     exact blockTriangular_diagonal _
   rw [branchVector, map_mul, rowSubst_weylKernel_permArray _ _ (h_triangular _),
     rowSubst_weylKernel_permArray _ _ (h_triangular _)]
-  simp [newRowOrder, blockScalar, rankAt_eq_succ ι, reindex_equiv (ι _), diagramWeight_apply,
-    Nat.Ioo_eq_range']
+  simp [newRowOrder_inl, newRowOrder_inr, blockScalar, rankAt_eq_succ ι, reindex_equiv (ι _),
+    diagramWeight_apply, Nat.Ioo_eq_range']
 
 /-! ### The product of the two kernels through the multiplication matrix -/
 
@@ -133,11 +148,15 @@ lemma weylKernel_dvd_weylKernel (y : ((τ : Φ) × n τ) × ℕ → R)
   exact prod_dvd_prod_of_dvd _ _ fun τ _ ↦ prod_dvd_prod_of_dvd _ _ fun h h_mem ↦
     pow_dvd_pow _ (h_le τ h (mem_range.mp h_mem))
 
+section WeightVectors
+
+variable [DecidableEq Φ]
+
 /-- Let the polynomial of the integral vector `ζ` be a multiple of the product of the kernel of `γ`
 at the row order `e` and the kernel of `κ'` at the row order `e'`. Then `ζ` is a weight vector:
 the matrix `schur κ` of the diagonal matrices with entries `x τ a` multiplies it by the product of
 the `x τ a` to the powers `λ_γ(τ, e τ a) + λ_κ'(τ, e' τ a)`, with `λ = New.diagramWeight`. -/
-lemma schur_diagonal_mulVec_eq_smul_of_toPoly_eq [DecidableEq Φ]
+lemma schur_diagonal_mulVec_eq_smul_of_toPoly_eq
     (e e' : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ)) {ζ : WeylIndexFamily n κ → ℤ} {c : ℤ}
     (hζ : toPoly n κ ζ =
       c • (weylKernel n γ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)) *
@@ -164,7 +183,7 @@ lemma schur_diagonal_mulVec_eq_smul_of_toPoly_eq [DecidableEq Φ]
 of the diagonal matrices with entries `x τ a` multiplies it by the product of the `x τ a ^ w τ a`.
 If the multiplication matrix `comulMatrix ℤ n κ κ'` sends `ζ` to a vector with a nonzero entry at
 `(i, i')`, the numbers of entries equal to `a` in the fillings `i` and `i'` add up to `w τ a`. -/
-lemma tableauWeight_add_eq_of_comulMatrix_mulVec_ne_zero [DecidableEq Φ]
+lemma tableauWeight_add_eq_of_comulMatrix_mulVec_ne_zero
     {ζ : WeylIndexFamily n (κ + κ') → ℤ} {w : ∀ τ : Φ, n τ → ℕ}
     (h_weight : ∀ x : ∀ τ : Φ, n τ → ℤ, schur (κ + κ') (fun τ : Φ ↦ diagonal (x τ)) *ᵥ ζ =
       (∏ τ : Φ, ∏ a : n τ, x τ a ^ w τ a) • ζ)
@@ -201,7 +220,7 @@ lemma tableauWeight_add_eq_of_comulMatrix_mulVec_ne_zero [DecidableEq Φ]
 which every row `(τ, a)` occurs at least `λ(τ, e τ a)` times, with `λ = New.diagramWeight`. Then
 `v` is a multiple of the evaluation vector `weylEval n κ y` at the permutation array `y` of the row
 order `e`, with factor the pairing of `v` with that vector under the matrix `weylGramOver`. -/
-lemma eq_smul_weylEval_of_diagramWeight_le [DecidableEq Φ] (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
+lemma eq_smul_weylEval_of_diagramWeight_le (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
     (v : WeylIndexFamily n κ → ℤ)
     (h_wt : ∀ i : WeylIndexFamily n κ, v i ≠ 0 → ∀ (τ : Φ) (a : n τ),
       diagramWeight (rankAt n) κ (τ, e τ a) ≤ tableauWeight i τ a) :
@@ -225,7 +244,7 @@ every row `(τ, a)` with `λ_β(τ, e τ a) ≠ 0` the sum `λ_β(τ, e τ a) + 
 `λ_γ(τ, e τ a) + λ_κ'(τ, e' τ a)`, with `λ = New.diagramWeight`. Then the multiplication matrix
 `comulMatrix ℤ n β α` sends `ζ` to a pure tensor whose factor for `β` is the evaluation vector at
 the permutation array of `e`. -/
-lemma exists_comulMatrix_mulVec_eq_vec [DecidableEq Φ] (e e' : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
+lemma exists_comulMatrix_mulVec_eq_vec (e e' : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
     {ζ : WeylIndexFamily n (β + α) → ℤ} {c : ℤ}
     (hζ : toPoly n (β + α) ζ =
       c • (weylKernel n γ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)) *
@@ -256,6 +275,8 @@ lemma exists_comulMatrix_mulVec_eq_vec [DecidableEq Φ] (e e' : ∀ τ : Φ, n �
   refine ⟨fun i' ↦ v i' ⬝ᵥ weylGramOver *ᵥ
     weylEval n β (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)), funext fun ⟨i, i'⟩ ↦ ?_⟩
   exact congrFun (eq_smul_weylEval_of_diagramWeight_le e (v i') (h_low i')) i
+
+end WeightVectors
 
 /-- Over an infinite domain, if the multiplication matrix `comulMatrix R n κ κ'` sends the vector
 `ζ` for `κ + κ'` to the pure tensor of `ξ` and `η`, the polynomial `toPoly n (κ + κ') ζ` is the
@@ -571,6 +592,31 @@ private lemma exists_adjoint_mul_eq_smul_one
   rw [← hm, scalar_apply, smul_one_eq_diagonal]
 
 /-- If a real matrix `T` and its `weylGramOver`-adjoint `C` satisfy `T * C = m • 1`, then `C`
+scales `weylNormSq` by `weylNormSq (C *ᵥ v)`, for any unit vector `v`. -/
+private lemma weylNormSq_mulVec_eq_mul_of_adjoint_mul_eq_smul {κ : Φ → ℕ → ℕ}
+    {T : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N κ) ℂ}
+    {C : Matrix (WeylIndexFamily N κ) (WeylIndexFamily n κ₀) ℂ} {m : ℂ}
+    (hT_real : Tᴴ = Tᵀ) (hGC : weylGramOver * C = Tᵀ * weylGramOver) (hTC : T * C = m • 1)
+    {v : WeylIndexFamily n κ₀ → ℂ} (hv : weylNormSq v = 1)
+    (x : WeylIndexFamily n κ₀ → ℂ) :
+    weylNormSq (C *ᵥ x) = weylNormSq (C *ᵥ v) * weylNormSq x := by
+  have hCG : Cᴴ * weylGramOver = weylGramOver * T := by
+    have h := congrArg conjTranspose hGC
+    rwa [← hT_real, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
+      weylGramOver_posDef.isHermitian.eq, weylGramOver_posDef.isHermitian.eq] at h
+  have h_CGC : Cᴴ * (weylGramOver * C) = m • weylGramOver := by
+    rw [← Matrix.mul_assoc, hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
+  have h_C (y : WeylIndexFamily n κ₀ → ℂ) :
+      (weylNormSq (C *ᵥ y) : ℂ) = m * weylNormSq y := by
+    rw [coe_weylNormSq, coe_weylNormSq, star_mulVec_dotProduct]
+    simp only [mulVec_mulVec, h_CGC, smul_mulVec, dotProduct_smul, smul_eq_mul]
+  have h_m : (m : ℂ) = (weylNormSq (C *ᵥ v) : ℝ) := by
+    rw [h_C, hv, Complex.ofReal_one, mul_one]
+  have h : (weylNormSq (C *ᵥ x) : ℂ) = (weylNormSq (C *ᵥ v) : ℝ) * weylNormSq x := by
+    rw [h_C, h_m]
+  exact_mod_cast h
+
+/-- If a real matrix `T` and its `weylGramOver`-adjoint `C` satisfy `T * C = m • 1`, then `C`
 scales `weylNormSq` by `m = weylNormSq (C *ᵥ v)` (for any unit vector `v`), and Cauchy–Schwarz
 for `weylGramOver` bounds `weylNormSq (T *ᵥ ξ)` by `M * weylNormSq ξ` whenever
 `weylNormSq (C *ᵥ v) ≤ M`. -/
@@ -581,38 +627,24 @@ private lemma weylNormSq_mulVec_le_of_adjoint_mul_eq_smul {κ : Φ → ℕ → �
     {v : WeylIndexFamily n κ₀ → ℂ} (hv : weylNormSq v = 1) (hM : weylNormSq (C *ᵥ v) ≤ M)
     (ξ : WeylIndexFamily N κ → ℂ) :
     weylNormSq (T *ᵥ ξ) ≤ M * weylNormSq ξ := by
+  have h_norm : weylNormSq (C *ᵥ (T *ᵥ ξ)) = weylNormSq (C *ᵥ v) * weylNormSq (T *ᵥ ξ) :=
+    weylNormSq_mulVec_eq_mul_of_adjoint_mul_eq_smul hT_real hGC hTC hv (T *ᵥ ξ)
   obtain ⟨G₀, hG₀⟩ : ∃ G₀ : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily n κ₀) ℂ,
       G₀ = weylGramOver := ⟨_, rfl⟩
   obtain ⟨G, hG⟩ : ∃ G : Matrix (WeylIndexFamily N κ) (WeylIndexFamily N κ) ℂ,
       G = weylGramOver := ⟨_, rfl⟩
   rw [← hG, ← hG₀] at hGC
   have hG_posDef : G.PosDef := hG ▸ weylGramOver_posDef
-  have hG₀_herm : G₀ᴴ = G₀ := by rw [hG₀, weylGramOver_posDef.isHermitian.eq]
   have h_coe (x : WeylIndexFamily N κ → ℂ) : (weylNormSq x : ℂ) = star x ⬝ᵥ G *ᵥ x := by
     rw [hG, coe_weylNormSq]
   have h_coe₀ (x : WeylIndexFamily n κ₀ → ℂ) : (weylNormSq x : ℂ) = star x ⬝ᵥ G₀ *ᵥ x := by
     rw [hG₀, coe_weylNormSq]
-  have hCG : Cᴴ * G = G₀ * T := by
-    have h := congrArg conjTranspose hGC
-    rwa [← hT_real, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
-      hG_posDef.isHermitian.eq, hG₀_herm] at h
-  have h_CGC : Cᴴ * (G * C) = m • G₀ := by
-    rw [← Matrix.mul_assoc, hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
-  have h_C (x : WeylIndexFamily n κ₀ → ℂ) : (weylNormSq (C *ᵥ x) : ℂ) = m * weylNormSq x := by
-    rw [h_coe, h_coe₀, star_mulVec_dotProduct]
-    simp only [mulVec_mulVec, h_CGC, smul_mulVec, dotProduct_smul, smul_eq_mul]
-  have h_m : (m : ℂ) = (weylNormSq (C *ᵥ v) : ℝ) := by
-    rw [h_C, hv, Complex.ofReal_one, mul_one]
   -- The pairing of `ξ` and `C (T ξ)` is `‖T ξ‖²`.
   have h_GCT : G * (C * T) = Tᵀ * (G₀ * T) := by
     rw [← Matrix.mul_assoc, hGC, Matrix.mul_assoc]
   have h_pair : star ξ ⬝ᵥ G *ᵥ (C *ᵥ (T *ᵥ ξ)) = (weylNormSq (T *ᵥ ξ) : ℂ) := by
     rw [h_coe₀, star_mulVec_dotProduct, hT_real]
     simp only [mulVec_mulVec, h_GCT]
-  have h_norm : weylNormSq (C *ᵥ (T *ᵥ ξ)) = weylNormSq (C *ᵥ v) * weylNormSq (T *ᵥ ξ) := by
-    have h := h_C (T *ᵥ ξ)
-    rw [h_m] at h
-    exact_mod_cast h
   have h_cs : weylNormSq (T *ᵥ ξ) ^ 2 ≤ weylNormSq (C *ᵥ (T *ᵥ ξ)) * weylNormSq ξ := by
     have h := posDef_cauchy_schwarz hG_posDef ξ (C *ᵥ (T *ᵥ ξ))
     rwa [h_pair, ← h_coe, ← h_coe, Complex.ofReal_re, Complex.ofReal_re, Complex.norm_real,

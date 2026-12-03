@@ -99,16 +99,20 @@ lemma dvd_map_of_forall_monomial {m : Dual R (MvPolynomial σ R)} {ψ : MvPolyno
   · rw [h_all α h_dvd, mul_zero]
     exact dvd_zero z
 
+section TensorDualForm
+
+variable (l : ι → Dual R (MvPolynomial σ R))
+
 /-- The tensor product of linear forms `l j` on polynomials in disjoint blocks of variables: the
 product of the forms on `⨂_ι R[X_σ]`, pulled back along `R[X_{ι × σ}] → ⨂_ι R[X_σ]`. -/
-def tensorDual (l : ι → Dual R (MvPolynomial σ R)) : Dual R (MvPolynomial (ι × σ) R) :=
+def tensorDual : Dual R (MvPolynomial (ι × σ) R) :=
   dualDistrib (tprod R l) ∘ₗ
     (aeval fun v : ι × σ ↦ singleAlgHom v.1 (X v.2) :
       MvPolynomial (ι × σ) R →ₐ[R] PiTensorProduct R fun _ : ι ↦ MvPolynomial σ R).toLinearMap
 
 /-- On a product of polynomials `f j`, one in each block, the tensor product of the forms `l j` is
 the product of the values `l j (f j)`. -/
-lemma tensorDual_prod_rename (l : ι → Dual R (MvPolynomial σ R)) (f : ι → MvPolynomial σ R) :
+lemma tensorDual_prod_rename (f : ι → MvPolynomial σ R) :
     tensorDual l (∏ j : ι, rename (fun v : σ ↦ (j, v)) (f j)) = ∏ j : ι, l j (f j) := by
   let Ψ : MvPolynomial (ι × σ) R →ₐ[R] PiTensorProduct R fun _ : ι ↦ MvPolynomial σ R :=
     aeval fun v : ι × σ ↦ singleAlgHom v.1 (X v.2)
@@ -127,7 +131,7 @@ lemma tensorDual_prod_rename (l : ι → Dual R (MvPolynomial σ R)) (f : ι →
 
 /-- On the monomial of exponent `ν`, the tensor product of the forms `l j` is the product of the
 values of `l j` at the monomials of exponent `ν.curry j`, the parts of `ν` in the blocks. -/
-lemma tensorDual_monomial [Fintype σ] (l : ι → Dual R (MvPolynomial σ R)) (ν : ι × σ →₀ ℕ) :
+lemma tensorDual_monomial [Fintype σ] (ν : ι × σ →₀ ℕ) :
     tensorDual l (monomial ν 1) = ∏ j : ι, l j (monomial (ν.curry j) 1) := by
   rw [← tensorDual_prod_rename]
   refine congrArg (tensorDual l) ?_
@@ -139,11 +143,12 @@ lemma tensorDual_monomial [Fintype σ] (l : ι → Dual R (MvPolynomial σ R)) (
 
 /-- The value of the tensor product of the forms `l j` at `f` is the sum over the monomials of `f`
 of the coefficient times the product of the values of the `l j` at the parts of the monomial. -/
-lemma tensorDual_eq_sum [Fintype σ] (l : ι → Dual R (MvPolynomial σ R))
-    (f : MvPolynomial (ι × σ) R) :
+lemma tensorDual_eq_sum [Fintype σ] (f : MvPolynomial (ι × σ) R) :
     tensorDual l f = ∑ ν ∈ f.support, f.coeff ν * ∏ j : ι, l j (monomial (ν.curry j) 1) := by
   rw [map_eq_sum_coeff_mul (tensorDual l) f]
   exact sum_congr rfl fun ν _ ↦ congrArg (f.coeff ν * ·) (tensorDual_monomial l ν)
+
+end TensorDualForm
 
 /-- If the form in each block is `evalAtOne z`, that is `z` times the evaluation at the identity
 matrix, then the tensor product of the forms is `z` to the number of blocks times the evaluation at
@@ -265,6 +270,34 @@ lemma frobContraction_evalAtOne (r ℓ : ℕ) (z : O) :
   rw [frobContraction, Matrix.map_apply, tensorDual_evalAtOne, ZMod.card, Matrix.smul_apply,
     smul_eq_mul, ← h_one, Matrix.map_apply]
 
+omit [NeZero N] in
+/-- The substitution that conjugates the generic matrix of each letter `j` by `g` through
+`T.embedding j` (`conjSubst`) sends the variable `X (s, b, c)` to the `(b, c)` entry of the
+conjugate `T.letterConj g⁻¹ s` of the generic matrix of the letter `s`. -/
+private lemma aeval_conjSubst_X_eq_letterConj (g : GL (Fin k) W) (s : ZMod N) (b c : Fin k) :
+    aeval (R := O) (fun v : ZMod N × Fin k × Fin k ↦
+        rename (fun u : Fin k × Fin k ↦ (v.1, u)) (conjSubst (T.embedding v.1) g (X v.2)))
+        (X (s, b, c)) =
+      (T.map C).letterConj g⁻¹ s (of fun b' c' : Fin k ↦ X (s, b', c')) b c := by
+  have h_lhs : aeval (R := O) (fun v : ZMod N × Fin k × Fin k ↦
+      rename (fun u : Fin k × Fin k ↦ (v.1, u)) (conjSubst (T.embedding v.1) g (X v.2)))
+      (X (s, b, c)) = ∑ b' : Fin k, ∑ c' : Fin k,
+      C (T.embedding s (g⁻¹.val b b')) * C (T.embedding s (g.val c' c)) * X (s, b', c') := by
+    rw [show aeval (R := O) (fun v : ZMod N × Fin k × Fin k ↦
+        rename (fun u : Fin k × Fin k ↦ (v.1, u)) (conjSubst (T.embedding v.1) g (X v.2)))
+        (X (s, b, c)) =
+        rename (fun u : Fin k × Fin k ↦ (s, u)) (conjSubst (T.embedding s) g (X (b, c))) from
+        aeval_X _ _,
+      conjSubst, linSubst, aeval_X, map_sum, sum_prod_type]
+    refine sum_congr rfl fun b' _ ↦ sum_congr rfl fun c' _ ↦ ?_
+    rw [map_smul, rename_X, kroneckerMap_apply, transpose_apply, smul_eq_C_mul, C_mul]
+  rw [h_lhs, sum_comm, letterConj, MonoidHom.coe_mk, OneHom.coe_mk, inv_inv, Matrix.mul_apply]
+  refine sum_congr rfl fun c' _ ↦ ?_
+  rw [Matrix.mul_apply, sum_mul]
+  refine sum_congr rfl fun b' _ ↦ ?_
+  rw [Matrix.map_apply, Matrix.map_apply, of_apply, mul_right_comm]
+  rfl
+
 /-- Let `T` be a Frobenius cycle, with ring maps `T.embedding j : W →+* O` for the letters
 `j ∈ ℤ/N`, and let `ρ(g) = T.letterRep n g` be the matrix of `g ∈ GL_k(W)` on polynomials of degree
 `n` in each of `N` groups of `k` variables. For a family `ψ` of factors,
@@ -305,21 +338,8 @@ lemma letterRep_mul_frobContraction {r ℓ : ℕ} {g : GL (Fin k) W} (hg : g ∈
       exact Finset.prod_congr rfl fun j _ ↦ hm j _
   let T' : FrobeniusCycle N W (MvPolynomial (ZMod N × Fin k × Fin k) O) := T.map C
   have h_entry (s : ZMod N) (b c : Fin k) :
-      conj (X (s, b, c)) = T'.letterConj g⁻¹ s (of fun b' c' : Fin k ↦ X (s, b', c')) b c := by
-    have h_lhs : conj (X (s, b, c)) = ∑ b' : Fin k, ∑ c' : Fin k,
-        C (T.embedding s (g⁻¹.val b b')) * C (T.embedding s (g.val c' c)) * X (s, b', c') := by
-      rw [show conj (X (s, b, c)) =
-          rename (fun u : Fin k × Fin k ↦ (s, u)) (conjSubst (T.embedding s) g (X (b, c))) from
-          aeval_X _ _,
-        conjSubst, linSubst, aeval_X, map_sum, sum_prod_type]
-      refine sum_congr rfl fun b' _ ↦ sum_congr rfl fun c' _ ↦ ?_
-      rw [map_smul, rename_X, kroneckerMap_apply, transpose_apply, smul_eq_C_mul, C_mul]
-    rw [h_lhs, sum_comm, letterConj, MonoidHom.coe_mk, OneHom.coe_mk, inv_inv, Matrix.mul_apply]
-    refine sum_congr rfl fun c' _ ↦ ?_
-    rw [Matrix.mul_apply, sum_mul]
-    refine sum_congr rfl fun b' _ ↦ ?_
-    rw [Matrix.map_apply, Matrix.map_apply, of_apply, mul_right_comm]
-    rfl
+      conj (X (s, b, c)) = T'.letterConj g⁻¹ s (of fun b' c' : Fin k ↦ X (s, b', c')) b c :=
+    T.aeval_conjSubst_X_eq_letterConj g s b c
   have h_frame : (fun (s : ZMod N) (d : ℕ) ↦
       T'.letterConj g s ((T.frobGenericMatrix s d).map conj.toRingHom)) =
         T.conjFrobGenericMatrix g := by
@@ -354,12 +374,15 @@ def contractOtherCopies (r ℓ : ℕ) (l : ZMod N → Dual O (MvPolynomial (Fin 
   ∑ γ : Exponents N k n, (T.letterRep n g *ᵥ h) γ •
     tensorDualExcept l j (T.substitutionOperator r ℓ n (T.conjFrobGenericMatrix g) β γ)
 
+section ContractOtherCopies
+
+variable {r ℓ : ℕ} {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)} {j : ZMod N}
+
 /-- Let `g` be block diagonal with blocks of sizes `r` and `k - r`, and let each `l i` be invariant
 under `X ↦ g⁻¹ X g` through `T.embedding i` (`conjSubst`). Then a form `m` applied to the entries of
 `T.contractOtherCopies r ℓ l j g h` gives the translate by `g` of `T.frobContraction n r ℓ l' *ᵥ h`,
 where `l'` is `l` with `l j` replaced by `m` composed with the conjugation. -/
-lemma map_contractOtherCopies {r ℓ : ℕ} {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)}
-    {j : ZMod N} {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k r))
+lemma map_contractOtherCopies {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k r))
     (hl : ∀ (i : ZMod N) (ψ : MvPolynomial (Fin k × Fin k) O),
       l i (conjSubst (T.embedding i) g ψ) = l i ψ)
     (m : Dual O (MvPolynomial (Fin k × Fin k) O)) (h : Exponents N k n → O) (β : Exponents N k n) :
@@ -380,9 +403,8 @@ lemma map_contractOtherCopies {r ℓ : ℕ} {l : ZMod N → Dual O (MvPolynomial
 /-- The entries of `T.contractOtherCopies r ℓ l j 1 h` are the polynomials in the `j`-th generic
 matrix that are left when the forms `l i` are applied in the others. A form `m` applied to them
 gives `T.frobContraction`, with `m` at the place `j` and `l i` at the others, applied to `h`. -/
-lemma map_contractOtherCopies_one {r ℓ : ℕ} {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)}
-    {j : ZMod N} (m : Dual O (MvPolynomial (Fin k × Fin k) O)) (h : Exponents N k n → O)
-    (β : Exponents N k n) :
+lemma map_contractOtherCopies_one (m : Dual O (MvPolynomial (Fin k × Fin k) O))
+    (h : Exponents N k n → O) (β : Exponents N k n) :
     m (T.contractOtherCopies r ℓ l j 1 h β) = (T.frobContraction n r ℓ (update l j m) *ᵥ h) β := by
   rw [contractOtherCopies, conjFrobGenericMatrix_one, MonoidHom.map_one, one_mulVec,
     map_sum, frobContraction, mulVec, dotProduct]
@@ -395,8 +417,7 @@ in the translate of `h` by `g`, and applying the linear forms `l i` in all of th
 Let `g` be block diagonal with blocks of sizes `r` and `k - r`, and let each `l i` be invariant
 under `X ↦ g⁻¹ X g` through `T.embedding i` (`conjSubst`). Then `F_1(g⁻¹ X g)`, with the conjugation
 through `T.embedding j`, is the translate of `F_g(X)` by `g⁻¹`. -/
-lemma conjSubst_contractOtherCopies_one {r ℓ : ℕ}
-    {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)} {j : ZMod N} {g : GL (Fin k) W}
+lemma conjSubst_contractOtherCopies_one {g : GL (Fin k) W}
     (hg : g ∈ levi W (twoBlock k r))
     (hl : ∀ (i : ZMod N) (ψ : MvPolynomial (Fin k × Fin k) O),
       l i (conjSubst (T.embedding i) g ψ) = l i ψ)
@@ -416,6 +437,8 @@ lemma conjSubst_contractOtherCopies_one {r ℓ : ℕ}
   rw [h_lhs, ← h_mul, coeff_sum, mulVec, dotProduct]
   refine sum_congr rfl fun β _ ↦ ?_
   rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, h_frame]
+
+end ContractOtherCopies
 
 /-- Each polynomial `T.contractOtherCopies r ℓ l j 1 h β`, which is left in the `j`-th generic
 matrix when the forms `l i` are applied in the others, has total degree at most

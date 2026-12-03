@@ -500,6 +500,33 @@ lemma mulVec_sub_mem_colSpan_isotropicFramePair {a : Fin 𝔰.ϱ → E} {v : �
     h_decomp]
   exact Submodule.add_mem_sup h_fst (Submodule.mem_map_of_mem h_snd)
 
+/-- For a filling `S` of shape `𝔰` over `E`, rational points `γ` and `γ'` in `S.G E`, a matrix
+`p` with `r` columns lying in `commonLink γ γ'`, and the block matrix `P` whose columns are the
+standard basis vectors `e_a` (`a < 𝔰.ϱ`) and the columns of `p`, if a vector `v` lies in the kernel
+of `(frameImage γ)ᴴ * S.ratGram * P`, then `(γ' γ⁻¹ - 1) P v` lies in the column span of
+`isotropicFramePair γ'`. -/
+private lemma sub_one_mul_mulVec_mem_colSpan_isotropicFramePair {r : ℕ}
+    {p : Matrix 𝔰.κ (Fin r) E} (hp : colSpan p ≤ commonLink γ γ')
+    {P : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ ⊕ Fin r) E}
+    (hP : P = fromBlocks 1 0 0 (fromRows (fromRows p 0) 0)) {v : Fin 𝔰.ϱ ⊕ Fin r → E}
+    (hv : ((frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram * P) *ᵥ v = 0) :
+    ((↑(γ' * γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) - 1) *ᵥ (P *ᵥ v) ∈
+      colSpan (isotropicFramePair γ') := by
+  let m : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E := (γ' * γ⁻¹ : S.G E)
+  have hp_mem : p *ᵥ (v ∘ Sum.inr) ∈ commonLink γ γ' :=
+    hp (LinearMap.mem_range_self p.mulVecLin _)
+  have h_shape : P *ᵥ v = v ∘ Sum.inl ⊕ᵥ ((p *ᵥ (v ∘ Sum.inr) ⊕ᵥ 0) ⊕ᵥ 0) := by
+    rw [hP, fromBlocks_mulVec, fromRows_mulVec, fromRows_mulVec]
+    simp
+  have h_orth : ((frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram) *ᵥ
+      (P *ᵥ v) = 0 := by
+    rw [mulVec_mulVec, hv]
+  have h_mem : m *ᵥ P *ᵥ v - P *ᵥ v ∈ colSpan (isotropicFramePair γ') := by
+    have h_factor : m = (γ' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) * (γ⁻¹ : S.G E) := rfl
+    rw [h_factor, ← mulVec_mulVec]
+    exact mulVec_sub_mem_colSpan_isotropicFramePair hp_mem h_shape h_orth
+  rwa [sub_mulVec, one_mulVec]
+
 /-- Let the columns of `p` lie in `commonLink γ γ'` and let those of `P` be the `e_a` and the
 columns of `p`. Then `(γ' γ⁻¹ - 1) P = F W + Z Q` for some matrices `W` and `Z`. Here the columns of
 `F = isotropicFramePair γ'` are the `e_a` and the `γ' e_a`, and `Q` is the matrix of products of `P`
@@ -515,30 +542,18 @@ lemma exists_sub_one_mul_eq_isotropicFramePair_mul_add {r : ℕ} {p : Matrix �
   -- For the matrix `Q` of products below, take a basis `y` of its kernel; write `1 = y e + b Q`.
   let m : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E := (γ' * γ⁻¹ : S.G E)
   set Q : Matrix (Fin (𝔰.ϱ + 1)) (Fin 𝔰.ϱ ⊕ Fin r) E :=
-    (frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram * P with hQ
+    (frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram * P
   obtain ⟨y, -, hy⟩ := exists_hasLeftInv_colSpan_eq Q.mulVecLin.ker
   obtain ⟨e, b, h_one : y * e + b * Q = 1⟩ := exists_mul_add_mul_eq_one (x := Q) (y := y) hy.ge
   have h_col (i : Fin (finrank E Q.mulVecLin.ker)) :
       ((m - 1) * P * y).col i ∈ colSpan (isotropicFramePair γ') := by
     have h_mem_ker : y.col i ∈ Q.mulVecLin.ker := hy.le ⟨_, y.mulVec_single_one i⟩
     have h_ker : Q *ᵥ y.col i = 0 := LinearMap.mem_ker.1 h_mem_ker
-    have hp_mem : p *ᵥ (y.col i ∘ Sum.inr) ∈ commonLink γ γ' :=
-      hp (LinearMap.mem_range_self p.mulVecLin _)
-    have h_shape : P *ᵥ y.col i =
-        y.col i ∘ Sum.inl ⊕ᵥ ((p *ᵥ (y.col i ∘ Sum.inr) ⊕ᵥ 0) ⊕ᵥ 0) := by
-      rw [hP, fromBlocks_mulVec, fromRows_mulVec, fromRows_mulVec]
-      simp
-    have h_orth : ((frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram) *ᵥ
-        (P *ᵥ y.col i) = 0 := by
-      rw [mulVec_mulVec, ← hQ, h_ker]
-    have h_mem : m *ᵥ P *ᵥ y.col i - P *ᵥ y.col i ∈ colSpan (isotropicFramePair γ') := by
-      have h_factor : m = (γ' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) * (γ⁻¹ : S.G E) := rfl
-      rw [h_factor, ← mulVec_mulVec]
-      exact mulVec_sub_mem_colSpan_isotropicFramePair hp_mem h_shape h_orth
     have h_eq : ((m - 1) * P * y).col i = (m - 1) *ᵥ P *ᵥ y.col i := by
       rw [mulVec_mulVec]
       rfl
-    rwa [h_eq, sub_mulVec, one_mulVec]
+    rw [h_eq]
+    exact sub_one_mul_mulVec_mem_colSpan_isotropicFramePair hp hP h_ker
   obtain ⟨w, hw : isotropicFramePair γ' * w = (m - 1) * P * y⟩ :=
     exists_mul_eq_of_range_le h_col
   refine ⟨w * e, (m - 1) * P * b, ?_⟩
@@ -587,6 +602,7 @@ private lemma frameImage_mulVec_translateByClassReps_eq_zero {y : 𝔰.BesselInd
 
 variable [HasPrimitiveRoot5040 E]
 
+omit [HasPrimitiveRoot5040 E] in
 /-- The adelic form of `mulVec_sub_mem_colSpan_isotropicFramePair`, in the coordinates of the
 lattice of `c`. Let `y` be a vector of `A ⊕ X₀` whose part in `X₀` is an adelic vector `v` of the
 lattice of `commonLink γ γ'`. If `y` is orthogonal to the frame of `γ`, then `(γ' γ⁻¹ - 1) y` lies
@@ -641,6 +657,7 @@ lemma sub_one_mulVec_mem_colSpan_isotropicFramePair {a : Fin 𝔰.ϱ → 𝔸f E
   rw [h_image, classCoord_mul_isotropicFramePair]
   exact LinearMap.mem_range_self (isotropicFramePair (S.translateByClassReps c c' γ')).mulVecLin _
 
+omit [HasPrimitiveRoot5040 E] in
 /-- Let `γ` and `γ'` lie in `S.termsOver c s c'`: rational elements with `h_c⁻¹ γ h_c'` in `K` that
 reduce to `s`. Work in the coordinates in which the lattice `Λ` of `c` is that of the integral
 vectors and `γ'` acts by `k = S.translateByClassReps c c' γ'`. Take `v` in `S.commonPart c c' γ γ'`,
@@ -715,10 +732,12 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
   rw [hw_products, h_value]
   abel
 
+omit [HasPrimitiveRoot5040 E] in
 lemma pairLattice_eq_commonPart_inf :
     S.pairLattice c c' γ γ' = S.commonPart c c' γ γ' ⊓ S.termLattice c c' γ' := by
   rw [pairLattice, commonPart, inf_assoc]
 
+omit [HasPrimitiveRoot5040 E] in
 /-- **The index.** Let `γ`, `γ'` both lie in `S.termsOver c s c'`, with lattices `L_γ`, `L_γ'` given
 by `S.termLattice`. The part of `L_γ` in `commonLink γ γ'` is `S.commonPart c c' γ γ'`, and it
 contains the common lattice `L₁₂ = S.pairLattice c c' γ γ'`, the part of `L_γ ∩ L_γ'` in that space.
@@ -764,16 +783,20 @@ lemma submoduleIndex_pairLattice_dvd_torsionIndex (h_over : γ ∈ S.termsOver c
       LinearMap.restrictScalars_apply, mulVecLin_apply, h_zero, smul_zero]
     exact zero_mem _
 
+section PairLattice
+
+variable (h_agrees : S.Agrees s) (h_over : γ ∈ S.termsOver c s c')
+  (h_over' : γ' ∈ S.termsOver c s c') (h_cell : S.HasCellRank j γ) (h_cell' : S.HasCellRank j' γ')
+
+include h_agrees h_over h_over' h_cell h_cell'
+
 /-- Let `γ`, `γ'` lie in `S.termsOver c s c'` and have cell ranks `j`, `j'` (`S.HasCellRank`), where
 `s` agrees (`S.Agrees`, a condition on the unipotent character). Then
 `L₁₂ = S.pairLattice c c' γ γ'`, the part of `L_γ ∩ L_γ'` in `commonLink γ γ'`, is a full lattice in
 that subspace, and its discriminant `S.pairDiscriminant` is at most that of `S.commonPart`, the part
 of `L_γ` there, times the torsion index of `γ'`, the index of `Λ ∩ A + k (Λ ∩ A)` in `Λ ∩ (A + k A)`
 for `k = S.translateByClassReps c c' γ'`. -/
-lemma isLatticeOfRank_and_pairDiscriminant_le (h_agrees : S.Agrees s)
-    (h_over : γ ∈ S.termsOver c s c')
-    (h_over' : γ' ∈ S.termsOver c s c') (h_cell : S.HasCellRank j γ)
-    (h_cell' : S.HasCellRank j' γ') :
+lemma isLatticeOfRank_and_pairDiscriminant_le :
     IsLatticeOfRank (finrank E (commonLink γ γ')) (S.pairLattice c c' γ γ') ∧
     S.pairDiscriminant c c' γ γ' ≤
       discriminant (finrank E (commonLink γ γ')) (S.commonPart c c' γ γ') *
@@ -798,19 +821,14 @@ lemma isLatticeOfRank_and_pairDiscriminant_le (h_agrees : S.Agrees s)
 /-- Suppose `s` agrees (`S.Agrees s`), and `γ`, `γ'` are terms over `(c, s, c')` with cell ranks
 `j`, `j'`. Then their common lattice `S.pairLattice c c' γ γ'` is a lattice of rank
 `finrank E (commonLink γ γ')`. -/
-lemma isLatticeOfRank_pairLattice (h_agrees : S.Agrees s) (h_over : γ ∈ S.termsOver c s c')
-    (h_over' : γ' ∈ S.termsOver c s c') (h_cell : S.HasCellRank j γ)
-    (h_cell' : S.HasCellRank j' γ') :
+lemma isLatticeOfRank_pairLattice :
     IsLatticeOfRank (finrank E (commonLink γ γ')) (S.pairLattice c c' γ γ') :=
   (isLatticeOfRank_and_pairDiscriminant_le h_agrees h_over h_over' h_cell h_cell').1
 
 /-- Let `γ` and `γ'` be terms over `(c, s, c')` with cell ranks `j` and `j'`, and let `s` agree
 (`S.Agrees s`). Then `S.pairDiscriminant c c' γ γ'`, the discriminant of the common lattice of `γ`
 and `γ'`, is at least `1`, as this lattice lies in an integral one. -/
-lemma one_le_pairDiscriminant (h_agrees : S.Agrees s) (h_over : γ ∈ S.termsOver c s c')
-    (h_over' : γ' ∈ S.termsOver c s c') (h_cell : S.HasCellRank j γ)
-    (h_cell' : S.HasCellRank j' γ') :
-    1 ≤ S.pairDiscriminant c c' γ γ' := by
+lemma one_le_pairDiscriminant : 1 ≤ S.pairDiscriminant c c' γ γ' := by
   have h_le : S.pairLattice c c' γ γ' ≤ preimageLattice (Ô E) (S.classCoordX₀ c) :=
     inf_le_left.trans (saturatedLattice_le _ _)
   obtain ⟨V, T, -, hT_int, -, h_disc⟩ :=
@@ -820,9 +838,13 @@ lemma one_le_pairDiscriminant (h_agrees : S.Agrees s) (h_over : γ ∈ S.termsOv
   exact one_le_mul_of_one_le_of_one_le (one_le_latticeDisc V)
     (one_le_genIndex hT_int.det_mem T.det.isUnit)
 
+end PairLattice
+
+omit [HasPrimitiveRoot5040 E] in
 lemma pairLattice_comm : S.pairLattice c c' γ γ' = S.pairLattice c c' γ' γ := by
   rw [pairLattice, pairLattice, commonLink_comm, inf_comm (S.termLattice c c' γ)]
 
+omit [HasPrimitiveRoot5040 E] in
 lemma pairDiscriminant_comm : S.pairDiscriminant c c' γ γ' = S.pairDiscriminant c c' γ' γ := by
   rw [pairDiscriminant, pairDiscriminant, commonLink_comm, pairLattice_comm]
 

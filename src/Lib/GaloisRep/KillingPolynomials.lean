@@ -175,6 +175,11 @@ private lemma powMinor_diagonal_X_mul_eq_zero {c : N → Fin n} (he : HasNoSmall
   rw [h_zero] at h_support
   simpa using h_support.symm
 
+namespace HasNoSmallRelations
+
+variable {c : N → Fin n} (he : HasNoSmallRelations e) (hc : Surjective c) {x : GL N k}
+include he hc
+
 /-- Let the weights `e : Fin n → ℤ` be free (`HasNoSmallRelations e`: distinct exponent vectors of
 one total degree at most `(n + 1) ^ 2` have distinct weights `∑ i, α i * e i`), let `c : N → Fin n`
 be onto, let `x` be an invertible matrix over `k`, let `m ≤ n + 1`, and let `y` be the product, over
@@ -183,8 +188,7 @@ Suppose every `powMinor y m a` vanishes, where `powMinor y m a` is the `m × m` 
 `a 0, …, a (m - 1)` of the matrix with rows indexed by `N × N` whose column `j < m` lists the
 entries of `y ^ j`. Then `n < m`, and for `a ≠ b` with `c a = c b` the inverse `x⁻¹` has entry `0`
 at `(a, b)` and equal entries at `(a, a)` and `(b, b)`. -/
-lemma HasNoSmallRelations.inv_scalar_on_blocks {c : N → Fin n} (he : HasNoSmallRelations e)
-    (hc : Surjective c) {x : GL N k} (hm_le : m ≤ n + 1)
+lemma inv_scalar_on_blocks (hm_le : m ≤ n + 1)
     (h_vanish : ∀ a : Fin m → N × N,
       powMinor (diagonal (T ∘ e ∘ c) * (x : Matrix N N k).map LaurentPolynomial.C) m a = 0) :
     n < m ∧
@@ -269,26 +273,28 @@ lemma HasNoSmallRelations.inv_scalar_on_blocks {c : N → Fin n} (he : HasNoSmal
     mul_right_cancel₀ hα (by linear_combination h_diag a hab - h_diag b rfl)⟩
 
 /-- Let the weights `e : Fin n → ℤ` be free, let `c : N → Fin n` be onto, let `x` be an invertible
-matrix over `k` and let `m ≤ n + 1`. If all minors `powMinor` of order `m` of the product of the
+matrix over `k`. If all minors `powMinor` of order `m` of the product of the
 diagonal matrix with entries `T (e (c a))` and `x` over `k[T;T⁻¹]` vanish, then `n < m`. -/
-private lemma HasNoSmallRelations.lt_of_powMinor_eq_zero {c : N → Fin n}
-    (he : HasNoSmallRelations e) (hc : Surjective c) {x : GL N k} (hm_le : m ≤ n + 1)
+private lemma lt_of_powMinor_eq_zero
     (h_vanish : ∀ a : Fin m → N × N,
       powMinor (diagonal (T ∘ e ∘ c) * (x : Matrix N N k).map LaurentPolynomial.C) m a = 0) :
-    n < m :=
-  (he.inv_scalar_on_blocks hc hm_le h_vanish).left
+    n < m := by
+  by_cases hm_le : m ≤ n + 1
+  · exact (he.inv_scalar_on_blocks hc hm_le h_vanish).left
+  · exact (Nat.le_succ n).trans_lt (lt_of_not_ge hm_le)
 
 /-- Let the weights `e : Fin n → ℤ` be free, let `c : N → Fin n` be onto, let `x` be an invertible
 matrix over `k` and let `m ≤ n + 1`. If all minors `powMinor` of order `m` of the product of the
 diagonal matrix with entries `T (e (c a))` and `x` over `k[T;T⁻¹]` vanish, then for `a ≠ b` with
 `c a = c b` the inverse `x⁻¹` has entry `0` at `(a, b)` and equal entries at `(a, a)` and `(b, b)`.
 -/
-private lemma HasNoSmallRelations.inv_apply_eq_zero_and_eq_of_powMinor_eq_zero {c : N → Fin n}
-    (he : HasNoSmallRelations e) (hc : Surjective c) {x : GL N k} (hm_le : m ≤ n + 1)
+private lemma inv_apply_eq_zero_and_eq_of_powMinor_eq_zero (hm_le : m ≤ n + 1)
     (h_vanish : ∀ a : Fin m → N × N,
       powMinor (diagonal (T ∘ e ∘ c) * (x : Matrix N N k).map LaurentPolynomial.C) m a = 0)
     {a b : N} (hab : c a = c b) (hne : a ≠ b) : x⁻¹ a b = 0 ∧ x⁻¹ a a = x⁻¹ b b :=
   (he.inv_scalar_on_blocks hc hm_le h_vanish).2 hab hne
+
+end HasNoSmallRelations
 
 /-- If a nonzero polynomial `p` of degree less than `m` kills the matrix `M` over `K`, then all
 minors `powMinor (φ M) m a` vanish, for any `K`-algebra map `φ` into the matrices over `k`. -/
@@ -494,7 +500,7 @@ lemma card_eq_and_charpoly_eq [NeZero n] {E : Type} [Field E] [NumberField E] [A
     rintro V hV ⟨x, hx⟩
     set Z : Set Gal(Ω/E) := {g | powMinor (φ (r g)) n = 0}
     have hV_not_sub : ¬V ⊆ Z := fun h_sub ↦ lt_irrefl n <| he.lt_of_powMinor_eq_zero hc_surj
-      n.le_succ (h_near x (mem_nhds_iff.mpr ⟨V, h_sub, hV, hx⟩))
+      (h_near x (mem_nhds_iff.mpr ⟨V, h_sub, hV, hx⟩))
     exact ⟨V \ Z, Set.sdiff_subset, hV.sdiff (h_closed n), Set.sdiff_nonempty.mpr hV_not_sub,
       fun _ ⟨_, hg_Z⟩ ↦ hg_Z⟩
   refine ⟨hN, ?_⟩
