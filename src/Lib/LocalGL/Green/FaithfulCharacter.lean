@@ -31,16 +31,20 @@ open Function
 
 variable (k : Type*) [Field k] [Finite k]
 
-/-- A chosen injective multiplicative character from the algebraic closure of `k` to `ℂ`
+/--
+A chosen injective multiplicative character from the algebraic closure of `k` to `ℂ`
 (arbitrary if there is none). For finite `k` one exists (`New.exists_injective_mulChar`), so the
-chosen character is injective (the instance `New.faithfulChar_injective`). -/
+chosen character is injective (the instance `New.faithfulChar_injective`).
+-/
 def faithfulChar : MulChar (AlgebraicClosure k) ℂ :=
   Classical.epsilon fun T : MulChar (AlgebraicClosure k) ℂ ↦ Injective T
 
-/-- The field K is algebraically closed and the multiplicative character T : K → ℂ is injective,
-so it embeds K^× in ℂ^×. -/
-class IsFaithfulMulChar (K : Type*) [Field K] (T : outParam (MulChar K ℂ)) :
-    Prop extends IsAlgClosed K where
+/--
+The field K is algebraically closed and the multiplicative character T : K → ℂ is injective,
+so it embeds K^× in ℂ^×.
+-/
+class IsFaithfulMulChar (K : Type*) [Field K] (T : outParam (MulChar K ℂ)) : Prop
+    extends IsAlgClosed K where
   /-- The character T is injective. -/
   injective : Injective T
 
@@ -64,15 +68,15 @@ private lemma teichmuller_mem_integralClosure [Fact (ringChar k).Prime]
     Polynomial.monic_X_pow_sub (by simp [Finite.one_lt_card]), by simp [← map_pow, h_pow]⟩
 
 /-- The algebraic closure of a finite field has an injective multiplicative character to `ℂ`. -/
-theorem exists_injective_mulChar :
-    ∃ T : MulChar (AlgebraicClosure k) ℂ, Injective T := by
+theorem exists_injective_mulChar : ∃ T : MulChar (AlgebraicClosure k) ℂ, Injective T := by
   -- Teichmüller lifts are integral over `ℤ`, and the ring `R` of Witt vectors integral over
   -- `ℤ` is a domain of characteristic zero, so it embeds in `ℂ`.
   have : Fact (ringChar k).Prime := ⟨CharP.prime_ringChar k⟩
   let R := integralClosure ℤ (WittVector (ringChar k) (AlgebraicClosure k))
-  let lift : MulChar (AlgebraicClosure k) R :=
-    { (teichmuller (ringChar k)).codRestrict R (teichmuller_mem_integralClosure k) with
-      map_nonunit' := by simp [Subtype.ext_iff] }
+  let lift : MulChar (AlgebraicClosure k) R := {
+    (teichmuller (ringChar k)).codRestrict R (teichmuller_mem_integralClosure k) with
+    map_nonunit' := by simp [Subtype.ext_iff]
+  }
   let emb : R →ₐ[ℤ] ℂ := IsAlgClosed.lift
   -- The kernel of `emb` is a prime of `R` lying over `(0)`, and `R` is integral over `ℤ`.
   have h_emb : Injective emb :=
@@ -84,11 +88,13 @@ theorem exists_injective_mulChar :
     congrArg (fun w : R ↦ (w : WittVector (ringChar k) (AlgebraicClosure k)).coeff 0) h_lift
   simpa only [teichmuller_coeff_zero] using h_coeff
 
-/-- For a finite field `k` the character `faithfulChar k`, chosen among the multiplicative
+/--
+For a finite field `k` the character `faithfulChar k`, chosen among the multiplicative
 characters from the algebraic closure of `k` to `ℂ`, is injective, so it is faithful
-(`IsFaithfulMulChar`). -/
-instance faithfulChar_injective {k : Type*} [Field k] [Finite k] :
-    IsFaithfulMulChar (AlgebraicClosure k) (faithfulChar k) where
+(`IsFaithfulMulChar`).
+-/
+instance faithfulChar_injective {k : Type*} [Field k] [Finite k]
+    : IsFaithfulMulChar (AlgebraicClosure k) (faithfulChar k) where
   injective := Classical.epsilon_spec (exists_injective_mulChar k)
 
 end New

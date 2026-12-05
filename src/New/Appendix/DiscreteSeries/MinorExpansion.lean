@@ -35,8 +35,8 @@ open Matrix Finset Norms.Frobenius Complex
 
 namespace New.DiscreteSeries
 
-variable {n : Type} [Fintype n] [DecidableEq n] {P k : Matrix n n ℂ} {p : n → Prop}
-  [DecidablePred p]
+variable
+  {n : Type} [Fintype n] [DecidableEq n] {P k : Matrix n n ℂ} {p : n → Prop} [DecidablePred p]
 
 /-! ### The size of one minor -/
 
@@ -89,11 +89,13 @@ private lemma norm_sq_add_norm_sq_block {k : Matrix n n ℂ} (hk : kᴴ * k = 1)
     exact inner_self_eq_norm_sq (𝕜 := ℂ) X
   simpa [hs] using congrArg (fun M ↦ M.trace.re) h
 
-/-- Size of one minor: let `k` be a unitary matrix, `S` the set of indices satisfying `p`, and
+/--
+Size of one minor: let `k` be a unitary matrix, `S` the set of indices satisfying `p`, and
 `P = coordProj p` the diagonal projection to `S`. Then the principal minor of `k` on `S` satisfies
-`|det_S k|² ≤ exp (-‖[P, k]‖² / 2)`. -/
-theorem norm_principalMinor_sq_le_exp (hk : kᴴ * k = 1) :
-    ‖principalMinor k p‖ ^ 2 ≤ Real.exp (-(‖⁅coordProj p, k⁆‖ ^ 2 / 2)) := by
+`|det_S k|² ≤ exp (-‖[P, k]‖² / 2)`.
+-/
+theorem norm_principalMinor_sq_le_exp (hk : kᴴ * k = 1)
+    : ‖principalMinor k p‖ ^ 2 ≤ Real.exp (-(‖⁅coordProj p, k⁆‖ ^ 2 / 2)) := by
   -- Apply the column identity to the matrix and its adjoint to account for both crossing blocks.
   have hcol := norm_sq_add_norm_sq_block p hk
   have hrow := norm_sq_add_norm_sq_block p (k := kᴴ) (by simpa using mul_eq_one_symm hk)
@@ -116,8 +118,9 @@ namespace New.DiscreteSeries
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {P Q X Y : Matrix n n ℂ} {δ c : ℝ}
 
-attribute [local simp] mul_add add_mul mul_assoc lie_def IsIdempotentElem.eq
-  IsIdempotentElem.mul_self_mul IsStarProjection.isIdempotentElem
+attribute [local simp]
+  mul_add add_mul mul_assoc lie_def IsIdempotentElem.eq IsIdempotentElem.mul_self_mul
+  IsStarProjection.isIdempotentElem
 
 /-- If `‖P X‖ ≤ 1 / 2` and `‖X‖ ≤ 1 / 2`, the integral over `[0, 1]` of
 `tr ((1 + s P X)⁻¹ P X) - tr (Q (1 + s X)⁻¹ X) + s tr (Y ^ 2) / 2` is
@@ -224,8 +227,8 @@ open Ring Matrix Norms.Frobenius Complex ComplexConjugate
 
 namespace New.DiscreteSeries
 
-variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {h : ℕ} {l : HCParam ε}
-  {X : Matrix n n ℂ}
+variable
+  {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {h : ℕ} {l : HCParam ε} {X : Matrix n n ℂ}
 
 attribute [local simp] mul_add add_mul mul_assoc lie_def principalMinor_eq_det coordProj
 

@@ -117,7 +117,9 @@ private lemma bijective_pair_iff_of_iso {𝒞 : Type*} [Category 𝒞] {K : Type
   have hθ (X : 𝒞) : Function.Bijective (θ.hom.app X) := (θ.app X).toLinearEquiv.bijective
   exact Comparison.bijective_iff_of_comm_sq h_comm (hθ A) ((hθ B₁).prodMap (hθ B₂))
 
-variable (p : ℕ) (S : Type) [CommRing S]
+variable
+  (p : ℕ)
+  (S : Type) [CommRing S]
   (K : Type _) [CommRing K] [Algebra S K] [ThePrime p] [Algebra Ainf S]
   {Ψ : PadicTest ⥤ ModuleCat K}
 
