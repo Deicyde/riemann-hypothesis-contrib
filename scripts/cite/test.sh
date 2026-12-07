@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Tests of scripts/cite/Export.lean on the declarations of scripts/cite/test/Fixture.lean, whose
+# folder has a `docs` of its own. Run from the root of the repository: scripts/cite/test.sh
+set -eu
+[ -n "${LEAN_PATH:-}" ] || exec lake env "$0" "$@"
+lean=${LEAN:-lean}
+cite=$(cd "$(dirname "$0")" && pwd)
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+export LEAN_PATH=$tmp:$LEAN_PATH CITATIONS_COMMIT=0000000 CITATIONS_OUT=$tmp/out
+
+# the export of `Fixture` in the folder $1, to $tmp/out/citations.jsonl and $tmp/log
+run() { rm -rf "$tmp/out"; (cd "$1" && $lean --run "$cite/Export.lean" Fixture) > "$tmp/log" 2>&1; }
+fail() { echo "FAILED: $1"; cat "$tmp/log"; exit 1; }
+
+cd "$cite/test"
+# the build checks the keys against `docs/references.bib` of this folder, and has nothing to say
+$lean -R . -o "$tmp/Fixture.olean" Fixture.lean > "$tmp/log" 2>&1 && [ ! -s "$tmp/log" ] ||
+  fail "Fixture.lean does not compile without a message"
+
+# a joined role, a bare one and two roles with one key on one declaration, sorted
+run . || fail "the export stops"
+cmp "$tmp/out/citations.jsonl" expected.jsonl || fail "the export is not expected.jsonl"
+cp "$tmp/out/citations.jsonl" "$tmp/first.jsonl"
+run . && cmp "$tmp/out/citations.jsonl" "$tmp/first.jsonl" || fail "a second run differs"
+
+# the export stops, with the message $1, once `sed` has run $2 on the file $3 of `docs`
+stops() {
+  rm -rf "$tmp/docs"; cp -r docs "$tmp/docs"; sed -i "$2" "$tmp/docs/$3"
+  if run "$tmp"; then fail "the export does not stop: $1"; fi
+  grep -qF "$1" "$tmp/log" || fail "the export does not say: $1"
+  [ ! -e "$tmp/out" ] || fail "the export writes a file and stops: $1"
+}
+stops 'the line for `Fixture.joined`, `testDoi`, `Theorem 2.4` belongs to no role: `Fixture.joined` cites `testDoi` at `Theorem 2.3` in `Fixture`' \
+  's/"Theorem 2.3"/"Theorem 2.4"/' literature-links/citations.jsonl
+stops 'the line for `Fixture.gone`, `testDoi`, `Theorem 2.3` belongs to no role: `Fixture.gone` cites `testDoi` at no place' \
+  's/Fixture.joined/Fixture.gone/' literature-links/citations.jsonl
+stops 'the BibTeX entry is `article-journal`' 's/"article-journal"/"book"/' literature-links/citations.jsonl
+stops 'two lines for `Fixture.twice`, `testArxiv`, `Lemma 1`' '$p' literature-links/citations.jsonl
+stops 'has no entry `testZbl`, cited by `Fixture.bare`' 's/testZbl,/testOther,/' references.bib
+stops 'the entry `testZbl`, cited by `Fixture.bare`, has no `doi`, `zbl`, `mrnumber` or arXiv `eprint`' \
+  '/zbl  \|mrnumber  /d' references.bib
+stops 'the field `zbl` of `testZbl` is malformed: `940.14012`' 's/0000.00000/940.14012/' references.bib
+stops 'the key `testDoi` is given twice' 's/testZbl,/testDoi,/' references.bib
+echo "scripts/cite/test.sh: all tests pass"
