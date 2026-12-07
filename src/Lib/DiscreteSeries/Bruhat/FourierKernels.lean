@@ -180,11 +180,12 @@ lemma enorm_psi_mul (x : A) (z : ℂ) : ‖P.ψ x * z‖ₑ = ‖z‖ₑ := by
 
 /-- Plancherel's inequality in the second of two variables: the partial Fourier transform multiplies
 square norms by at most (c / |ξ|)^(card ι), where c = `kernelBound` and |·| = `modulus`. -/
-lemma lintegral_lintegral_fourier_le [DecidableEq ι] {Y : Type} [MeasurableSpace Y] {μ : Measure Y}
+lemma lintegral_lintegral_fourier_le {Y : Type} [MeasurableSpace Y] {μ : Measure Y}
     [SFinite μ] (ξ : Aˣ) {g : Y × (ι → A) → ℂ} (hg_meas : Measurable g)
     (hg_int : Integrable g (μ.prod volume)) :
     ∫⁻ w' : ι → A, ∫⁻ y : Y, ‖∫ w : ι → A, P.ψ (ξ * star w' ⬝ᵥ w) * g (y, w)‖ₑ ^ 2 ∂μ ≤
       (P.kernelBound / P.modulus ξ) ^ card ι * ∫⁻ q : Y × (ι → A), ‖g q‖ₑ ^ 2 ∂μ.prod volume := by
+  classical
   have h_meas : Measurable fun q : (ι → A) × Y ↦
       ‖∫ w : ι → A, P.ψ (ξ * star q.1 ⬝ᵥ w) * g (q.2, w)‖ₑ ^ 2 :=
     (StronglyMeasurable.integral_prod_right
@@ -198,7 +199,7 @@ lemma lintegral_lintegral_fourier_le [DecidableEq ι] {Y : Type} [MeasurableSpac
 most M to V, and let f(y, w, z) vanish unless z lies in V. The partial Fourier transform in w of the
 integral of f over z has square norm at most (c / |ξ|)^(card ι) M times that of f. Here ψ is the
 character of the place, c = `kernelBound` and |·| = `modulus`. -/
-lemma lintegral_lintegral_fourier_integral_kernel_le [DecidableEq ι] {Y Z : Type}
+lemma lintegral_lintegral_fourier_integral_kernel_le {Y Z : Type}
     [MeasurableSpace Y] [MeasurableSpace Z] {μ : Measure Y} [SFinite μ]
     {ζ : Kernel (Y × (ι → A)) Z} [IsSFiniteKernel ζ] {V : Set Z} {M : ℝ≥0∞} (ξ : Aˣ)
     {f : (Y × (ι → A)) × Z → ℂ} (hf_meas : Measurable f)
@@ -209,6 +210,7 @@ lemma lintegral_lintegral_fourier_integral_kernel_le [DecidableEq ι] {Y Z : Typ
         ‖∫ w : ι → A, P.ψ (ξ * star w' ⬝ᵥ w) * ∫ z : Z, f ((y, w), z) ∂ζ (y, w)‖ₑ ^ 2 ∂μ ≤
       (P.kernelBound / P.modulus ξ) ^ card ι *
         (M * ∫⁻ p : (Y × (ι → A)) × Z, ‖f p‖ₑ ^ 2 ∂(μ.prod volume) ⊗ₘ ζ) := by
+  classical
   grw [lintegral_lintegral_fourier_le ξ
       hf_meas.stronglyMeasurable.integral_kernel_prod_right'.measurable
       (integrable_integral_kernel hf_meas hf_int),
@@ -442,7 +444,7 @@ carries `(volume × volume) ⊗ ζ` to `ρ` and `blockChart e'` carries `(volume
 `e' ∘ inr`, then for any unit `u : Aˣ`,
 `FourierSqNormLe J u ρ' ρ (coordinateBox κ R') (coordinateBox κ R)` holds with constant
 `volume R' ^ card η' * M' * (volume R ^ card η * M) * (P.kernelBound / P.modulus u) ^ card ι`. -/
-private lemma fourierSqNormLe_of_blockCharts [DecidableEq ι] [DecidableEq κ]
+private lemma fourierSqNormLe_of_blockCharts [DecidableEq κ]
     {η η' : Type} [Fintype η] [Fintype η']
     (e : (η ⊕ ι) ⊕ B ≃ κ) (e' : (η' ⊕ ι) ⊕ B' ≃ κ)
     {ζ : Kernel ((η → A) × (ι → A)) (B → A)} [IsSFiniteKernel ζ]
@@ -461,6 +463,7 @@ private lemma fourierSqNormLe_of_blockCharts [DecidableEq ι] [DecidableEq κ]
     FourierSqNormLe J u ρ' ρ (coordinateBox κ R') (coordinateBox κ R)
       (volume R' ^ card η' * M' * (volume R ^ card η * M) *
         (P.kernelBound / P.modulus u) ^ card ι) := by
+  classical
   -- As the blocks are disjoint and the rows of J at the block of `v` are those of the identity, the
   -- fibre variables of `v` and of `y` are not paired. So the kernel is a Fourier kernel in the
   -- inner coordinates times phases, and Cauchy–Schwarz handles the rest.
@@ -527,7 +530,7 @@ inner coordinates and both blocks be pairwise disjoint. If the rows of J at the 
 the place, multiplies square norms from the box of R with ρ to the box of R' with ρ' by at most
 (c / |ξ|) per inner coordinate (c = `kernelBound`, |·| = `modulus`), times M, M' and the volume of R
 (resp. R') raised to the number of coordinates outside the inner ones and `blk` (resp. `blk'`). -/
-theorem IsSolvedIn.fourierSqNormLe [DecidableEq ι] [DecidableEq κ] (h' : IsSolvedIn blk' ρ' R' M')
+theorem IsSolvedIn.fourierSqNormLe [DecidableEq κ] (h' : IsSolvedIn blk' ρ' R' M')
     (h : IsSolvedIn blk ρ R M) (hR' : MeasurableSet R')
     (h_inj : Function.Injective (inner ⊕ᵥ (blk' ⊕ᵥ blk))) {J : Matrix κ κ A}
     (h_orth : ∀ (i : ι ⊕ B') (k : κ),
@@ -535,6 +538,7 @@ theorem IsSolvedIn.fourierSqNormLe [DecidableEq ι] [DecidableEq κ] (h' : IsSol
     FourierSqNormLe J ξ ρ' ρ (coordinateBox κ R') (coordinateBox κ R)
       (volume R' ^ (card κ - card ι - card B') * M' * (volume R ^ (card κ - card ι - card B) * M) *
         (P.kernelBound / P.modulus ξ) ^ card ι) := by
+  classical
   -- Build compatible block charts for `ρ'` and `ρ` sharing the inner coordinates and locate `blk'`.
   have h_inj' : Function.Injective (inner ⊕ᵥ blk') := by
     simpa [Sum.elim_comp_map] using

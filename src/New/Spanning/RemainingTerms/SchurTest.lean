@@ -72,7 +72,7 @@ def schurIntegral (S : Filling E 𝔰) (c c' : S.Classes) (γ : S.G E) (i : ℕ)
 variable {S : Filling E 𝔰}
 
 @[fun_prop]
-lemma measurable_boxCutoff [HasPrimitiveRoot5040 E] {c : S.Classes} [S.IsAdmissible] :
+lemma measurable_boxCutoff [HasEnoughRootsOfUnity E 5040] {c : S.Classes} [S.IsAdmissible] :
     Measurable (S.boxCutoff c) :=
   (measurable_classCutoff c).indicator measurableSet_boxedPoints
 
@@ -82,8 +82,8 @@ lemma measurable_besselCutNormSq : Measurable S.besselCutNormSq := by
 
 /-- The weight of Schur's test is measurable. -/
 @[fun_prop]
-lemma measurable_schurWeight [HasPrimitiveRoot5040 E] {c : S.Classes} {γ : S.G E} [S.IsAdmissible]
-    (shift : ℕ) : Measurable (S.schurWeight c γ shift) := by
+lemma measurable_schurWeight [HasEnoughRootsOfUnity E 5040] {c : S.Classes} {γ : S.G E}
+    [S.IsAdmissible] (shift : ℕ) : Measurable (S.schurWeight c γ shift) := by
   fun_prop [schurWeight]
 
 /-- **Cauchy–Schwarz.** Let `S` be data of the filling theorem over the CM field `E`, which contains
@@ -92,7 +92,7 @@ the principal congruence subgroup, reduction is onto, and the size inequalities 
 be classes and `γ` a rational element of the unitary group. The square of the amplitude majorant
 (the integral of the cutoffs of `c` at `y` and of `c'` at `γ⁻¹ y` against the norm of the cut Bessel
 kernel) is at most the product of the Schur integrals for `(c, c', γ)` and `(c', c, γ⁻¹)`. -/
-lemma amplitudeMajorant_sq_le [HasPrimitiveRoot5040 E] {c c' : S.Classes} {γ : S.G E}
+lemma amplitudeMajorant_sq_le [HasEnoughRootsOfUnity E 5040] {c c' : S.Classes} {γ : S.G E}
     [S.IsAdmissible] (shift : ℕ) :
     S.amplitudeMajorant .cut c c' γ ^ 2 ≤
       S.schurIntegral c c' γ shift * S.schurIntegral c' c γ⁻¹ shift := by
@@ -187,7 +187,8 @@ unity of order `5040`, and let `S` be admissible. For every class `c`, the integ
 archimedean points `y` of `S.classCutoff c y` times `S.besselCutNormSq y` is at most
 `S.unipotentCovolume`, the common covolume of the unipotent groups of the classes, times the number
 `card S.BesselCoord` of Bessel coordinates. -/
-lemma lintegral_classCutoff_mul_sq_le [HasPrimitiveRoot5040 E] [S.IsAdmissible] (c : S.Classes) :
+lemma lintegral_classCutoff_mul_sq_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    (c : S.Classes) :
     ∫⁻ y : NumberField.InfinitePlace E → 𝔰.G₁, S.classCutoff c y * S.besselCutNormSq y ≤
       ENNReal.ofReal S.unipotentCovolume * card S.BesselCoord := by
   have h_invariant (v : NumberField.InfinitePlace E) (u : 𝔰.G₁) (hu : u ∈ besselU) (y : 𝔰.G₁) :
@@ -230,8 +231,8 @@ with components in `besselU0` and all boxed points `y` the integral of `F (u * s
 `x ∈ B` is at most `m B * C`, then the integral of `F` against the boxed cutoff and
 `S.besselCutNormSq`, the product of the squared norms of the local cut Bessel functions, is at most
 `C` times `S.unipotentCovolume` times the cardinality of `S.BesselCoord`. -/
-lemma lintegral_boxCutoff_le_of_average [HasPrimitiveRoot5040 E] {X : Type*} [MeasurableSpace X]
-    [S.IsAdmissible] (c : S.Classes) (m : Measure X)
+lemma lintegral_boxCutoff_le_of_average [HasEnoughRootsOfUnity E 5040] {X : Type*}
+    [MeasurableSpace X] [S.IsAdmissible] (c : S.Classes) (m : Measure X)
     {s : X → NumberField.InfinitePlace E → 𝔰.G₁} (s_meas : Measurable s)
     (hs : ∀ (x : X) (v : NumberField.InfinitePlace E), s x v ∈ besselU0)
     {F : (NumberField.InfinitePlace E → 𝔰.G₁) → ENNReal} (F_meas : Measurable F)
@@ -261,17 +262,9 @@ lemma lintegral_boxCutoff_le_of_average [HasPrimitiveRoot5040 E] {X : Type*} [Me
       fun k k' ↦ funext fun v ↦ Subtype.ext <| congrFun (S.ratToInf.map_mul _ _) v
   let ι (u : G) : NumberField.InfinitePlace E → 𝔰.G₁ := fun v ↦ u v
   have ι_mul (k : Γ) (u : G) : ι (i k * u) = S.ratToInf k * ι u := rfl
-  -- Identify the rational subgroup with its image at infinity. A single infinite place
-  -- determines every rational matrix entry, since the basis rescaling factors are nonzero.
-  have i_injective : Function.Injective i := by
-    intro k l h
-    let v : NumberField.InfinitePlace E := Classical.choice inferInstance
-    ext r j
-    have h_entry := congrArg (fun u : G ↦ (u v).val.val.val r j) h
-    change (S.ratToInf k v).val r j = (S.ratToInf l v).val r j at h_entry
-    rw [ratToInf_apply, ratToInf_apply] at h_entry
-    exact (Φ v).injective (mul_right_cancel₀ (div_ne_zero (S.basisScale_ne_zero v j)
-      (S.basisScale_ne_zero v r)) h_entry)
+  -- The inclusion into the full group recovers the rational image at infinity.
+  have i_injective : Function.Injective i := fun k l h ↦
+    Subtype.ext <| Subtype.ext <| S.ratToInf_injective (congrArg ι h)
   -- The `p`-weighted integral over an orbit is bounded by averaging over the translations `s x`.
   have h_orbit (a : NumberField.InfinitePlace E → 𝔰.G₁) (ha : a ∈ S.boxedPoints) :
       ∫⁻ u, p (ι u * a) * F (ι u * a) ∂ν ≤ ∫⁻ u, C * p (ι u * a) ∂ν := by
